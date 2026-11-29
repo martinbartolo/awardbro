@@ -54,7 +54,7 @@ export function RunDemo() {
     <figure
       ref={ref}
       className="bg-card shadow-lift rounded-panel p-6 sm:p-8"
-      aria-label="The run view: one award at a time, with one button for the next step."
+      aria-label="The run view, one award at a time, with one button for the next step."
     >
       <div aria-hidden>
         <p className="text-3xl leading-tight font-bold">Moment of the Year</p>
@@ -196,7 +196,7 @@ export function CategoryKinds() {
       </Kind>
       <Kind
         title="Legend of the Year"
-        how="Adds up the others: no voting, just the reveal."
+        how="Adds up the others. No voting, just the reveal."
       >
         <div className="flex h-[6.5rem] items-end justify-center gap-2">
           {[

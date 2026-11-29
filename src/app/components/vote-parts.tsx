@@ -206,7 +206,7 @@ export function VoteStages({
   const watch = (
     <p className="mt-4">
       {revealed
-        ? "Look up: the results are on the big screen."
+        ? "Look up. The results are on the big screen."
         : "Watch the big screen for the results."}
     </p>
   );

@@ -84,7 +84,7 @@ describe("stepsFor", () => {
       disabled: true,
     });
     expect(waiting.notes).toEqual([
-      "Reveal Best Film and Top Films first: this adds up their results.",
+      "Reveal Best Film and Top Films first. This adds up their results.",
     ]);
     expect(
       stepsFor({
@@ -93,7 +93,7 @@ describe("stepsFor", () => {
         isAggregate: true,
         unrevealedSources: ["Best Film"],
       }).notes,
-    ).toEqual(["Reveal Best Film first: this adds up its results."]);
+    ).toEqual(["Reveal Best Film first. This adds up its results."]);
 
     const ready = stepsFor({ ...base, stage: "ready", isAggregate: true });
     expect(ready.primary).toEqual({

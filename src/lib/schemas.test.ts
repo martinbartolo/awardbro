@@ -59,7 +59,7 @@ describe("sessionFormSchema password", () => {
   const tooShort = "Password must be at least 4 characters";
   const untrimmed = "Password can't start or end with a space or line break";
   const tooLong =
-    "Password is too long: use at most 72 characters (fewer with accents or emoji)";
+    "Password is too long. Use at most 72 characters (fewer with accents or emoji)";
 
   it.each([
     ["3 characters", "abc", tooShort],

@@ -378,7 +378,7 @@ function CurrentCategory({
 
       <p className="text-muted-foreground mt-5 max-w-prose text-lg leading-snug">
         {isAggregate && stage === "ready"
-          ? "No voting here: this adds up earlier awards."
+          ? "No voting here. This adds up earlier awards."
           : isAggregate && stage === "closed"
             ? "Results hidden. Reveal them again when you're ready."
             : STAGE_HINTS[stage]}
