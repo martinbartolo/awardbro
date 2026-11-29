@@ -13,10 +13,11 @@ export const showPaths = {
 export const ROOM_CODE = /^[2-9A-HJKMNP-TV-Z]{4}$/;
 
 /**
- * The room code in examples: the homepage's demo and the room-code box's placeholder. It has a 0,
- * which real codes never do, so nobody who types it lands in a stranger's show.
+ * The room code in examples: the homepage's demo and the room-code box's placeholder. It looks
+ * like any code but has an L, which real codes never do, so nobody who types it lands in a
+ * stranger's show.
  */
-export const EXAMPLE_CODE = "SH0W";
+export const EXAMPLE_CODE = "K7LQ";
 
 /** A show's vote page, where voters join it */
 export const voteUrl = (origin: string, code: string) =>

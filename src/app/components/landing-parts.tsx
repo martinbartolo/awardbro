@@ -21,7 +21,7 @@ const RUN = VOTING_STAGES.map(stage => ({
     stage,
     isAggregate: false,
     voters: 23,
-    next: "Best Team Photo",
+    next: "Best Holiday Photo",
     unrevealedSources: [],
   }).primary!.label,
 }));
@@ -58,7 +58,9 @@ export function RunDemo() {
       aria-label="The run view: one award at a time, with one button for the next step."
     >
       <div aria-hidden>
-        <p className="text-3xl leading-tight font-bold">Best Dance Move</p>
+        <p className="text-3xl leading-tight font-bold">
+          Most Likely to Be Late
+        </p>
         <p className="text-muted-foreground mt-1 font-medium">Award 3 of 6</p>
         <StageStepper stages={VOTING_STAGES} current={stage} className="mt-5" />
         <p className="text-muted-foreground mt-5 min-h-[3lh] text-lg leading-snug">
@@ -144,13 +146,13 @@ const SNAPS = [
 export function CategoryKinds() {
   return (
     <div className="grid gap-4 sm:grid-cols-2" aria-hidden>
-      <Kind title="Best Dance Move" how="Everyone picks one.">
+      <Kind title="Funniest Person" how="Everyone picks one.">
         <div className="space-y-2">
-          <Tile name="The Worm" picked />
-          <Tile name="The Robot" />
+          <Tile name="Sam" picked />
+          <Tile name="Jordan" />
         </div>
       </Kind>
-      <Kind title="Best Team Photo" how="Everyone picks a picture.">
+      <Kind title="Best Holiday Photo" how="Everyone picks a picture.">
         <div className="grid grid-cols-2 gap-2">
           {SNAPS.map(({ backdrop, people, picked }) => (
             // The vote page's picture tile: the photo on a tile, the tick on its corner
@@ -176,9 +178,9 @@ export function CategoryKinds() {
           ))}
         </div>
       </Kind>
-      <Kind title="Best Office Snack" how="Everyone ranks their top 3.">
+      <Kind title="Best Cook" how="Everyone ranks their top 3.">
         <div className="space-y-2">
-          {["Crisps", "Hummus", "Haribo"].map((name, place) => (
+          {["Mia", "Alex", "Jordan"].map((name, place) => (
             <div
               key={name}
               className="bg-card shadow-soft flex items-center gap-3 rounded-[16px] px-3 py-2.5"
@@ -190,7 +192,7 @@ export function CategoryKinds() {
         </div>
       </Kind>
       <Kind
-        title="Champion of Champions"
+        title="Legend of the Year"
         how="Adds up the others: no voting, just the reveal."
       >
         <div className="flex h-[6.5rem] items-end justify-center gap-2">
