@@ -122,7 +122,7 @@ export default function Page() {
         {/* One quiet row: the name, then the links, brighter on hover */}
         <footer className="text-muted-foreground mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-10 text-sm sm:px-8">
           <span className="text-foreground font-bold">AwardBro</span>
-          <nav className="flex flex-wrap gap-x-6 gap-y-2">
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
             <a
               href="https://ko-fi.com/1martin"
               target="_blank"

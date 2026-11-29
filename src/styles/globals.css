@@ -109,9 +109,9 @@
   --shape-2: #2ec4a6;
   --shape-3: #ffc93c;
   --shape-4: #3b5bdb;
-  /* On Paper the winner is coral, so the first mark is a deep gold; deep enough,
-     like the teal, to read on the paper surfaces. */
-  --mark-1: #a86b00;
+  /* On Paper the winner is coral, so the first mark is a gold; deep enough,
+     like the teal, to read on the paper surfaces (3:1 on the cream and the muted panels). */
+  --mark-1: #b97d00;
   --mark-2: #3b5bdb;
   --mark-3: #0f7d67;
 

@@ -71,7 +71,15 @@ export function LiveVoting({ categoryId, initialVoteCount }: LiveVotingProps) {
         { transform: "scale(1.06)", offset: 0.4 },
         { transform: "scale(1)" },
       ],
-      { duration: 500, easing: "cubic-bezier(0.2, 1.6, 0.4, 1)" },
+      // The design's spring (--ease-spring), read from the page: a keyframe animation can't take
+      // a CSS variable
+      {
+        duration: 500,
+        easing:
+          getComputedStyle(document.documentElement)
+            .getPropertyValue("--ease-spring")
+            .trim() || "ease-out",
+      },
     );
   }, [totalVotes, reduceMotion]);
 
