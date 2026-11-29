@@ -5,8 +5,11 @@ import {
   MIN_HEIGHT,
   podium,
   podiumSlots,
+  REVEAL_SETTLED,
+  revealTimeline,
   riseOrder,
   seededOrder,
+  waitingHeight,
 } from "./podium";
 
 const nomination = (
@@ -175,5 +178,31 @@ describe("riseOrder", () => {
   it("raises the runners-up from the shortest, then the winners together", () => {
     const { columns } = podium(scored(4, 9, 9, 6), { winnerOnly: false });
     expect(ids(riseOrder(columns))).toEqual(["n0", "n3", "n1", "n2"]);
+  });
+});
+
+describe("revealTimeline", () => {
+  it("raises the runners-up, stalls the leader, says the line, then crowns", () => {
+    const steps = revealTimeline(2).map(step => step.change);
+    expect(steps).toEqual([
+      { risen: 1 },
+      { risen: 2 },
+      { tense: true },
+      { beat: true },
+      { beat: false },
+      REVEAL_SETTLED,
+    ]);
+  });
+
+  it("takes its time, in order", () => {
+    const times = revealTimeline(3).map(step => step.at);
+    expect(times).toEqual([...times].sort((a, b) => a - b));
+  });
+});
+
+describe("waitingHeight", () => {
+  it("keeps the leader just under the tallest runner-up until the crown", () => {
+    expect(waitingHeight(1, 0.8)).toBeCloseTo(0.776);
+    expect(waitingHeight(0.5, 0.8)).toBe(0.5);
   });
 });

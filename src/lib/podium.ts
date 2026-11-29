@@ -163,6 +163,67 @@ export function podium<T extends PodiumNomination>(
   };
 }
 
+/** Where the reveal has got to */
+export type RevealPhase = {
+  /** How many runners-up have risen, shortest first */
+  risen: number;
+  /** The winner rises to just under the leader and shakes */
+  tense: boolean;
+  /** "And the winner is…" fills the screen */
+  beat: boolean;
+  /** The winner's column turns the winner colour and grows; the name and confetti land */
+  crowned: boolean;
+};
+
+export const REVEAL_START: RevealPhase = {
+  risen: 0,
+  tense: false,
+  beat: false,
+  crowned: false,
+};
+export const REVEAL_SETTLED: RevealPhase = {
+  risen: Infinity,
+  tense: false,
+  beat: false,
+  crowned: true,
+};
+
+/** The reveal's beats, in milliseconds */
+const PAUSE_BEFORE = 500;
+const PER_RUNNER_UP = 900;
+const TENSION = 1600;
+const BEAT = 1600;
+const BEAT_CLEAR = 400;
+
+/**
+ * The reveal as a race, step by step, each with when it happens (milliseconds from the start):
+ * the runners-up rise from the shortest, the leader stalls and shakes, "And the winner is…", then
+ * the crown. The big screen plays it, and so does the homepage's example show.
+ */
+export function revealTimeline(
+  runnersUp: number,
+): { at: number; change: Partial<RevealPhase> }[] {
+  const steps: { at: number; change: Partial<RevealPhase> }[] = [];
+  let at = PAUSE_BEFORE;
+  for (let risen = 1; risen <= runnersUp; risen++) {
+    steps.push({ at, change: { risen } });
+    at += PER_RUNNER_UP;
+  }
+  steps.push({ at, change: { tense: true } });
+  at += TENSION;
+  steps.push({ at, change: { beat: true } });
+  at += BEAT;
+  // The beat clears completely before the crown, so the name never lands on top of it
+  steps.push({ at, change: { beat: false } });
+  at += BEAT_CLEAR;
+  steps.push({ at, change: REVEAL_SETTLED });
+  return steps;
+}
+
+/** Where the winner waits before the crown: just under the tallest runner-up */
+export const waitingHeight = (winnerHeight: number, tallestRunnerUp: number) =>
+  tallestRunnerUp > 0 ? Math.min(winnerHeight, tallestRunnerUp * 0.97) : 0.6;
+
 /**
  * The order the columns rise in at the reveal: runners-up from the shortest up, then the winners
  * together, last.

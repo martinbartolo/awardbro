@@ -3,12 +3,21 @@
 import { useEffect, useRef, useState } from "react";
 
 import { CheckIcon, CrownSimpleIcon } from "@phosphor-icons/react";
-import { useReducedMotion } from "motion/react";
+import { useInView, useReducedMotion } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 
-import { launchConfetti, shapeColours } from "~/lib/confetti";
+import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
 import { EXAMPLE_CODE } from "~/lib/join";
-import { columnColours, podium, riseOrder } from "~/lib/podium";
+import {
+  columnColours,
+  podium,
+  REVEAL_SETTLED,
+  REVEAL_START,
+  type RevealPhase,
+  revealTimeline,
+  riseOrder,
+  waitingHeight,
+} from "~/lib/podium";
 import { cn } from "~/lib/utils";
 
 /** The example show: one category, its nominations and the final count */
@@ -19,8 +28,11 @@ const NOMINATIONS = [
   { id: "shuffle", name: "Dad Shuffle", score: 4, place: 3 },
   { id: "moonwalk", name: "Moonwalk", score: 3, place: 4 },
 ];
-const VOTERS = 23;
 const PICK = NOMINATIONS[0]!;
+/** The count climbs by this many while voting is open (the guest's vote among them) */
+const LIVE_VOTES = 6;
+const VOTERS = 23;
+const FIRST_COUNT = VOTERS - LIVE_VOTES;
 
 const RESULTS = podium(NOMINATIONS, { winnerOnly: false });
 const COLOURS = columnColours(
@@ -30,69 +42,77 @@ const COLOURS = columnColours(
 );
 /** Left to right, as the big screen stands them */
 const COLUMNS = [...RESULTS.columns].sort((a, b) => a.slot - b.slot);
-/** The runners-up rise from the shortest, one after another */
-const RISE = riseOrder(RESULTS.columns)
+/** The runners-up, in the order they rise (the shortest first) */
+const RUNNERS_UP = riseOrder(RESULTS.columns)
   .filter(c => !c.winner)
   .map(c => c.id);
-/** Where the leader stalls: just under the tallest runner-up */
-const TENSE_HEIGHT =
-  0.97 * Math.max(...RESULTS.columns.filter(c => !c.winner).map(c => c.height));
+const TALLEST_RUNNER_UP = Math.max(
+  ...RESULTS.columns.filter(c => !c.winner).map(c => c.height),
+);
 /** The columns' share of the podium's height at full score */
 const SCALE = 62;
 
-/**
- * The night in one loop, by step, as the real show runs it: voting (the count climbs), the guest
- * picks The Worm, their vote is in, voting closes, "And the winner is…", the runners-up rise, the
- * leader stalls and shakes, the winner is crowned. Each step's start, in milliseconds; the loop
- * starts again after the last.
- */
-const Step = {
-  Voting: 0,
-  Picked: 1,
-  VoteIn: 2,
-  Closed: 3,
-  Drumroll: 4,
-  RunnersUp: 5,
-  Tense: 6,
-  Crowned: 7,
-} as const;
-const STEPS = [0, 1400, 2600, 5200, 6600, 8400, 10200, 11800];
-const LOOP = 17000;
-/** Between each runner-up's rise */
-const RISE_GAP = 450;
+/** The night before the reveal, by step, and when each starts (milliseconds) */
+const VOTE = { picked: 1400, voteIn: 2600, closed: 5200, revealed: 6600 };
+/** The reveal itself, timed as the big screen times it, from when the results show */
+const REVEAL = revealTimeline(RUNNERS_UP.length);
+/** The whole loop: the reveal, then a few seconds on the winner */
+const LOOP = VOTE.revealed + REVEAL.at(-1)!.at + 5000;
+
+type Night = {
+  /** Whether the guest has picked, and whether their vote is in */
+  picked: boolean;
+  voteIn: boolean;
+  closed: boolean;
+  revealed: boolean;
+  count: number;
+  reveal: RevealPhase;
+};
+const START: Night = {
+  picked: false,
+  voteIn: false,
+  closed: false,
+  revealed: false,
+  count: FIRST_COUNT,
+  reveal: REVEAL_START,
+};
+const RESULT: Night = {
+  picked: true,
+  voteIn: true,
+  closed: true,
+  revealed: true,
+  count: VOTERS,
+  reveal: REVEAL_SETTLED,
+};
 
 /**
- * Which step of the example night is showing. It plays only while it's on screen; with reduced
+ * Where the example night has got to. It plays on a loop only while it's on screen; with reduced
  * motion it holds the result.
  */
 function useNight() {
   const ref = useRef<HTMLElement>(null);
+  const onScreen = useInView(ref);
   const reduceMotion = useReducedMotion();
-  const [onScreen, setOnScreen] = useState(false);
-  const [step, setStep] = useState<number>(Step.Voting);
-  const [count, setCount] = useState(VOTERS - 6);
-
-  useEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const observer = new IntersectionObserver(([entry]) =>
-      setOnScreen(entry?.isIntersecting ?? false),
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
+  const [night, setNight] = useState(START);
 
   useEffect(() => {
     if (reduceMotion || !onScreen) return;
     const timers: ReturnType<typeof setTimeout>[] = [];
-    const play = () => {
-      setCount(VOTERS - 6);
-      STEPS.forEach((at, index) =>
-        timers.push(setTimeout(() => setStep(index), at)),
+    const at = (ms: number, change: (night: Night) => Partial<Night>) =>
+      timers.push(
+        setTimeout(() => setNight(n => ({ ...n, ...change(n) })), ms),
       );
-      // The count climbs while voting is open, the guest's vote among them
-      for (let vote = 1; vote <= 6; vote++) {
-        timers.push(setTimeout(() => setCount(VOTERS - 6 + vote), vote * 750));
+    const play = () => {
+      setNight(START);
+      for (let vote = 1; vote <= LIVE_VOTES; vote++) {
+        at(vote * 750, () => ({ count: FIRST_COUNT + vote }));
+      }
+      at(VOTE.picked, () => ({ picked: true }));
+      at(VOTE.voteIn, () => ({ voteIn: true }));
+      at(VOTE.closed, () => ({ closed: true }));
+      at(VOTE.revealed, () => ({ revealed: true }));
+      for (const { at: ms, change } of REVEAL) {
+        at(VOTE.revealed + ms, n => ({ reveal: { ...n.reveal, ...change } }));
       }
       timers.push(setTimeout(play, LOOP));
     };
@@ -100,51 +120,29 @@ function useNight() {
     return () => timers.forEach(clearTimeout);
   }, [reduceMotion, onScreen]);
 
-  return {
-    ref,
-    step: reduceMotion ? Step.Crowned : step,
-    count: reduceMotion ? VOTERS : count,
-    animate: !reduceMotion,
-  };
-}
-
-/** A column's height, as a share of the podium, at this step */
-function columnHeight(column: (typeof COLUMNS)[number], step: number) {
-  if (column.winner) {
-    if (step >= Step.Crowned) return column.height * SCALE;
-    return step >= Step.Tense ? TENSE_HEIGHT * SCALE : 0;
-  }
-  return step >= Step.RunnersUp ? column.height * SCALE : 0;
+  return { ref, night: reduceMotion ? RESULT : night, animate: !reduceMotion };
 }
 
 /**
  * The homepage's proof: an example show playing on a big screen, with a guest's phone voting in
- * front of it (from a small tablet up). Drawn in the app's own parts and colours, so it looks and
- * moves like the real thing.
+ * front of it (from a small tablet up). Drawn in the app's own parts and colours, and revealed on
+ * the big screen's own timeline, so it looks and moves like the real thing. Drawn rather than the
+ * real big screen, which is laid out for a TV and would be too small to read on a phone.
  */
 export function ShowDemo({ className }: { className?: string }) {
-  const { ref, step, count, animate } = useNight();
-  const voting = step < Step.Closed;
-  const revealed = step >= Step.RunnersUp;
-  const crowned = step >= Step.Crowned;
+  const { ref, night, animate } = useNight();
+  const { reveal } = night;
 
   // The winner's confetti, inside the screen, as the real reveal does it
   const canvas = useRef<HTMLCanvasElement>(null);
   const winnerColumn = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!animate || !crowned || !canvas.current) return;
-    const frame = canvas.current.getBoundingClientRect();
-    const bar = winnerColumn.current?.getBoundingClientRect();
+    if (!animate || !reveal.crowned || !canvas.current) return;
     return launchConfetti(canvas.current, {
       colours: shapeColours(canvas.current),
-      origin: bar
-        ? {
-            x: (bar.left + bar.width / 2 - frame.left) / frame.width,
-            y: (bar.top - frame.top) / frame.height,
-          }
-        : { x: 0.5, y: 0.5 },
+      origin: originAt(canvas.current, winnerColumn.current),
     });
-  }, [animate, crowned]);
+  }, [animate, reveal.crowned]);
 
   return (
     <figure
@@ -163,7 +161,7 @@ export function ShowDemo({ className }: { className?: string }) {
             <span
               className={cn(
                 "transition-opacity duration-300",
-                voting && "opacity-0",
+                !night.closed && "opacity-0",
               )}
             >
               Room{" "}
@@ -176,122 +174,112 @@ export function ShowDemo({ className }: { className?: string }) {
 
           <div className="relative min-h-0 flex-1">
             {/* Voting: how to join and the live count, then "Voting has closed" */}
-            <div
-              className={cn(
-                "absolute inset-0 flex items-center justify-center gap-[8cqw] transition-opacity duration-200",
-                step >= Step.Drumroll && "opacity-0",
-              )}
-            >
-              {voting && (
-                <div className="flex items-center gap-[2.5cqw]">
-                  {/* White in both themes, as on the real screen */}
-                  <div className="size-[15cqw] shrink-0 rounded-[1.6cqw] bg-white p-[1.2cqw]">
-                    <QRCodeSVG
-                      value="https://awardbro.com"
-                      size={128}
-                      marginSize={0}
-                      fgColor="#16153a"
-                      className="size-full"
-                    />
-                  </div>
-                  <div className="text-muted-foreground text-[max(10px,2.2cqw)] leading-tight font-medium">
-                    <p>Scan to vote, or enter</p>
-                    <p className="text-foreground mt-[0.6cqw] text-[6cqw] leading-none font-bold tracking-[0.06em]">
-                      {EXAMPLE_CODE}
-                    </p>
-                  </div>
-                </div>
-              )}
-              <div className="text-center">
-                <p className="text-[13cqw] leading-none font-bold tabular-nums">
-                  {count}
-                </p>
-                <p className="text-muted-foreground text-[max(10px,2.6cqw)] font-medium">
-                  {voting ? "people have voted" : "Voting has closed"}
-                </p>
-              </div>
-            </div>
-
-            {/* The beat before the reveal, once the count has gone */}
-            <p
-              className={cn(
-                "absolute inset-0 grid place-items-center text-[7cqw] font-bold transition-opacity",
-                step === Step.Drumroll
-                  ? "opacity-100 delay-200 duration-500"
-                  : "opacity-0 duration-200",
-              )}
-            >
-              And the winner is…
-            </p>
-
-            {/* The podium */}
-            <div
-              className={cn(
-                "absolute inset-x-[4%] top-[6%] bottom-0 flex items-end justify-center gap-[2.4%]",
-                !revealed && "invisible",
-              )}
-            >
-              {COLUMNS.map(column => {
-                const height = columnHeight(column, step);
-                const isCrowned = column.winner && crowned;
-                const tense = column.winner && step === Step.Tense;
-                const rise = column.winner ? 0 : RISE.indexOf(column.id);
-                const labelled = height > 0 && (!column.winner || isCrowned);
-                return (
-                  <div
-                    key={column.id}
-                    className="flex h-full w-[21%] flex-col items-stretch justify-end"
-                  >
-                    <div
-                      className={cn(
-                        "text-center transition-opacity duration-300",
-                        labelled ? "opacity-100" : "opacity-0",
-                      )}
-                      style={{
-                        transitionDelay:
-                          animate && labelled
-                            ? `${rise * RISE_GAP + 400}ms`
-                            : undefined,
-                      }}
-                    >
-                      {isCrowned && (
-                        <CrownSimpleIcon
-                          weight="fill"
-                          className="text-winner mx-auto size-[5cqw]"
-                        />
-                      )}
-                      {/* Two lines at most, so a name fits a phone-width screen too */}
-                      <p className="line-clamp-2 text-[max(10px,2.6cqw)] leading-tight font-bold">
-                        {column.name}
-                      </p>
-                      <p className="text-muted-foreground mb-[1cqw] text-[max(10px,2cqw)] tabular-nums">
-                        {column.score} votes
+            {!night.revealed && (
+              <div className="absolute inset-0 flex items-center justify-center gap-[8cqw]">
+                {!night.closed && (
+                  <div className="flex items-center gap-[2.5cqw]">
+                    {/* White in both themes, as on the real screen */}
+                    <div className="size-[15cqw] shrink-0 rounded-[1.6cqw] bg-white p-[1.2cqw]">
+                      <QRCodeSVG
+                        value="https://awardbro.com"
+                        size={128}
+                        marginSize={0}
+                        fgColor="#16153a"
+                        className="size-full"
+                      />
+                    </div>
+                    <div className="text-muted-foreground text-[max(10px,2.2cqw)] leading-tight font-medium">
+                      <p>Scan to vote, or enter</p>
+                      <p className="text-foreground mt-[0.6cqw] text-[6cqw] leading-none font-bold tracking-[0.06em]">
+                        {EXAMPLE_CODE}
                       </p>
                     </div>
-                    <div
-                      ref={column.winner ? winnerColumn : undefined}
-                      className={cn(
-                        "rounded-t-[2cqw] transition-[height,background-color] duration-700 ease-[var(--ease-out-soft)]",
-                        isCrowned && "bg-winner",
-                        tense &&
-                          "motion-safe:animate-[podium-tense_0.18s_linear_infinite]",
-                      )}
-                      style={{
-                        height: `${height}%`,
-                        transitionDelay:
-                          animate && step === Step.RunnersUp
-                            ? `${rise * RISE_GAP}ms`
-                            : undefined,
-                        backgroundColor: isCrowned
-                          ? undefined
-                          : `var(--column-${COLOURS.get(column.id)})`,
-                      }}
-                    />
                   </div>
-                );
-              })}
-            </div>
+                )}
+                <div className="text-center">
+                  <p className="text-[13cqw] leading-none font-bold tabular-nums">
+                    {night.count}
+                  </p>
+                  <p className="text-muted-foreground text-[max(10px,2.6cqw)] font-medium">
+                    {night.closed ? "Voting has closed" : "people have voted"}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* The podium */}
+            {night.revealed && (
+              <div className="absolute inset-x-[4%] top-[6%] bottom-0 flex items-end justify-center gap-[2.4%]">
+                {COLUMNS.map(column => {
+                  const crowned = column.winner && reveal.crowned;
+                  const risen = column.winner
+                    ? reveal.tense || reveal.crowned
+                    : RUNNERS_UP.indexOf(column.id) < reveal.risen;
+                  const height = !risen
+                    ? 0
+                    : column.winner && !crowned
+                      ? waitingHeight(column.height, TALLEST_RUNNER_UP)
+                      : column.height;
+                  const labelled = column.winner ? crowned : risen;
+                  return (
+                    <div
+                      key={column.id}
+                      className="flex h-full w-[21%] flex-col items-stretch justify-end"
+                    >
+                      <div
+                        className={cn(
+                          "text-center transition-opacity duration-300",
+                          labelled ? "opacity-100" : "opacity-0",
+                        )}
+                      >
+                        {crowned && (
+                          <CrownSimpleIcon
+                            weight="fill"
+                            className="text-winner mx-auto size-[5cqw]"
+                          />
+                        )}
+                        {/* Two lines at most, so a name fits a phone-width screen too */}
+                        <p className="line-clamp-2 text-[max(10px,2.6cqw)] leading-tight font-bold">
+                          {column.name}
+                        </p>
+                        <p className="text-muted-foreground mb-[1cqw] text-[max(10px,2cqw)] tabular-nums">
+                          {column.score} votes
+                        </p>
+                      </div>
+                      <div
+                        ref={column.winner ? winnerColumn : undefined}
+                        className={cn(
+                          "rounded-t-[2cqw] transition-[height,background-color] duration-700 ease-[var(--ease-out-soft)]",
+                          crowned && "bg-winner",
+                          column.winner &&
+                            reveal.tense &&
+                            !reveal.beat &&
+                            !crowned &&
+                            "motion-safe:animate-[podium-tense_0.18s_linear_infinite]",
+                        )}
+                        style={{
+                          height: `${height * SCALE}%`,
+                          backgroundColor: crowned
+                            ? undefined
+                            : `var(--column-${COLOURS.get(column.id)})`,
+                        }}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
+
+          {/* The beat before the crown, over the whole screen, as on the big screen */}
+          <p
+            className={cn(
+              "bg-background absolute inset-0 grid place-items-center text-[7cqw] font-bold transition-opacity duration-300",
+              reveal.beat ? "opacity-100" : "opacity-0",
+            )}
+          >
+            And the winner is…
+          </p>
           <canvas
             ref={canvas}
             className="pointer-events-none absolute inset-0 size-full"
@@ -306,18 +294,18 @@ export function ShowDemo({ className }: { className?: string }) {
       >
         <div className="bg-background @container flex aspect-[9/17] flex-col overflow-hidden rounded-[23px] px-[7%] pt-[9%] pb-[7%]">
           <p className="text-muted-foreground text-[max(10px,6.4cqw)] font-medium">
-            {voting ? "Voting is open" : "Voting has closed"}
+            {night.closed ? "Voting has closed" : "Voting is open"}
           </p>
           <p className="mt-[2cqw] text-[9.5cqw] leading-tight font-bold">
             {CATEGORY.name}
           </p>
 
-          {step < Step.VoteIn ? (
+          {!night.voteIn ? (
             <>
+              {/* The vote page's tiles and tick, drawn to the phone's scale */}
               <div className="mt-[5cqw] space-y-[3.5cqw]">
                 {NOMINATIONS.slice(0, 3).map(nomination => {
-                  const picked =
-                    nomination.id === PICK.id && step >= Step.Picked;
+                  const picked = nomination.id === PICK.id && night.picked;
                   return (
                     <div
                       key={nomination.id}
@@ -328,7 +316,6 @@ export function ShowDemo({ className }: { className?: string }) {
                           : "bg-card",
                       )}
                     >
-                      {/* The vote page's tick: a ring, filled when picked */}
                       <span
                         className={cn(
                           "grid size-[7cqw] shrink-0 place-items-center rounded-full border-[0.8cqw]",
@@ -351,12 +338,12 @@ export function ShowDemo({ className }: { className?: string }) {
               <div
                 className={cn(
                   "mt-auto rounded-full py-[4.5cqw] text-center text-[max(10px,6.8cqw)] font-bold transition-colors duration-200",
-                  step >= Step.Picked
+                  night.picked
                     ? "bg-primary text-primary-foreground"
                     : "bg-card text-muted-foreground",
                 )}
               >
-                {step >= Step.Picked ? `Vote for ${PICK.name}` : "Pick one"}
+                {night.picked ? `Vote for ${PICK.name}` : "Pick one"}
               </div>
             </>
           ) : (

@@ -2,9 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { launchConfetti, shapeColours } from "~/lib/confetti";
+import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
 import { showsPictures } from "~/lib/images";
-import { columnColours, podium, riseOrder } from "~/lib/podium";
+import {
+  columnColours,
+  podium,
+  REVEAL_SETTLED,
+  REVEAL_START,
+  type RevealPhase,
+  revealTimeline,
+  riseOrder,
+  waitingHeight,
+} from "~/lib/podium";
 import { getScoreLabel, type LabelledCategory } from "~/lib/scoring";
 import { cn } from "~/lib/utils";
 
@@ -27,32 +36,6 @@ export type RevealedCategory = LabelledCategory & {
   nominations: Nomination[];
   reveals: { winnerOnly: boolean };
 };
-
-/** Where the reveal has got to */
-type Phase = {
-  /** How many runners-up have risen, shortest first */
-  risen: number;
-  /** The winner rises to just under the leader and shakes */
-  tense: boolean;
-  /** "And the winner is…" fills the screen */
-  beat: boolean;
-  /** The winner's column turns the winner colour and grows; the name and confetti land */
-  crowned: boolean;
-};
-
-const SETTLED: Phase = {
-  risen: Infinity,
-  tense: false,
-  beat: false,
-  crowned: true,
-};
-
-/** The reveal's beats, in milliseconds */
-const PAUSE_BEFORE = 500;
-const PER_RUNNER_UP = 900;
-const TENSION = 1600;
-const BEAT = 1600;
-const BEAT_CLEAR = 400;
 
 /**
  * A revealed category's results as a podium: each nomination a rounded column in its own colour,
@@ -91,8 +74,8 @@ export function PodiumReveal({
   // Played once, from when the reveal first shows; later changes (the host switching what the
   // results show) move the columns without replaying it
   const [played] = useState(() => animate && winners.length > 0);
-  const [phase, setPhase] = useState<Phase>(
-    played ? { risen: 0, tense: false, beat: false, crowned: false } : SETTLED,
+  const [phase, setPhase] = useState<RevealPhase>(
+    played ? REVEAL_START : REVEAL_SETTLED,
   );
   const runnersUp = riseOrder(columns).filter(c => !c.winner);
   // How many rise in the sequence, as it starts
@@ -100,23 +83,9 @@ export function PodiumReveal({
 
   useEffect(() => {
     if (!played) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-    let at = PAUSE_BEFORE;
-    const then = (change: Partial<Phase>) => {
-      timers.push(setTimeout(() => setPhase(p => ({ ...p, ...change })), at));
-    };
-    for (let risen = 1; risen <= runnerUpCount; risen++) {
-      then({ risen });
-      at += PER_RUNNER_UP;
-    }
-    then({ tense: true });
-    at += TENSION;
-    then({ beat: true });
-    at += BEAT;
-    // The beat clears completely before the crown, so the name never lands on top of it
-    then({ beat: false });
-    at += BEAT_CLEAR;
-    then(SETTLED);
+    const timers = revealTimeline(runnerUpCount).map(({ at, change }) =>
+      setTimeout(() => setPhase(p => ({ ...p, ...change })), at),
+    );
     return () => timers.forEach(clearTimeout);
   }, [played, runnerUpCount]);
 
@@ -125,13 +94,9 @@ export function PodiumReveal({
   const winnerBar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!played || !phase.crowned || !canvas.current) return;
-    const bar = winnerBar.current?.getBoundingClientRect();
     return launchConfetti(canvas.current, {
       colours: shapeColours(canvas.current),
-      origin: {
-        x: bar ? (bar.left + bar.width / 2) / window.innerWidth : 0.5,
-        y: bar ? bar.top / window.innerHeight : 0.5,
-      },
+      origin: originAt(canvas.current, winnerBar.current),
     });
   }, [played, phase.crowned]);
 
@@ -210,11 +175,10 @@ export function PodiumReveal({
             const shaking = winner && phase.tense && !phase.beat && !crowned;
             const labelShown = winner ? phase.crowned : risen;
             // Before the crown the winner waits just under the leader
-            const waitingHeight =
-              tallestRunnerUp > 0
-                ? Math.min(column.height, tallestRunnerUp * 0.97)
-                : 0.6;
-            const height = winner && !crowned ? waitingHeight : column.height;
+            const height =
+              winner && !crowned
+                ? waitingHeight(column.height, tallestRunnerUp)
+                : column.height;
             const role = !winner
               ? "runnerUp"
               : singleWinner
