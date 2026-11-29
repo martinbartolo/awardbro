@@ -69,7 +69,7 @@ export default async function Page() {
             className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-0"
           >
             <div className="flex flex-col">
-              <h1 className="text-[2.75rem] leading-[1.02] font-bold tracking-[-0.02em] text-balance sm:text-6xl xl:text-7xl">
+              <h1 className="text-5xl leading-[1.02] font-bold tracking-[-0.02em] text-balance sm:text-6xl xl:text-7xl">
                 Hand out the awards your group argues about anyway.
               </h1>
               <p className="text-muted-foreground mt-6 max-w-md text-xl leading-snug">
