@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   describeError,
@@ -69,10 +69,29 @@ describe("describeError", () => {
     ).toBe("Couldn't add the category. Try again.");
   });
 
-  it("says when the request never reached the server, which has no tRPC data", () => {
+  it("says the connection is down only when the device is offline", () => {
+    vi.stubGlobal("navigator", { onLine: false });
     expect(describeError(error("Failed to fetch"), "Couldn't save.")).toBe(
       "No connection. Check your internet and try again.",
     );
+    // Online, a request without tRPC data (a proxy's timeout page) gets the fallback
+    vi.stubGlobal("navigator", { onLine: true });
+    expect(describeError(error("Failed to fetch"), "Couldn't save.")).toBe(
+      "Couldn't save.",
+    );
+    vi.unstubAllGlobals();
+  });
+
+  it("passes on the server's reason for refusing a voter", () => {
+    expect(
+      describeError(
+        error(
+          "Allow cookies for this site to vote, then reload the page.",
+          "UNAUTHORIZED",
+        ),
+        "Your vote didn't go in.",
+      ),
+    ).toBe("Allow cookies for this site to vote, then reload the page.");
   });
 
   it("never shows an empty message", () => {

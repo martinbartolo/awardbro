@@ -63,9 +63,11 @@ export function RoomCodeForm({
   const error = !findShow.error
     ? null
     : notFound
-      ? ROOM_CODE.test(tried)
-        ? `No show has the code ${tried}. ${MISS_HINTS[page]}`
-        : `Room codes are 4 letters and numbers, like ${EXAMPLE_CODE}.`
+      ? tried === EXAMPLE_CODE
+        ? "That's the example. Enter the code on the big screen."
+        : ROOM_CODE.test(tried)
+          ? `No show has the code ${tried}. ${MISS_HINTS[page]}`
+          : "Room codes are 4 letters and numbers, never 0, 1, I, L, O or U."
       : "Couldn't look up that show. Try again.";
   const errorId = `${id}-error`;
 
