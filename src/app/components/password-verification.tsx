@@ -2,26 +2,25 @@
 
 import { useEffect, useState, useTransition } from "react";
 
+import { ArrowLeftIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { ShapeMarks } from "~/app/components/shape-marks";
+import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
-import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { PasswordInput } from "~/components/ui/password-input";
 import { useTRPC } from "~/trpc/react";
 
 type PasswordVerificationProps = {
   code: string;
   /** The show's name: the username its password is saved under */
   name: string;
+  /** Which host page it opens: the setup, or running the show */
+  page: "manage" | "run";
 };
 
 /**
@@ -31,9 +30,12 @@ type PasswordVerificationProps = {
 export function PasswordVerification({
   code,
   name,
+  page,
 }: PasswordVerificationProps) {
   const router = useRouter();
   const [password, setPassword] = useState("");
+  // Next to the field it's about, not in a toast that goes; the password stays to correct
+  const [error, setError] = useState<string | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
 
   const trpc = useTRPC();
@@ -43,14 +45,14 @@ export function PasswordVerification({
         startRefresh(() => router.refresh());
       },
       onError: error => {
-        toast.error(error.message);
-        setPassword("");
+        setError(error.message);
       },
     }),
   );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     verifyAccess.mutate({ code, password });
   };
 
@@ -71,36 +73,65 @@ export function PasswordVerification({
   }, [isSuccess, isRefreshing, reset]);
 
   return (
-    <div className="flex min-h-[50vh] items-center justify-center">
-      <Card className="w-full max-w-md">
-        <CardHeader>
-          <CardTitle>Password Required</CardTitle>
-          <CardDescription>
-            Please enter your management password to access this page
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <ShowUsername value={name} />
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                placeholder="Enter management password"
-                required
-              />
-            </div>
-            <Button type="submit" className="w-full" disabled={isVerifying}>
-              {isVerifying ? "Verifying..." : "Access Management"}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
+    <div className="mx-auto w-full max-w-lg">
+      <ShapeMarks className="mt-6" />
+      <h1 className="mt-5 text-4xl leading-tight font-bold text-balance">
+        {name}
+      </h1>
+      <p className="text-muted-foreground mt-2 font-medium">
+        Room{" "}
+        <span className="text-foreground font-bold tracking-wide">{code}</span>
+      </p>
+
+      <form
+        onSubmit={handleSubmit}
+        className="bg-card shadow-soft rounded-panel mt-8 space-y-5 p-6 sm:p-8"
+      >
+        <ShowUsername value={name} />
+        <div className="space-y-2">
+          <Label htmlFor="password" className="text-base">
+            {page === "run"
+              ? "Enter the show's password to run it"
+              : "Enter the show's password to set it up"}
+          </Label>
+          <PasswordInput
+            id="password"
+            name="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={e => {
+              setPassword(e.target.value);
+              setError(null);
+            }}
+            required
+            aria-invalid={!!error}
+            aria-describedby={error ? "password-error" : undefined}
+            className="aria-invalid:border-destructive h-12 rounded-full px-5 text-lg"
+          />
+          {error && (
+            <p
+              id="password-error"
+              role="alert"
+              className="text-destructive px-5 text-sm font-medium"
+            >
+              {error}
+            </p>
+          )}
+        </div>
+        <Button
+          type="submit"
+          size="pillLg"
+          className="shadow-lift w-full"
+          disabled={isVerifying}
+        >
+          {isVerifying ? "Opening..." : "Open the show"}
+        </Button>
+        <p className="text-muted-foreground flex items-start gap-2 text-sm leading-snug">
+          <LockSimpleIcon className="mt-0.5 size-4 shrink-0" />
+          The password was set when the show was created. Without it, the show
+          can&apos;t be changed.
+        </p>
+      </form>
     </div>
   );
 }
@@ -128,12 +159,27 @@ export function ShowUsername({ value }: { value: string }) {
 }
 
 /** A host page (manage or run) for a visitor without access to the show: only the password form */
-export function PasswordPage({ code, name }: { code: string; name: string }) {
+export function PasswordPage({
+  code,
+  name,
+  page,
+}: {
+  code: string;
+  name: string;
+  page: "manage" | "run";
+}) {
   return (
-    <main className="bg-background text-foreground min-h-screen">
-      <div className="container mx-auto px-4 py-8">
-        <PasswordVerification code={code} name={name} />
+    <main className="bg-background text-foreground min-h-dvh px-5 py-6 sm:py-10">
+      <div className="mx-auto flex w-full max-w-lg justify-between">
+        <Button variant="ghost" size="sm" asChild className="-ml-3 h-11">
+          <Link href="/">
+            <ArrowLeftIcon />
+            AwardBro
+          </Link>
+        </Button>
+        <ThemeToggle />
       </div>
+      <PasswordVerification code={code} name={name} page={page} />
     </main>
   );
 }
