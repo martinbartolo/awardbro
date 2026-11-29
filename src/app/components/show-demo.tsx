@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 
 import { CheckIcon, CrownSimpleIcon } from "@phosphor-icons/react";
-import { useInView, useReducedMotion } from "motion/react";
+import { useInView } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 
 import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
+import { useReducedMotionAfterHydration } from "~/lib/hooks/useReducedMotionAfterHydration";
 import { EXAMPLE_CODE } from "~/lib/join";
 import {
   columnColours,
@@ -92,17 +93,19 @@ const RESULT: Night = {
 function useNight() {
   const ref = useRef<HTMLElement>(null);
   const onScreen = useInView(ref);
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotionAfterHydration();
   const [night, setNight] = useState(START);
 
   useEffect(() => {
     if (reduceMotion || !onScreen) return;
-    const timers: ReturnType<typeof setTimeout>[] = [];
+    // The current loop's timers: each loop starts a fresh list, so it never grows
+    let timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, change: (night: Night) => Partial<Night>) =>
       timers.push(
         setTimeout(() => setNight(n => ({ ...n, ...change(n) })), ms),
       );
     const play = () => {
+      timers = [];
       setNight(START);
       for (let vote = 1; vote <= LIVE_VOTES; vote++) {
         at(vote * 750, () => ({ count: FIRST_COUNT + vote }));

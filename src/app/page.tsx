@@ -60,7 +60,8 @@ export default async function Page() {
                   ),
                 )}
               </ul>
-              <div className="mt-12 max-w-md">
+              {/* Old /join links land here (next.config.js) */}
+              <div id="join" className="mt-12 max-w-md scroll-mt-6">
                 <p className="mb-3 font-semibold">
                   At a show? Enter the room code from the big screen
                 </p>
@@ -115,10 +116,10 @@ export default async function Page() {
               </h2>
               <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-snug text-balance">
                 Tested with 300 phones voting at once.
-                {votes !== null &&
-                  ` Over ${votes.toLocaleString("en")} votes cast so far.`}{" "}
-                Free, with no accounts, and nothing to hand over: AwardBro keeps
-                no personal data and no pictures.
+                {votes &&
+                  ` ${votes.over ? "Over " : ""}${votes.thousands.toLocaleString("en")} votes cast so far.`}{" "}
+                Free, with no accounts: AwardBro never asks for a name or an
+                email, and stores no pictures.
               </p>
               <div className="mt-10">
                 <CreateShowButton />
