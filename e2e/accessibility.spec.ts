@@ -58,6 +58,7 @@ for (const scheme of ["dark", "light"] as const) {
     test("the manage page, the run view and the password page", async ({
       browser,
       page,
+      baseURL,
     }) => {
       const code = await createShow(page, {
         name: "Accessibility check",
@@ -66,9 +67,12 @@ for (const scheme of ["dark", "light"] as const) {
       await scan(page, `/manage/${code}`);
       await scan(page, `/manage/${code}/run`);
       // Someone without the password
-      const guest = await browser.newPage({ colorScheme: scheme });
-      await scan(guest, `/manage/${code}`);
-      await guest.close();
+      const context = await browser.newContext({
+        colorScheme: scheme,
+        baseURL,
+      });
+      await scan(await context.newPage(), `/manage/${code}`);
+      await context.close();
     });
   });
 }

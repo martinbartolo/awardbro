@@ -267,9 +267,10 @@ export async function rank(
   nominations: string[],
   { change = false } = {},
 ) {
-  // A change starts from nothing
+  // A change starts from the ranking in: start again for a new one
   if (change) {
     await voter.getByRole("button", { name: "Change my ranking" }).click();
+    await voter.getByRole("button", { name: "Start again" }).click();
   }
   for (const nomination of nominations) {
     await nominationTile(voter, "button", nomination).click();

@@ -265,7 +265,11 @@ export function PodiumReveal({
                   flexGrow: crowned ? (singleWinner ? 1.7 : 1.3) : 1,
                 }}
               >
-                {winner && <span className="sr-only">Winner</span>}
+                {/* The winner's name is the headline over the podium; read here too, in order */}
+                {role === "winner" && (
+                  <span className="sr-only">Winner {column.name}</span>
+                )}
+                {role === "tied" && <span className="sr-only">Winner</span>}
 
                 {/* A runner-up's name and count, standing on its column as it rises */}
                 {labelOnTop && (
