@@ -48,8 +48,8 @@ export function LiveVoting({ categoryId, initialVoteCount }: LiveVotingProps) {
     lastToastTimeRef.current = now;
     toast.error(
       failureCount < MAX_RETRIES
-        ? "Can't get the latest votes, trying again..."
-        : "Can't get the latest votes. Refresh the page.",
+        ? "Couldn't get the latest votes. Trying again…"
+        : "Couldn't get the latest votes. Reload the page.",
     );
   }, [isError, failureCount]);
 

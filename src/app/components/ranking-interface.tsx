@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { describeError } from "~/lib/manage-error";
 import { optimistic } from "~/lib/optimistic";
 import { cn, getOrdinal } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
@@ -83,7 +84,9 @@ export function RankingInterface({
                 .sort((a, b) => a.rank - b.rank)
                 .map(r => r.nominationId),
           );
-          toast.error(error.message || "Your ranking didn't go in. Try again.");
+          toast.error(
+            describeError(error, "Your ranking didn't go in. Try again."),
+          );
         },
       }),
     ),

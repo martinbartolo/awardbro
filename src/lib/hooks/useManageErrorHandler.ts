@@ -4,12 +4,12 @@ import { toast } from "sonner";
 import { describeManageError, type ManageError } from "~/lib/manage-error";
 
 /**
- * Error handler for the manage page's actions: `onError: onManageError("Failed to …")`. Every
+ * Error handler for the manage page's actions: `onError: onManageError("Couldn't … Try again.")`. Every
  * mutation on the manage page uses it.
  *
  * If the host has lost manage access, it shows the server's message once, however many actions
  * failed, and refreshes the page, which then renders the password form. Any other error shows
- * `fallback`, or the server's message when there's none.
+ * the server's explanation if it gave one, else `fallback` (describeError).
  */
 export const useManageErrorHandler = () => {
   const router = useRouter();

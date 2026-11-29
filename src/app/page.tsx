@@ -178,7 +178,7 @@ export default function Page() {
             <FeatureCard
               icon={LockIcon}
               title="Host Controls"
-              description="Run the show from your own manage page, kept to you with a password."
+              description="Set up and run the show from your own page, protected by a password."
             />
             <FeatureCard
               icon={TimerIcon}

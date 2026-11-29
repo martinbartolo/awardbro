@@ -68,7 +68,7 @@ export function RoomCodeForm({
     ? null
     : notFound
       ? findShow.error.message
-      : "Couldn't look up that show. Please try again.";
+      : "Couldn't look up that show. Try again.";
   const errorId = `${id}-error`;
 
   const handleSubmit = (e: React.FormEvent) => {

@@ -25,7 +25,7 @@ test("the manage page asks anyone but the host for the password", async ({
   const submit = guest.getByRole("button", { name: "Access Management" });
   await password.fill("wrong");
   await submit.click();
-  await expect(guest.getByText("Invalid password")).toBeVisible();
+  await expect(guest.getByText("Wrong password. Try again.")).toBeVisible();
   await expect(guest.getByText("Password Required")).toBeVisible();
 
   await password.fill("stapler");

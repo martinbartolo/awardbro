@@ -50,7 +50,7 @@ export function RunShowCard({
           ...session,
           screenTheme: theme,
         }),
-        "Failed to change the big screen's theme",
+        "Couldn't change the big screen's theme. Try again.",
       ),
     ),
   );
@@ -139,9 +139,9 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
     trpc.award.deleteSession.mutationOptions({
       onSuccess: () => {
         router.push("/");
-        toast.success("Award show deleted successfully");
+        toast.success("Show deleted");
       },
-      onError: onManageError("Failed to delete award show"),
+      onError: onManageError("Couldn't delete the show. Try again."),
     }),
   );
 
@@ -151,10 +151,10 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
     trpc.award.resetAllVotes.mutationOptions({
       ...showChange(
         categories => categories.map(withoutVotes),
-        "Failed to reset votes",
+        "Couldn't reset the votes. Try again.",
       ),
       onSuccess: () => {
-        toast.success("All votes have been reset");
+        toast.success("All votes reset");
       },
     }),
   );
@@ -176,7 +176,7 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
       <div className="flex flex-wrap gap-2">
         <ConfirmButton
           title="Reset all votes?"
-          description="This will remove all votes from all categories. This action cannot be undone."
+          description="Every vote in every category will be removed. This can't be undone."
           confirmLabel="Reset All Votes"
           onConfirm={() => resetAllVotes.mutate({ sessionId })}
         >
@@ -187,8 +187,8 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
         </ConfirmButton>
 
         <ConfirmButton
-          title="Delete award show?"
-          description="This will permanently delete your award show and all its data. This action cannot be undone."
+          title="Delete this show?"
+          description="The show, its categories, nominations and votes will be deleted, and its room code will stop working. This can't be undone."
           confirmLabel="Delete Show"
           onConfirm={() => deleteSession.mutate({ id: sessionId })}
         >
