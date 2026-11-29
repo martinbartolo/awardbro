@@ -96,21 +96,57 @@ function Tile({ name, picked }: { name: string; picked?: boolean }) {
   );
 }
 
-/** A made-up holiday snap for the picture example: a sky, a sun and two hills */
-function Snap({ sky, hill }: { sky: string; hill: string }) {
+/**
+ * A made-up team photo for the picture example: people (round heads, shoulders) against a
+ * tinted backdrop, in the shape set's colours
+ */
+function Snap({
+  backdrop,
+  people,
+}: {
+  backdrop: string;
+  /** Each person's x, their top's colour, and whether they stand taller */
+  people: { x: number; colour: string; tall?: boolean }[];
+}) {
   return (
     <svg viewBox="0 0 100 75" className="block size-full">
-      <rect width="100" height="75" fill={sky} />
-      <circle cx="72" cy="24" r="10" fill="#fff8ee" opacity="0.9" />
-      <path d="M0 58 Q25 34 50 56 T100 48 V75 H0 Z" fill={hill} />
-      <path
-        d="M0 66 Q30 52 62 66 T100 62 V75 H0 Z"
-        fill="#16153a"
-        opacity="0.35"
-      />
+      <rect width="100" height="75" fill={backdrop} />
+      {people.map(({ x, colour, tall }) => {
+        const top = tall ? 26 : 32;
+        return (
+          <g key={x}>
+            <path
+              d={`M${x - 15} 75 Q${x - 15} ${top + 16} ${x} ${top + 16} Q${x + 15} ${top + 16} ${x + 15} 75 Z`}
+              fill={colour}
+            />
+            <circle cx={x} cy={top + 6} r="8.5" fill="#f3c9a8" />
+          </g>
+        );
+      })}
     </svg>
   );
 }
+
+/** The two team photos: the first is the pick */
+const SNAPS = [
+  {
+    backdrop: "#7c8cff",
+    people: [
+      { x: 24, colour: "#2ec4a6" },
+      { x: 50, colour: "#ff7a5c", tall: true },
+      { x: 76, colour: "#16153a" },
+    ],
+    picked: true,
+  },
+  {
+    backdrop: "#ff8fc6",
+    people: [
+      { x: 34, colour: "#7c8cff", tall: true },
+      { x: 66, colour: "#2ec4a6" },
+    ],
+    picked: false,
+  },
+];
 
 /** The four kinds of category, each as an example award in the vote page's own parts */
 export function CategoryKinds() {
@@ -124,18 +160,15 @@ export function CategoryKinds() {
       </Kind>
       <Kind title="Best Team Photo" how="Everyone picks a picture.">
         <div className="grid grid-cols-2 gap-2">
-          {[
-            { sky: "#7c8cff", hill: "#2ec4a6", picked: true },
-            { sky: "#ff8fc6", hill: "#ff7a5c", picked: false },
-          ].map(({ sky, hill, picked }) => (
+          {SNAPS.map(({ backdrop, people, picked }) => (
             <div
-              key={sky}
+              key={backdrop}
               className={cn(
                 "overflow-hidden rounded-[14px] ring-offset-2 ring-offset-[var(--muted)]",
                 picked && "ring-primary ring-[3px]",
               )}
             >
-              <Snap sky={sky} hill={hill} />
+              <Snap backdrop={backdrop} people={people} />
             </div>
           ))}
         </div>
