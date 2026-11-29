@@ -25,7 +25,7 @@ import { cn } from "~/lib/utils";
 const CATEGORY = { id: "demo-best-dance-move", name: "Best Dance Move" };
 const NOMINATIONS = [
   { id: "worm", name: "The Worm", score: 9, place: 1 },
-  { id: "robot", name: "Priya's Robot", score: 7, place: 2 },
+  { id: "robot", name: "The Robot", score: 7, place: 2 },
   { id: "shuffle", name: "Dad Shuffle", score: 4, place: 3 },
   { id: "moonwalk", name: "Moonwalk", score: 3, place: 4 },
 ];
