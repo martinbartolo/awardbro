@@ -31,6 +31,15 @@ export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
 /** What each procedure returns, e.g. `RouterOutputs["award"]["getCategory"]` */
 export type RouterOutputs = inferRouterOutputs<AppRouter>;
 
+/** Errors that are part of using the app, which every page handles and explains */
+const EXPECTED_ERRORS = new Set([
+  "NOT_FOUND",
+  "UNAUTHORIZED",
+  "BAD_REQUEST",
+  "CONFLICT",
+  "TOO_MANY_REQUESTS",
+]);
+
 export function TRPCReactProvider(props: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
 
@@ -38,9 +47,13 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
     createTRPCClient<AppRouter>({
       links: [
         loggerLink({
+          // In production only errors, and not the expected ones a page already explains (a
+          // room code with no show, a wrong password, a lost manage cookie, a refused input)
           enabled: op =>
             process.env.NODE_ENV === "development" ||
-            (op.direction === "down" && op.result instanceof Error),
+            (op.direction === "down" &&
+              op.result instanceof Error &&
+              !EXPECTED_ERRORS.has(op.result.data?.code ?? "")),
         }),
 
         httpLinks({ url: getBaseUrl() + "/api/trpc" }),

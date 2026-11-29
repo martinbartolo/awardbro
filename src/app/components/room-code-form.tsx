@@ -10,11 +10,16 @@ import { useRouter } from "next/navigation";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { EXAMPLE_CODE } from "~/lib/join";
+import { EXAMPLE_CODE, normalizeRoomCode } from "~/lib/join";
 import { type AppRouter } from "~/server/api/root";
 import { useTRPC } from "~/trpc/react";
 
 const BUTTON_LABELS = { vote: "Join", manage: "Manage" };
+/** What to try after a code that finds no show: where the right one is */
+const MISS_HINTS = {
+  vote: "Check the code on the big screen, or ask the host to spell it out.",
+  manage: "Check the code on your show's big screen.",
+};
 
 /**
  * Someone enters a show's room code and goes to its vote page (voters, with the code from the big
@@ -23,10 +28,12 @@ const BUTTON_LABELS = { vote: "Join", manage: "Manage" };
 export function RoomCodeForm({
   page,
   label,
+  placeholder = `Room code, e.g. ${EXAMPLE_CODE}`,
 }: {
   page: "vote" | "manage";
   /** Read out by screen readers; the form shows only the placeholder */
   label: string;
+  placeholder?: string;
 }) {
   const router = useRouter();
   const trpc = useTRPC();
@@ -51,10 +58,14 @@ export function RoomCodeForm({
   const notFound =
     findShow.error instanceof TRPCClientError &&
     (findShow.error as TRPCClientError<AppRouter>).data?.code === "NOT_FOUND";
+  // A miss says what to try: a code of the wrong length is mistyped, else it's the wrong one
+  const tried = findShow.variables ? normalizeRoomCode(findShow.variables) : "";
   const error = !findShow.error
     ? null
     : notFound
-      ? findShow.error.message
+      ? tried.length === 4
+        ? `No show has the code ${tried}. ${MISS_HINTS[page]}`
+        : `Room codes are 4 letters and numbers, like ${EXAMPLE_CODE}.`
       : "Couldn't look up that show. Try again.";
   const errorId = `${id}-error`;
 
@@ -77,9 +88,9 @@ export function RoomCodeForm({
             // Not while looking up, which would let the old lookup open its show later
             if (!isBusy) findShow.reset();
           }}
-          placeholder={`Room code, e.g. ${EXAMPLE_CODE}`}
+          placeholder={placeholder}
           maxLength={200}
-          className="h-12 flex-1 rounded-full px-5 text-lg font-semibold tracking-[0.08em] uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case"
+          className="aria-invalid:border-destructive aria-invalid:ring-destructive/25 h-12 min-w-0 flex-1 rounded-full px-5 text-lg font-semibold tracking-[0.08em] uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case aria-invalid:ring-2"
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
