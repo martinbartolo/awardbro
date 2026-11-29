@@ -63,6 +63,16 @@ export const STAGE_LABELS: Record<Stage, string> = {
   done: "Done",
 };
 
+/** What each stage means for the host, and what the next step does (the run view's hint) */
+export const STAGE_HINTS: Record<Stage, string> = {
+  ready: "Open voting to put it on the big screen and phones.",
+  open: "Votes are coming in. Close voting when everyone's had their say.",
+  closed:
+    "Voting is closed. Choose how the results show, then reveal the winner.",
+  revealed: "The results are on the big screen.",
+  done: "This one's done. You can show its results again.",
+};
+
 /** A category with what it adds up, if it's an aggregate */
 type WithSources = StageFlags & {
   type: string;
