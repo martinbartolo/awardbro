@@ -362,10 +362,6 @@ export function ShowDemo({ className }: { className?: string }) {
           )}
         </div>
       </div>
-
-      <figcaption className="text-muted-foreground mt-3 text-right text-sm sm:absolute sm:right-0 sm:bottom-0 sm:mt-0">
-        An example show
-      </figcaption>
     </figure>
   );
 }

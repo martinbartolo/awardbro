@@ -41,11 +41,11 @@ export default async function Page() {
           <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-0">
             <div className="flex flex-col">
               <h1 className="text-5xl leading-[1.02] font-bold tracking-[-0.02em] text-balance sm:text-6xl xl:text-7xl">
-                Hand out the awards your group argues about anyway.
+                Your group&apos;s awards night, sorted.
               </h1>
               <p className="text-muted-foreground mt-6 max-w-md text-xl leading-snug">
-                Make the categories, everyone votes on their phone, and the
-                winners rise on the big screen.
+                Make up the categories, everyone votes on their phone, and the
+                winners are revealed one by one on the big screen.
               </p>
               <div className="mt-9">
                 <CreateShowButton />
@@ -95,7 +95,7 @@ export default async function Page() {
           <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-28">
             <div>
               <h2 className="text-4xl leading-tight font-bold text-balance sm:text-5xl">
-                One button runs the night.
+                You press next. The room does the rest.
               </h2>
               <p className="text-muted-foreground mt-5 max-w-md text-lg leading-snug">
                 Set it up beforehand, then run it from your laptop or phone, one
@@ -107,19 +107,18 @@ export default async function Page() {
             <RunDemo />
           </section>
 
-          {/* Proof it holds up, and the way in */}
+          {/* Any size of crowd, and the way in */}
           <section className="bg-muted">
             <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 py-20 text-center sm:px-8 lg:py-28">
               <ShapeMarks />
               <h2 className="mt-6 text-4xl leading-tight font-bold text-balance sm:text-5xl">
-                Built for a whole room.
+                Room for everyone.
               </h2>
               <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-snug text-balance">
-                Tested with 300 phones voting at once.
+                From a dinner party to a whole company: everyone joins with the
+                room code and votes at once. Free, and nobody signs up.
                 {votes &&
-                  ` ${votes.over ? "Over " : ""}${votes.thousands.toLocaleString("en")} votes cast so far.`}{" "}
-                Free, with no accounts: AwardBro never asks for a name or an
-                email, and stores no pictures.
+                  ` ${votes.over ? "Over " : ""}${votes.thousands.toLocaleString("en")} votes cast so far.`}
               </p>
               <div className="mt-10">
                 <CreateShowButton />
@@ -128,17 +127,10 @@ export default async function Page() {
           </section>
         </main>
 
-        <footer className="text-muted-foreground mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-10 text-sm sm:px-8">
-          <span>
-            <b className="text-foreground">AwardBro</b> · Made by{" "}
-            <a
-              href="https://martinbartolo.com"
-              className="hover:text-foreground underline underline-offset-4"
-            >
-              Martin Bartolo
-            </a>
-          </span>
-          <nav className="flex gap-5">
+        {/* One quiet row: the name, then the links, brighter on hover */}
+        <footer className="text-muted-foreground mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-10 text-sm sm:px-8">
+          <span className="text-foreground font-bold">AwardBro</span>
+          <nav className="flex flex-wrap gap-x-6 gap-y-2">
             <a
               href="https://ko-fi.com/1martin"
               target="_blank"
@@ -154,6 +146,12 @@ export default async function Page() {
               className="hover:text-foreground"
             >
               Report a bug
+            </a>
+            <a
+              href="https://martinbartolo.com"
+              className="hover:text-foreground"
+            >
+              Made by Martin Bartolo
             </a>
           </nav>
         </footer>
