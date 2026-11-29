@@ -56,7 +56,7 @@ export async function createShow(
   await host.goto("/create");
   await host.getByLabel("Name", { exact: true }).fill(name);
   await host.getByLabel("Password", { exact: true }).fill(password);
-  await host.getByRole("button", { name: "Create Award Show" }).click();
+  await host.getByRole("button", { name: "Create the show" }).click();
   await host.waitForURL(/\/manage\/[A-Z0-9]{4}$/);
   await expect(host.getByRole("heading", { name, level: 1 })).toBeVisible();
   return host.url().split("/").pop()!;
