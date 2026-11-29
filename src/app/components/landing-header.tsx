@@ -4,11 +4,12 @@ import { CaretDownIcon, HeartIcon } from "@phosphor-icons/react";
 import Link from "next/link";
 
 import { RoomCodeForm } from "~/app/components/room-code-form";
+import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
 
 /**
  * The homepage's header: the name, and the way back in for hosts (their room code opens the
- * manage page) beside the Support link. The room-code card is a native popover, so Escape and a
+ * manage page) beside the Support link and the light or dark toggle. The room-code card is a native popover, so Escape and a
  * click outside close it.
  */
 export function LandingHeader() {
@@ -37,6 +38,7 @@ export function LandingHeader() {
             Support
           </a>
         </Button>
+        <ThemeToggle />
       </nav>
 
       <div
