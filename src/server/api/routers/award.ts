@@ -360,8 +360,7 @@ const assertValidSources = async (
   if (validSources !== sourceIds.length) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message:
-        "An aggregate can only add up other categories in this show, not other aggregates.",
+      message: "An aggregate can't add up another aggregate.",
     });
   }
 };
@@ -649,7 +648,7 @@ export const awardRouter = createTRPCRouter({
       if (!show) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "This show doesn't exist. It may have been deleted.",
+          message: "This show doesn't exist.",
         });
       }
       return { name: show.name, category: show.categories[0] ?? null };
@@ -709,7 +708,7 @@ export const awardRouter = createTRPCRouter({
       if (!session || !access) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "This show doesn't exist. It may have been deleted.",
+          message: "This show doesn't exist.",
         });
       }
 
@@ -810,7 +809,7 @@ export const awardRouter = createTRPCRouter({
           if (!category) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "This category doesn't exist any more. Reload the page.",
+              message: "This category was deleted. Reload the page.",
             });
           }
 
@@ -824,7 +823,7 @@ export const awardRouter = createTRPCRouter({
               throw new TRPCError({
                 code: "BAD_REQUEST",
                 message:
-                  "People have already voted in this category. Reset its votes to change how many places they rank.",
+                  "People have already voted. Reset the votes to change the number of places.",
               });
             }
           }
@@ -885,7 +884,7 @@ export const awardRouter = createTRPCRouter({
           if (from === -1) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "This category doesn't exist any more. Reload the page.",
+              message: "This category was deleted. Reload the page.",
             });
           }
           if (to >= 0 && to < order.length) {
@@ -926,7 +925,7 @@ export const awardRouter = createTRPCRouter({
       if (!found) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "This category doesn't exist any more. Reload the page.",
+          message: "This category was deleted. Reload the page.",
         });
       }
 
@@ -960,15 +959,14 @@ export const awardRouter = createTRPCRouter({
           if (!category) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "This category doesn't exist any more. Reload the page.",
+              message: "This category was deleted. Reload the page.",
             });
           }
           if (category.type === "AGGREGATE") {
             // Its nominations are copied from its sources
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message:
-                "An aggregate's nominations come from the categories it adds up: add them there.",
+              message: "Add nominations to the categories this one adds up.",
             });
           }
 
@@ -1025,16 +1023,14 @@ export const awardRouter = createTRPCRouter({
           if (!before) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message:
-                "This nomination doesn't exist any more. Reload the page.",
+              message: "This nomination was deleted. Reload the page.",
             });
           }
           if (before.category.type === "AGGREGATE") {
             // Its nominations are copies matched to its sources by name
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message:
-                "An aggregate's nominations come from the categories it adds up: edit them there.",
+              message: "Edit nominations in the categories this one adds up.",
             });
           }
 
@@ -1132,7 +1128,7 @@ export const awardRouter = createTRPCRouter({
           if (!category) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "This category doesn't exist any more. Reload the page.",
+              message: "This category was deleted. Reload the page.",
             });
           }
           if (category.type === "AGGREGATE" && input.stage === "open") {
@@ -1146,7 +1142,7 @@ export const awardRouter = createTRPCRouter({
             throw new TRPCError({
               code: "CONFLICT",
               message:
-                "This category has moved on since your page last updated. Check where it is, then try again.",
+                "Someone else moved this category on. Check where it is now.",
             });
           }
           // At most one category is on the big screen. Pages show the step straight away the
@@ -1193,7 +1189,7 @@ export const awardRouter = createTRPCRouter({
           if (!count) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "This category doesn't exist any more. Reload the page.",
+              message: "This category was deleted. Reload the page.",
             });
           }
           return { id, ...options };
@@ -1215,7 +1211,7 @@ export const awardRouter = createTRPCRouter({
           throw new TRPCError({
             code: "UNAUTHORIZED",
             message:
-              "Your vote couldn't be saved. Allow cookies for this site, then reload the page.",
+              "Allow cookies for this site to vote, then reload the page.",
           });
         }
 
@@ -1238,15 +1234,14 @@ export const awardRouter = createTRPCRouter({
         if (!nomination) {
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: "This nomination doesn't exist any more. Reload the page.",
+            message: "This nomination was deleted. Reload the page.",
           });
         }
 
         if (nomination.category.type === "AGGREGATE") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message:
-              "This category adds up others, so there's nothing to vote for.",
+            message: "There's nothing to vote for in this category.",
           });
         }
 
@@ -1293,7 +1288,7 @@ export const awardRouter = createTRPCRouter({
           throw new TRPCError({
             code: "UNAUTHORIZED",
             message:
-              "Your vote couldn't be saved. Allow cookies for this site, then reload the page.",
+              "Allow cookies for this site to vote, then reload the page.",
           });
         }
 
@@ -1314,7 +1309,7 @@ export const awardRouter = createTRPCRouter({
         if (!category) {
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: "This category doesn't exist any more. Reload the page.",
+            message: "This category was deleted. Reload the page.",
           });
         }
 
@@ -1350,8 +1345,7 @@ export const awardRouter = createTRPCRouter({
           if (!nominationIds.has(ranking.nominationId)) {
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message:
-                "One of your picks isn't in this category any more. Reload the page.",
+              message: "One of your picks was removed. Reload the page.",
             });
           }
         }
@@ -1607,7 +1601,7 @@ export const awardRouter = createTRPCRouter({
       if (!session) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "This show doesn't exist. It may have been deleted.",
+          message: "This show doesn't exist.",
         });
       }
 

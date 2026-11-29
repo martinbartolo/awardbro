@@ -5,8 +5,7 @@ import { type AppRouter } from "~/server/api/root";
 export type ManageError = TRPCClientErrorLike<AppRouter>;
 
 const GENERIC_MESSAGE = "Something went wrong. Try again.";
-const OFFLINE_MESSAGE =
-  "Couldn't reach AwardBro. Check your connection and try again.";
+const OFFLINE_MESSAGE = "No connection. Check your internet and try again.";
 
 /** Errors whose message the server writes for the host: why the action was refused */
 const EXPLAINED = new Set([

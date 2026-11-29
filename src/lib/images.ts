@@ -15,10 +15,10 @@ type ImageLink = { url: string; obvious: boolean } | { error: string };
 
 /** What to tell a host whose link doesn't open as a picture */
 export const COPY_IMAGE_ADDRESS =
-  'Open the picture, right-click it (or press and hold on a phone), choose "Copy image address" and paste that here.';
+  'Right-click the picture (or press and hold on a phone), choose "Copy image address" and paste it here.';
 
 const SIGN_IN_ONLY =
-  "links only open for people signed in to your account, so voters can't see them. Share the picture from Google Drive, Dropbox or imgur instead.";
+  "links are private, so voters can't see them. Use a Google Drive, Dropbox or imgur link instead.";
 
 const NOT_A_LINK = "That isn't a link. It should start with https://";
 

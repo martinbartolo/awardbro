@@ -64,7 +64,7 @@ export function PasswordVerification({
   useEffect(() => {
     if (isSuccess && !isRefreshing) {
       toast.error(
-        "Couldn't keep you signed in. Check that cookies are allowed for this site, then try again.",
+        "Couldn't sign you in. Allow cookies for this site and try again.",
       );
       reset();
     }

@@ -112,9 +112,7 @@ export function CreateSessionForm() {
             <div className="bg-muted flex items-start gap-2 rounded-md p-3">
               <WarningCircleIcon className="text-muted-foreground mt-0.5 size-5 shrink-0" />
               <p className="text-muted-foreground text-sm">
-                Everyone in the room can see the room code, so the password is
-                what stops guests from changing your show. You&apos;ll also need
-                it to manage the show from another device.
+                Only people with this password can change your show.
               </p>
             </div>
 

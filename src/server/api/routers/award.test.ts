@@ -397,7 +397,7 @@ describe("setCategoryStage", () => {
       caller.award.setCategoryStage({ id: "b", stage: "open" }),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
-      message: "This category doesn't exist any more. Reload the page.",
+      message: "This category was deleted. Reload the page.",
     });
   });
 });
