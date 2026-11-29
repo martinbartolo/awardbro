@@ -25,7 +25,7 @@ export const voteUrl = (origin: string, code: string) =>
 
 /**
  * A room code as stored, from what someone typed: without spaces and in capitals. A pasted vote
- * link works too, such as awardbro.com/vote/K7QF.
+ * link works too, such as www.awardbro.com/vote/K7QF.
  */
 export const normalizeRoomCode = (input: string) =>
   (input.split(/[?#]/)[0]!.split("/").filter(Boolean).at(-1) ?? "")

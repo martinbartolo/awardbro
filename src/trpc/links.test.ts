@@ -20,7 +20,7 @@ const PASSWORD = "correct horse";
 const PASSWORD_HASH = bcrypt.hashSync(PASSWORD, 4);
 
 const db = vi.hoisted(() => ({
-  session: { create: vi.fn(), findMany: vi.fn(), findUnique: vi.fn() },
+  session: { create: vi.fn(), findUnique: vi.fn() },
   // The password attempt limit (see login-attempts.ts)
   $queryRaw: vi.fn(),
   loginAttempt: { deleteMany: vi.fn() },
@@ -51,7 +51,6 @@ const createClient = (
 beforeEach(() => {
   vi.clearAllMocks();
   db.session.create.mockResolvedValue(SESSION);
-  db.session.findMany.mockResolvedValue([]);
   db.session.findUnique.mockResolvedValue({
     id: SESSION.id,
     password: PASSWORD_HASH,
@@ -89,8 +88,9 @@ describe("manage cookie over the client links", () => {
 
   it("still streams queries", async () => {
     const { client, streamed } = createClient();
+    db.session.findUnique.mockResolvedValueOnce({ code: SESSION.code });
 
-    await client.award.getPublicSessions.query();
+    await client.award.findShow.query({ code: SESSION.code });
 
     expect(streamed).toEqual([true]);
   });

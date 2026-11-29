@@ -11,6 +11,7 @@ describe("normalizeRoomCode", () => {
     "awardbro.com/vote/g34r",
     "https://awardbro.com/vote/G34R/",
     "https://awardbro.com/vote/G34R?x=1#top",
+    "https://www.awardbro.com/vote/G34R",
   ])("reads the code from the link %s", link => {
     expect(normalizeRoomCode(link)).toBe("G34R");
   });
