@@ -2,11 +2,7 @@
 
 import { useId, useState, useTransition } from "react";
 
-import {
-  CheckSquareOffsetIcon,
-  CircleNotchIcon,
-  GearIcon,
-} from "@phosphor-icons/react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TRPCClientError } from "@trpc/client";
 import { useRouter } from "next/navigation";
@@ -18,10 +14,7 @@ import { EXAMPLE_CODE } from "~/lib/join";
 import { type AppRouter } from "~/server/api/root";
 import { useTRPC } from "~/trpc/react";
 
-const pages = {
-  vote: { label: "Join", icon: CheckSquareOffsetIcon },
-  manage: { label: "Manage", icon: GearIcon },
-};
+const BUTTON_LABELS = { vote: "Join", manage: "Manage" };
 
 /**
  * Someone enters a show's room code and goes to its vote page (voters, with the code from the big
@@ -41,7 +34,7 @@ export function RoomCodeForm({
   const id = useId();
   const [code, setCode] = useState("");
   const [isOpening, startOpening] = useTransition();
-  const { label: buttonLabel, icon: Icon } = pages[page];
+  const buttonLabel = BUTTON_LABELS[page];
 
   const findShow = useMutation({
     mutationFn: (code: string) =>
@@ -100,7 +93,7 @@ export function RoomCodeForm({
           variant="quiet"
           size="pill"
         >
-          {isBusy ? <CircleNotchIcon className="animate-spin" /> : <Icon />}
+          {isBusy && <CircleNotchIcon className="animate-spin" />}
           {buttonLabel}
         </Button>
       </div>
