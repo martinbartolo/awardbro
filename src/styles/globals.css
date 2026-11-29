@@ -101,7 +101,8 @@
 
   --track: #f1e6d6;
   --fill: #d6ddf8;
-  --winner: #e8553a;
+  /* Deep enough for white text, the winner's score and name, to pass 4.5:1 */
+  --winner: #cf4127;
   --winner-foreground: #ffffff;
 
   --shape-1: #e8553a;
@@ -218,7 +219,7 @@
 /* The leader holds its breath before the reveal. */
 @keyframes podium-tense {
   50% {
-    transform: translateX(calc(var(--u) * 0.3));
+    transform: translateX(calc(var(--u) * 0.8));
   }
 }
 
@@ -231,7 +232,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   html {
     scroll-behavior: smooth;
