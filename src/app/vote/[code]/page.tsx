@@ -2,6 +2,7 @@ import { type Metadata } from "next";
 
 import { DeviceTheme } from "~/app/components/device-theme";
 import { LiveVotingSession } from "~/app/components/live-voting-session";
+import { pageOpenGraph } from "~/lib/site";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
@@ -26,31 +27,7 @@ export async function generateMetadata({
         follow: false,
       },
     },
-    openGraph: {
-      title: `Vote Now: ${name}`,
-      description: `Cast your vote for ${name}! Join the live voting session and help choose the winners.`,
-      type: "website",
-      url: `/vote/${code}`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `Vote Now: ${name}`,
-      description: `Cast your vote for ${name}! Join the live voting session and help choose the winners.`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
+    openGraph: pageOpenGraph(`/vote/${code}`, ogImage),
   };
 }
 
