@@ -93,7 +93,7 @@ export function RoomCodeForm({
           }}
           placeholder="Room code, e.g. K7QF"
           maxLength={200}
-          className="h-12 flex-1 font-mono text-lg tracking-wide uppercase placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
+          className="h-12 flex-1 rounded-full px-5 text-lg font-semibold tracking-[0.08em] uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case"
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
@@ -103,15 +103,16 @@ export function RoomCodeForm({
         <Button
           type="submit"
           disabled={!canSubmit}
-          variant={page === "vote" ? "default" : "outline"}
-          className="h-12 px-6"
+          // Quiet beside the page's one main action (Create a show)
+          variant="quiet"
+          size="pill"
         >
           {isBusy ? <CircleNotchIcon className="animate-spin" /> : <Icon />}
           {buttonLabel}
         </Button>
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-destructive text-sm">
+        <p id={errorId} role="alert" className="text-destructive px-5 text-sm">
           {error}
         </p>
       )}
