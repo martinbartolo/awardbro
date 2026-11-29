@@ -345,7 +345,7 @@ Phosphor (`@phosphor-icons/react`), imported one by one. Its Bold weight matches
 
 ### Room-code box
 
-A pill field and a quiet `pill` button side by side, 8px apart: Join on the homepage (to the vote page), Manage in the header's Manage your show card (to the manage page). The placeholder is "Room code, e.g. SH0W": the example code has a zero, which no real room code has, so nobody who types it lands in a stranger's show; the demo uses the same code. While it looks the show up, the button's icon turns to a spinner; "No show has that code" shows under it in the destructive colour, 14px. The Manage your show card is a panel (24px corners, 20px padding, Lift) dropping from the header's right, closed with Escape.
+A pill field and a quiet `pill` button side by side, 8px apart: Join on the homepage (to the vote page), Manage in the header's Manage your show card (to the manage page). The placeholder is "Room code, e.g. K7LQ": the example code looks like any code but has an L, which no real room code has, so nobody who types it lands in a stranger's show; the demo uses the same code. While it looks the show up, the button's icon turns to a spinner; "No show has that code" shows under it in the destructive colour, 14px. The Manage your show card is a panel (24px corners, 20px padding, Lift) dropping from the header's right, closed with Escape.
 
 ### Nomination tile
 
@@ -456,7 +456,7 @@ None in view. The fullscreen button (F) shows bottom right only while the pointe
 
 The homepage's proof: an example show on a big screen, with a guest's phone in front of it, drawn in the real screens' parts and colours at miniature scale (sized in container query units, so it keeps its proportions at any width).
 
-- **The screen:** a card-coloured bezel (22px outer corners, 16px inner) around a 16:9 stage in the page's own theme: "Award 3 of 6" top left, the room code top right once voting closes, the category's name centred. While voting, the white QR tile and "Scan to vote, or enter SH0W" beside the count and "people have voted".
+- **The screen:** a card-coloured bezel (22px outer corners, 16px inner) around a 16:9 stage in the page's own theme: "Award 3 of 6" top left, the room code top right once voting closes, the category's name centred. While voting, the white QR tile and "Scan to vote, or enter K7LQ" beside the count and "people have voted".
 - **The phone:** from `sm` up, a phone bezel (28px outer corners) overlapping the screen's lower left, a quarter of the width: the vote page's tiles with their ring ticks, the vote button naming the pick, then the action-colour check badge and "Your vote is in". Hidden on a phone, where it would be too small to read.
 - **The loop** (about 18s): voting with the count climbing, the guest picks The Worm, the vote is in, voting closes, then the reveal on the big screen's own timeline (`revealTimeline`): the runners-up rise from the shortest, the leader stalls just under the tallest and shakes (`podium-tense`), "And the winner is…" fills the screen alone, then the crown: the column turns the winner colour, a filled crown over its name, and confetti bursts inside the frame. It plays only while on screen, and with reduced motion holds on the crowned result. No caption: it's plainly a picture, and is read out as one sentence for screen readers.
 
