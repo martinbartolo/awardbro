@@ -107,15 +107,15 @@ test("the big screen follows the theme the host picks for it", async ({
   visit,
 }) => {
   const { host, screen } = await openShow(visit);
-  // Night by default: the page's own colours, with nothing on <html>
+  // Dark by default: the page's own colours, with nothing on <html>
   const page = screen.locator("html");
   await expect(page).not.toHaveAttribute("data-theme");
 
   await host.goBack();
-  await host.getByRole("radio", { name: "Paper" }).click();
-  await expect(host.getByRole("radio", { name: "Paper" })).toBeChecked();
+  await host.getByRole("radio", { name: "Light" }).click();
+  await expect(host.getByRole("radio", { name: "Light" })).toBeChecked();
   await expect(page).toHaveAttribute("data-theme", "light", LIVE);
 
-  await host.getByRole("radio", { name: "Night" }).click();
+  await host.getByRole("radio", { name: "Dark" }).click();
   await expect(page).not.toHaveAttribute("data-theme", LIVE);
 });

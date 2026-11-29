@@ -41,7 +41,7 @@ const MAX_DOTS = 12;
 
 /**
  * The big screen: the category on it, how to join, the live count, and the reveal. It follows
- * the show live, and the host's theme for it (Night or Paper).
+ * the show live, and the host's theme for it (dark or light).
  */
 export function LivePresentation({
   initialSession,
