@@ -618,6 +618,7 @@ export const awardRouter = createTRPCRouter({
               isActive: true,
               votingClosed: true,
               revealed: true,
+              sourceCategories: { select: { revealed: true } },
               aggregateOf: {
                 orderBy: runningOrder,
                 select: { id: true, name: true },
@@ -636,7 +637,20 @@ export const awardRouter = createTRPCRouter({
           message: "This show doesn't exist.",
         });
       }
-      return { name: show.name, category: show.categories[0] ?? null };
+      const onScreen = show.categories[0];
+      if (!onScreen) return { name: show.name, category: null };
+      const { sourceCategories, ...category } = onScreen;
+      return {
+        name: show.name,
+        category: {
+          ...category,
+          // An aggregate's results are up only once every category it adds up is revealed, as
+          // the big screen shows them
+          revealed:
+            category.revealed &&
+            sourceCategories.every(source => source.revealed),
+        },
+      };
     }),
 
   getSession: publicProcedure
@@ -718,6 +732,7 @@ export const awardRouter = createTRPCRouter({
             winners: category.nominations
               .filter(nomination => nomination.place === 1)
               .map(nomination => nomination.name),
+            hasNominations: category.nominations.length > 0,
           }))
         : null;
       return {

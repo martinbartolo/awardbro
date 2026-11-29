@@ -9,6 +9,8 @@ import {
   FILMS,
   open,
   procedureNames,
+  reveal,
+  setStage,
   type Show,
   showState,
   votedShow,
@@ -295,6 +297,47 @@ describe("the big screen", () => {
     expect(
       (await host.api.getSession({ code: show.show.code })).progress,
     ).toBeNull();
+  });
+
+  it("ends the show with every award's winners, once all are revealed and none is on it", async () => {
+    const { host, voter, show } = await votedShow();
+    // Hosts' own pages and the screen during the show get none
+    const finale = async () =>
+      (await voter.api.getSession({ code: show.show.code, bigScreen: true }))
+        .finale;
+    expect(await finale()).toBeNull();
+
+    for (const id of [show.normal.id, show.ranking.id, show.aggregate.id]) {
+      await setStage(host, id, "closed");
+      await reveal(host, id);
+    }
+    // The last award still on the screen
+    expect(await finale()).toBeNull();
+    await setStage(host, show.aggregate.id, "off");
+
+    const awards = await finale();
+    expect(awards?.map(a => a.name).sort()).toEqual(
+      ["Best Film", "Overall", "Top Films"].sort(),
+    );
+    const byName = Object.fromEntries(awards!.map(a => [a.name, a]));
+    expect(byName["Best Film"]?.winners).toEqual(["Dune"]);
+    expect(byName["Top Films"]?.winners).toEqual(["Dune"]);
+    expect(byName.Overall?.hasNominations).toBe(true);
+    expect(
+      (await host.api.getSession({ code: show.show.code })).finale,
+    ).toBeNull();
+  });
+
+  it("sends what a category reveals as its three options, never the votes behind them", async () => {
+    const { voter, show } = await votedShow();
+    const { categories } = await voter.api.getSession({ code: show.show.code });
+    for (const category of categories) {
+      expect(Object.keys(category.reveals).sort()).toEqual([
+        "hideVoteCounts",
+        "revealed",
+        "winnerOnly",
+      ]);
+    }
   });
 
   it("follows the theme the host sets: dark by default, or light", async () => {

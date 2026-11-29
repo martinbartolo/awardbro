@@ -57,11 +57,12 @@ export function RankingInterface({
   const ranked = (myVotes ?? [])
     .filter((v): v is Ranking => v.rank !== null)
     .sort((a, b) => a.rank - b.rank);
-  const saved = ranked.map(v => v.nominationId);
   const placed = ranked.flatMap(({ nominationId, rank }) => {
     const nomination = nominations.find(n => n.id === nominationId);
     return nomination ? [{ nomination, rank }] : [];
   });
+  // As it counts: a pick the host has deleted since is out of it, so a change starts without it
+  const saved = placed.map(p => p.nomination.id);
 
   // The ranking being made, before it's sent: null when the voter isn't making one (the ranking
   // in shows instead). A change starts from the ranking in, so swapping two places is two taps

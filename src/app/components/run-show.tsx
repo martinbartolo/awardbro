@@ -22,7 +22,7 @@ import { useWakeLock } from "~/lib/hooks/useBigScreen";
 import { useHostShow } from "~/lib/hooks/useHostShow";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { showPaths } from "~/lib/join";
-import { getScoreLabel, visibleScores } from "~/lib/scoring";
+import { getScoreLabel, revealOptions, visibleScores } from "~/lib/scoring";
 import { updateCategory } from "~/lib/show-changes";
 import {
   AGGREGATE_STAGES,
@@ -491,9 +491,10 @@ function Warning({ children }: { children: React.ReactNode }) {
  * can read out the winner without turning round to the screen
  */
 function Results({ category }: { category: Category }) {
-  // What the audience sees (`reveals`, from the server), as it shows once revealed
+  // What the audience sees, from the category's own options (and its sources'), so a change
+  // shows before the server answers
   const shown = visibleScores(
-    { ...category.reveals, revealed: true },
+    { ...revealOptions(category), revealed: true },
     category.nominations.map(n => n.score ?? 0),
   );
   const placed = category.nominations

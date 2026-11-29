@@ -115,7 +115,12 @@ export const revealOptions = (
   },
 ): RevealOptions =>
   category.type !== "AGGREGATE"
-    ? category
+    ? // Only the options: the category itself carries its nominations' votes
+      {
+        revealed: category.revealed,
+        winnerOnly: category.winnerOnly,
+        hideVoteCounts: category.hideVoteCounts,
+      }
     : {
         revealed:
           category.revealed &&

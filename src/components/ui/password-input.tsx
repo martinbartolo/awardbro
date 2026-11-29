@@ -22,7 +22,8 @@ export const PasswordInput = React.forwardRef<
       <Input
         ref={ref}
         type={shown ? "text" : "password"}
-        className={cn("pr-14", className)}
+        // After the caller's classes, so its padding never covers the eye button
+        className={cn(className, "pr-14")}
         {...props}
       />
       <button

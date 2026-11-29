@@ -337,7 +337,7 @@ function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
                 size.winners,
               )}
             >
-              Nobody voted
+              {award.hasNominations ? "Nobody voted" : "No nominations"}
             </p>
           )}
         </li>

@@ -7,9 +7,12 @@ export type ManageError = TRPCClientErrorLike<AppRouter>;
 const GENERIC_MESSAGE = "Something went wrong. Try again.";
 const OFFLINE_MESSAGE = "No connection. Check your internet and try again.";
 
-/** Errors whose message the server writes for the host: why the action was refused */
+/** Errors whose message the server writes: why the action was refused */
 const EXPLAINED = new Set([
   "BAD_REQUEST",
+  // A voter without the device cookie ("Allow cookies for this site to vote"); the host views
+  // handle it first, as lost access (describeManageError)
+  "UNAUTHORIZED",
   "CONFLICT",
   "NOT_FOUND",
   "TOO_MANY_REQUESTS",
@@ -29,7 +32,12 @@ type FailedRequest = {
 
 export function describeError(error: FailedRequest, fallback?: string) {
   const { data } = error;
-  if (!data) return OFFLINE_MESSAGE;
+  // No tRPC data: the request never reached the server, or a proxy answered (a timeout page).
+  // Only an offline device is told to check its connection.
+  if (!data) {
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    return offline ? OFFLINE_MESSAGE : (fallback ?? GENERIC_MESSAGE);
+  }
   const explained =
     data.code && EXPLAINED.has(data.code) && !data.zodError && error.message;
   return explained ? error.message : (fallback ?? GENERIC_MESSAGE);

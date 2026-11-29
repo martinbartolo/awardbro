@@ -13,6 +13,7 @@ import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { PasswordInput } from "~/components/ui/password-input";
+import { describeError } from "~/lib/manage-error";
 import { useTRPC } from "~/trpc/react";
 
 type PasswordVerificationProps = {
@@ -45,7 +46,7 @@ export function PasswordVerification({
         startRefresh(() => router.refresh());
       },
       onError: error => {
-        setError(error.message);
+        setError(describeError(error, "Couldn't open the show. Try again."));
       },
     }),
   );
