@@ -5,7 +5,7 @@ import { Fredoka } from "next/font/google";
 
 import { IconProvider } from "~/components/icon-provider";
 import { Toaster } from "~/components/ui/sonner";
-import { SITE_URL } from "~/lib/site";
+import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "~/lib/site";
 import { TRPCReactProvider } from "~/trpc/react";
 
 import ogImage from "./opengraph-image.png";
@@ -18,24 +18,11 @@ const fredoka = Fredoka({
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
   title: {
-    default: "AwardBro - Create Interactive Award Shows",
+    default: SITE_TITLE,
     template: "%s | AwardBro",
   },
-  description:
-    "Create interactive award shows with live voting and real-time results. Perfect for friends, team events, and more!",
+  description: SITE_DESCRIPTION,
   icons: [{ rel: "icon", url: "/favicon.ico" }],
-  keywords: [
-    "award show platform",
-    "live voting",
-    "interactive awards",
-    "team awards",
-    "company awards",
-    "real-time voting",
-    "award ceremony",
-    "event management",
-    "team celebration",
-    "live presentation",
-  ],
   authors: [{ name: "Martin Bartolo" }],
   creator: "Martin Bartolo",
   publisher: "Martin Bartolo",
@@ -45,12 +32,12 @@ export const metadata: Metadata = {
     telephone: false,
   },
   category: "technology",
+  // No url here: every page would inherit it. The homepage sets its own.
   openGraph: {
     type: "website",
     siteName: "AwardBro",
-    title: "AwardBro - Create Interactive Award Shows",
-    description:
-      "Create interactive award shows with live voting and real-time results. Perfect for friends, team events, and more!",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: [
       {
         url: ogImage.src,
@@ -61,9 +48,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AwardBro - Create Interactive Award Shows",
-    description:
-      "Create interactive award shows with live voting and real-time results. Perfect for friends, team events, and more!",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: [
       {
         url: ogImage.src,
