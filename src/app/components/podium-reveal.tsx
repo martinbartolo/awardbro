@@ -304,9 +304,10 @@ export function PodiumReveal({
                   ref={column.id === winners[0]?.id ? winnerBar : undefined}
                   className={cn(
                     "relative rounded-t-[calc(var(--u)*5)]",
-                    // The crown turns the column's own colour into the winner's (a layer fading over
-                    // it would pass through muddy mixes of the two)
-                    "[transition:height_1200ms_var(--ease-out-soft),background-color_500ms_ease] motion-reduce:[transition:none]",
+                    // The crown turns the column's own colour into the winner's, quickly, while
+                    // "And the winner is…" is still fading over it (a slower change, or a layer
+                    // fading over it, shows muddy mixes of the two)
+                    "[transition:height_1200ms_var(--ease-out-soft),background-color_250ms_ease-out] motion-reduce:[transition:none]",
                     crowned
                       ? "bg-winner"
                       : COLUMN_COLOURS[(colours.get(column.id) ?? 1) - 1],
