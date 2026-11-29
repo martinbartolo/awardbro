@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { useDocumentTheme, useWakeLock } from "~/lib/hooks/useBigScreen";
 import { useShowEvents } from "~/lib/hooks/useShowEvents";
 import { votingHasClosed } from "~/lib/stages";
-import { cn } from "~/lib/utils";
+import { cn, listFormat } from "~/lib/utils";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
 
 import { AggregateInfo } from "./aggregate-info";
@@ -258,7 +258,7 @@ function Progress({
           <span aria-hidden className="mr-5">
             ·
           </span>
-          Counts towards {countsTowards.join(", ")}
+          Counts towards {listFormat.format(countsTowards)}
         </p>
       )}
     </div>
@@ -273,33 +273,38 @@ function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
   // Larger for a short show, smaller for a long one, so every award fits on the screen
   const size =
     awards.length <= 4
-      ? { award: "text-stage-body", winners: "text-stage-title" }
+      ? {
+          columns: "grid-cols-2",
+          award: "text-stage-body",
+          winners: "text-stage-title",
+          card: "px-[calc(var(--u)*4)] py-[calc(var(--u)*3)]",
+        }
       : awards.length <= 9
-        ? { award: "text-stage-small", winners: "text-stage-lead" }
-        : { award: "text-stage-small", winners: "text-stage-body" };
-  const compact = awards.length > 9;
+        ? {
+            columns: "grid-cols-3",
+            award: "text-stage-small",
+            winners: "text-stage-lead",
+            card: "px-[calc(var(--u)*4)] py-[calc(var(--u)*3)]",
+          }
+        : {
+            columns: "grid-cols-4",
+            award: "text-stage-small",
+            winners: "text-stage-body",
+            card: "px-[calc(var(--u)*3)] py-[calc(var(--u)*2)]",
+          };
   return (
     <ol
       role="list"
       aria-label="Tonight's winners"
       className={cn(
         "grid h-full content-center gap-[calc(var(--u)*2.5)]",
-        awards.length <= 4
-          ? "grid-cols-2"
-          : compact
-            ? "grid-cols-4"
-            : "grid-cols-3",
+        size.columns,
       )}
     >
       {awards.map(award => (
         <li
           key={award.id}
-          className={cn(
-            "bg-card rounded-[calc(var(--u)*3)]",
-            compact
-              ? "px-[calc(var(--u)*3)] py-[calc(var(--u)*2)]"
-              : "px-[calc(var(--u)*4)] py-[calc(var(--u)*3)]",
-          )}
+          className={cn("bg-card rounded-[calc(var(--u)*3)]", size.card)}
         >
           <p
             className={cn(
@@ -321,7 +326,9 @@ function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
                 aria-hidden
                 className="text-winner mt-[0.1em] size-[1em] shrink-0"
               />
-              <span className="line-clamp-2">{award.winners.join(" & ")}</span>
+              <span className="line-clamp-2">
+                {listFormat.format(award.winners)}
+              </span>
             </p>
           ) : (
             <p

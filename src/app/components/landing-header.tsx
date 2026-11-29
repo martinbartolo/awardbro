@@ -21,18 +21,13 @@ export function LandingHeader() {
         AwardBro
       </Link>
       <nav aria-label="Main" className="flex items-center gap-1">
-        <Button
-          variant="ghost"
-          size="sm"
-          popoverTarget="manage-show"
-          className="h-11 sm:h-8"
-        >
+        <Button variant="ghost" size="sm" popoverTarget="manage-show">
           {/* Shorter on a narrow phone, so the header fits beside the name */}
           <span className="hidden min-[400px]:inline">Manage your show</span>
           <span className="min-[400px]:hidden">Manage</span>
           <CaretDownIcon />
         </Button>
-        <Button asChild variant="ghost" size="sm" className="h-11 sm:h-8">
+        <Button asChild variant="ghost" size="sm">
           <a
             href="https://ko-fi.com/1martin"
             target="_blank"

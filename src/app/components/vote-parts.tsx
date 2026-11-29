@@ -114,6 +114,7 @@ export function VoteOutcome({
   children,
   action,
   mark = "shapes",
+  celebrate = false,
   anchored = true,
   heading: Heading = "h2",
 }: {
@@ -122,6 +123,8 @@ export function VoteOutcome({
   action?: ReactNode;
   /** A vote went in ("check"); otherwise there's nothing to celebrate ("shapes") */
   mark?: "check" | "shapes";
+  /** The check badge pops in: only as the vote goes in, not on a reload */
+  celebrate?: boolean;
   anchored?: boolean;
   /** The page's own heading when there's no category over it (waiting, a deleted show) */
   heading?: "h1" | "h2";
@@ -137,7 +140,13 @@ export function VoteOutcome({
     >
       {mark === "check" ? (
         // The duration as an arbitrary property: animate-in sets its own, after duration-500
-        <div className="bg-primary text-primary-foreground shadow-lift motion-safe:animate-in motion-safe:zoom-in-50 mb-7 grid size-32 place-items-center rounded-full ease-[var(--ease-spring)] motion-safe:[animation-duration:500ms]">
+        <div
+          className={cn(
+            "bg-primary text-primary-foreground shadow-lift mb-7 grid size-32 place-items-center rounded-full",
+            celebrate &&
+              "motion-safe:animate-in motion-safe:zoom-in-50 ease-[var(--ease-spring)] motion-safe:[animation-duration:500ms]",
+          )}
+        >
           <CheckIcon weight="bold" className="size-16" />
         </div>
       ) : (
@@ -167,7 +176,7 @@ export function VoteStages({
   summary,
   loaded,
   closed,
-  revealed = false,
+  revealed,
   editing,
   onChange,
   children,
@@ -179,7 +188,7 @@ export function VoteStages({
   loaded: boolean;
   closed: boolean;
   /** The results are on the big screen (the phone keeps them for the room to see there) */
-  revealed?: boolean;
+  revealed: boolean;
   /** The voter is making or changing it: the form shows */
   editing: boolean;
   onChange: () => void;
@@ -187,15 +196,60 @@ export function VoteStages({
   children: ReactNode;
 }) {
   const stage = closed ? "closed" : summary && !editing ? "in" : "form";
-  return (
-    <FocusOnChange stage={stage}>
-      <Stage
-        {...{ noun, summary, loaded, closed, revealed, editing, onChange }}
-      >
-        {children}
-      </Stage>
-    </FocusOnChange>
+  // The badge pops only as the vote goes in on this page: a reload shows it still
+  const [shownStage, setShownStage] = useState(stage);
+  const [celebrate, setCelebrate] = useState(false);
+  if (shownStage !== stage) {
+    setShownStage(stage);
+    setCelebrate(shownStage === "form" && stage === "in");
+  }
+  const watch = (
+    <p className="mt-4">
+      {revealed
+        ? "Look up: the results are on the big screen."
+        : "Watch the big screen for the results."}
+    </p>
   );
+
+  let screen: ReactNode;
+  if (closed) {
+    screen = (
+      <VoteOutcome
+        title={revealed ? "The results are in" : "Voting has closed"}
+      >
+        {summary ? (
+          <>
+            {summary}
+            {watch}
+          </>
+        ) : loaded ? (
+          <>
+            {noun === "vote"
+              ? "You didn't vote in this one."
+              : "You didn't rank this one."}
+            {watch}
+          </>
+        ) : (
+          `Checking your ${noun}...`
+        )}
+      </VoteOutcome>
+    );
+  } else if (summary && !editing) {
+    screen = (
+      <VoteOutcome
+        title={`Your ${noun} is in`}
+        mark="check"
+        celebrate={celebrate}
+        action={<QuietButton onClick={onChange}>Change my {noun}</QuietButton>}
+      >
+        {summary}
+        {watch}
+      </VoteOutcome>
+    );
+  } else {
+    screen = children;
+  }
+  return <FocusOnChange stage={stage}>{screen}</FocusOnChange>;
 }
 
 /**
@@ -219,7 +273,7 @@ function FocusOnChange({
     const focused = document.activeElement;
     if (focused && focused !== document.body) return;
     const target = box.current?.querySelector<HTMLElement>(
-      "[data-outcome-title], [role=radio][tabindex='0'], [aria-pressed='true'], [aria-pressed]",
+      "[data-outcome-title], [role=radio][tabindex='0'], [aria-pressed]",
     );
     target?.focus({ preventScroll: true });
   }, [stage]);
@@ -228,70 +282,6 @@ function FocusOnChange({
       {children}
     </div>
   );
-}
-
-function Stage({
-  noun,
-  summary,
-  loaded,
-  closed,
-  revealed,
-  editing,
-  onChange,
-  children,
-}: {
-  noun: "vote" | "ranking";
-  summary: ReactNode;
-  loaded: boolean;
-  closed: boolean;
-  revealed: boolean;
-  editing: boolean;
-  onChange: () => void;
-  children: ReactNode;
-}) {
-  const watch = (
-    <p className="mt-4">
-      {revealed
-        ? "Look up: the results are on the big screen."
-        : "Watch the big screen for the results."}
-    </p>
-  );
-  if (closed) {
-    return (
-      <VoteOutcome
-        title={revealed ? "The results are in" : "Voting has closed"}
-      >
-        {summary ? (
-          <>
-            {summary}
-            {watch}
-          </>
-        ) : loaded ? (
-          <>
-            {noun === "vote"
-              ? "You didn't vote in this one."
-              : "You didn't rank this one."}
-            {watch}
-          </>
-        ) : (
-          `Checking your ${noun}...`
-        )}
-      </VoteOutcome>
-    );
-  }
-  if (summary && !editing) {
-    return (
-      <VoteOutcome
-        title={`Your ${noun} is in`}
-        mark="check"
-        action={<QuietButton onClick={onChange}>Change my {noun}</QuietButton>}
-      >
-        {summary}
-        {watch}
-      </VoteOutcome>
-    );
-  }
-  return children;
 }
 
 /** The tick on a nomination tile: an empty ring, filled when it's the voter's pick */

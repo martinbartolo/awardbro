@@ -98,7 +98,7 @@ export function NominationItem({
           >
             {categoryType === "AGGREGATE" ? (
               // No editing an aggregate's copy, but the same columns as the other categories
-              <span className="size-8" />
+              <span className="size-11 sm:size-8" />
             ) : (
               <TooltipButton
                 variant="ghost"

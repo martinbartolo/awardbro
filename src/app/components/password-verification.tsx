@@ -2,12 +2,12 @@
 
 import { useEffect, useState, useTransition } from "react";
 
-import { ArrowLeftIcon, LockSimpleIcon } from "@phosphor-icons/react";
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { BackHome } from "~/app/components/back-home";
 import { ShapeMarks } from "~/app/components/shape-marks";
 import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
@@ -171,12 +171,7 @@ export function PasswordPage({
   return (
     <main className="bg-background text-foreground min-h-dvh px-5 py-6 sm:py-10">
       <div className="mx-auto flex w-full max-w-lg justify-between">
-        <Button variant="ghost" size="sm" asChild className="-ml-3 h-11">
-          <Link href="/">
-            <ArrowLeftIcon />
-            AwardBro
-          </Link>
-        </Button>
+        <BackHome />
         <ThemeToggle />
       </div>
       <PasswordVerification code={code} name={name} page={page} />

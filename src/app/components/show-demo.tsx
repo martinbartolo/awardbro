@@ -107,44 +107,36 @@ function useNight() {
   const reduceMotion = useReducedMotionAfterHydration();
   const [night, setNight] = useState(START);
   const [finished, setFinished] = useState(false);
-  const [round, setRound] = useState(0);
 
   useEffect(() => {
     if (reduceMotion || !onScreen || finished) return;
-    // The current loop's timers: each loop starts a fresh list, so it never grows
-    let timers: ReturnType<typeof setTimeout>[] = [];
+    const timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, change: (night: Night) => Partial<Night>) =>
       timers.push(
         setTimeout(() => setNight(n => ({ ...n, ...change(n) })), ms),
       );
-    const play = () => {
-      timers = [];
-      setNight(START);
-      for (let vote = 1; vote <= LIVE_VOTES; vote++) {
-        at(vote * 750, () => ({ count: FIRST_COUNT + vote }));
-      }
-      at(VOTE.picked, () => ({ picked: true }));
-      at(VOTE.voteIn, () => ({ voteIn: true }));
-      at(VOTE.closed, () => ({ closed: true }));
-      at(VOTE.revealed, () => ({ revealed: true }));
-      for (const { at: ms, change } of REVEAL) {
-        at(VOTE.revealed + ms, n => ({ reveal: { ...n.reveal, ...change } }));
-      }
-      timers.push(setTimeout(() => setFinished(true), END));
-    };
-    play();
+    // From the start, also when it comes back on screen part way through
+    at(0, () => START);
+    for (let vote = 1; vote <= LIVE_VOTES; vote++) {
+      at(vote * 750, () => ({ count: FIRST_COUNT + vote }));
+    }
+    at(VOTE.picked, () => ({ picked: true }));
+    at(VOTE.voteIn, () => ({ voteIn: true }));
+    at(VOTE.closed, () => ({ closed: true }));
+    at(VOTE.revealed, () => ({ revealed: true }));
+    for (const { at: ms, change } of REVEAL) {
+      at(VOTE.revealed + ms, n => ({ reveal: { ...n.reveal, ...change } }));
+    }
+    timers.push(setTimeout(() => setFinished(true), END));
     return () => timers.forEach(clearTimeout);
-  }, [reduceMotion, onScreen, finished, round]);
+  }, [reduceMotion, onScreen, finished]);
 
   return {
     ref,
     night: reduceMotion ? RESULT : night,
     animate: !reduceMotion,
     finished: !reduceMotion && finished,
-    replay: () => {
-      setFinished(false);
-      setRound(r => r + 1);
-    },
+    replay: () => setFinished(false),
   };
 }
 
@@ -193,19 +185,14 @@ export function ShowDemo({ className }: { className?: string }) {
   const winnerColumn = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!animate || !reveal.crowned || !canvas.current) return;
-    const target = canvas.current;
-    let stop: (() => void) | undefined;
     // As on the big screen: once the winner's name has landed
-    const timer = setTimeout(() => {
-      stop = launchConfetti(target, {
-        colours: shapeColours(target),
-        origin: originAt(target, winnerColumn.current),
-      });
-    }, CONFETTI_AFTER);
-    return () => {
-      clearTimeout(timer);
-      stop?.();
-    };
+    const target = canvas.current;
+    return launchConfetti(target, {
+      colours: shapeColours(canvas.current),
+      // Measured as it bursts, once the column has grown
+      origin: () => originAt(target, winnerColumn.current),
+      delay: CONFETTI_AFTER,
+    });
   }, [animate, reveal.crowned]);
 
   return (
