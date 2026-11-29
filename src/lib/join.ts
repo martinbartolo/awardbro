@@ -6,6 +6,15 @@ export const showPaths = {
   present: (code: string) => `/present/${code}`,
 };
 
+/** The letters and digits room codes are made of (generate_room_code() in the migrations) */
+export const ROOM_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+/**
+ * The room code in examples: the homepage's demo and the room-code box's placeholder. It has a 0,
+ * which real codes never do, so nobody who types it lands in a stranger's show.
+ */
+export const EXAMPLE_CODE = "SH0W";
+
 /** A show's vote page, where voters join it */
 export const voteUrl = (origin: string, code: string) =>
   `${origin}${showPaths.vote(code)}`;

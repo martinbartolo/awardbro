@@ -14,6 +14,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
+import { EXAMPLE_CODE } from "~/lib/join";
 import { type AppRouter } from "~/server/api/root";
 import { useTRPC } from "~/trpc/react";
 
@@ -91,7 +92,7 @@ export function RoomCodeForm({
             // Not while looking up, which would let the old lookup open its show later
             if (!isBusy) findShow.reset();
           }}
-          placeholder="Room code, e.g. K7QF"
+          placeholder={`Room code, e.g. ${EXAMPLE_CODE}`}
           maxLength={200}
           className="h-12 flex-1 rounded-full px-5 text-lg font-semibold tracking-[0.08em] uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case"
           autoCapitalize="characters"
