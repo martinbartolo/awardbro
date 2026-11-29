@@ -18,7 +18,7 @@ Shows are found by their room code, such as `/vote/K7QF`. Links from before room
 
 There is no help page: each screen explains itself (the category types, the next step when running the show). `/help` redirects to the homepage for old links.
 
-Search engines get the homepage and the create page (`sitemap.ts`), never a show: the vote, big screen and manage pages are `noindex`, and nothing lists room codes. `robots.txt` blocks only `/api/`: search engines have to read a page to see its `noindex`, and a shared link needs it to get its preview card. Every address given out uses `www.awardbro.com` (`SITE_URL` in `src/lib/site.ts`), which `awardbro.com` redirects to. The homepage's title and description (`SITE_TITLE` and `SITE_DESCRIPTION` there) are also the fallback for pages without their own, such as the 404.
+Search engines get the homepage and the create page (`sitemap.ts`), never a show: the vote, big screen and manage pages are `noindex`, and nothing lists room codes. `robots.txt` blocks only `/api/`: search engines have to read a page to see its `noindex`, and a shared link needs it to get its preview card. Every address given out uses `www.awardbro.com` (`SITE_URL` in `src/lib/site.ts`), which `awardbro.com` redirects to. The homepage's title and description (`SITE_TITLE` and `SITE_DESCRIPTION` there) are also the fallback for pages without their own, such as the 404. Each page's link preview takes its title and description (`pageOpenGraph` there adds its address and image).
 
 **Stack:** Next.js App Router with Server Components for the initial render, tRPC + TanStack Query for client data, Prisma over the Neon serverless adapter. Everything runs on Vercel (Node.js runtime).
 

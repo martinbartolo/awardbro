@@ -9,27 +9,13 @@ import { RoomCodeForm } from "~/app/components/room-code-form";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
-import { SITE_DESCRIPTION, SITE_TITLE } from "~/lib/site";
+import { pageOpenGraph } from "~/lib/site";
 
 import ogImage from "./opengraph-image.png";
 
-// Next.js replaces the layout's openGraph rather than merging it, so it's whole here
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
-  openGraph: {
-    type: "website",
-    siteName: "AwardBro",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    url: "/",
-    images: [
-      {
-        url: ogImage.src,
-        width: ogImage.width,
-        height: ogImage.height,
-      },
-    ],
-  },
+  openGraph: pageOpenGraph("/", ogImage),
 };
 
 function CreateShowButton() {

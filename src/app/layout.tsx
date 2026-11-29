@@ -5,10 +5,8 @@ import { Fredoka } from "next/font/google";
 
 import { IconProvider } from "~/components/icon-provider";
 import { Toaster } from "~/components/ui/sonner";
-import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "~/lib/site";
+import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "~/lib/site";
 import { TRPCReactProvider } from "~/trpc/react";
-
-import ogImage from "./opengraph-image.png";
 
 const fredoka = Fredoka({
   subsets: ["latin"],
@@ -32,32 +30,9 @@ export const metadata: Metadata = {
     telephone: false,
   },
   category: "technology",
-  // No url here: every page would inherit it. The homepage sets its own.
-  openGraph: {
-    type: "website",
-    siteName: "AwardBro",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    images: [
-      {
-        url: ogImage.src,
-        width: ogImage.width,
-        height: ogImage.height,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: SITE_TITLE,
-    description: SITE_DESCRIPTION,
-    images: [
-      {
-        url: ogImage.src,
-        width: ogImage.width,
-        height: ogImage.height,
-      },
-    ],
-  },
+  // No url here: every page would inherit it. Each page sets its own.
+  openGraph: OPEN_GRAPH,
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

@@ -1,6 +1,7 @@
 import { type Metadata } from "next";
 
 import { LivePresentation } from "~/app/components/live-presentation";
+import { pageOpenGraph } from "~/lib/site";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
@@ -25,31 +26,7 @@ export async function generateMetadata({
         follow: false,
       },
     },
-    openGraph: {
-      title: `${name} - Live Presentation`,
-      description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
-      type: "website",
-      url: `/present/${code}`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${name} - Live Presentation`,
-      description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
+    openGraph: pageOpenGraph(`/present/${code}`, ogImage),
   };
 }
 
