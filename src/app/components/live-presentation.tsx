@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 
+import { CrownSimpleIcon } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
@@ -26,11 +27,12 @@ type LivePresentationProps = {
   code: string;
 };
 
-/** What the big screen shows for the category on it (or none) */
-type Scene = "waiting" | "voting" | "closed" | "aggregate" | "revealed";
+/** What the big screen shows for the category on it (or none), or the end of the show */
+type Scene =
+  "waiting" | "voting" | "closed" | "aggregate" | "revealed" | "finale";
 
-const sceneOf = (category: Category | undefined): Scene => {
-  if (!category) return "waiting";
+const sceneOf = (category: Category | undefined, isOver: boolean): Scene => {
+  if (!category) return isOver ? "finale" : "waiting";
   if (category.reveals.revealed) return "revealed";
   if (category.type === "AGGREGATE") return "aggregate";
   return votingHasClosed(category) ? "closed" : "voting";
@@ -72,7 +74,7 @@ export function LivePresentation({
   useWakeLock();
 
   const category = session.categories[0];
-  const scene = sceneOf(category);
+  const scene = sceneOf(category, session.finale !== null);
 
   // Each category's reveal plays once on this screen, as it happens (an aggregate's too, which goes
   // straight to its reveal). On a reload, or when the host shows a finished category's results
@@ -93,8 +95,10 @@ export function LivePresentation({
   const playReveal =
     scene === "revealed" && playing === category?.id && !reduceMotion;
 
-  // Joining is the main thing while waiting and voting; otherwise it moves to a corner
-  const joinInCorner = scene !== "waiting" && scene !== "voting";
+  // Joining is the main thing while waiting and voting; otherwise it moves to a corner, and once
+  // the show is over it goes
+  const joinInCorner =
+    scene !== "waiting" && scene !== "voting" && scene !== "finale";
 
   return (
     <>
@@ -121,7 +125,9 @@ export function LivePresentation({
               />
             ) : (
               <p className="text-muted-foreground text-stage-lead font-medium">
-                Waiting for the next award.
+                {scene === "finale"
+                  ? "That's the show! Here are tonight's winners."
+                  : "Waiting for the next award."}
               </p>
             )}
             {joinInCorner && (
@@ -167,21 +173,28 @@ export function LivePresentation({
                 </div>
               )}
 
+              {/* The count stays where it was while voting, on the right */}
               {scene === "closed" && category && (
-                <div className="flex h-full items-center gap-16">
-                  <LiveVoting
-                    categoryId={category.id}
-                    initialVoteCount={category.estimatedVoters ?? 0}
-                  />
+                <div className="flex h-full items-center justify-between gap-16">
                   <div>
                     <p className="text-stage-display leading-none font-bold">
                       Voting has closed
                     </p>
                     <p className="text-muted-foreground text-stage-lead mt-5 font-medium">
-                      The winner is next.
+                      {category.estimatedVoters === 0
+                        ? "Nobody voted in this one."
+                        : "The winner is next."}
                     </p>
                   </div>
+                  <LiveVoting
+                    categoryId={category.id}
+                    initialVoteCount={category.estimatedVoters ?? 0}
+                  />
                 </div>
+              )}
+
+              {scene === "finale" && session.finale && (
+                <Finale awards={session.finale} />
               )}
 
               {scene === "aggregate" && category && (
@@ -241,8 +254,76 @@ function Progress({
         </p>
       )}
       {countsTowards.length > 0 && (
-        <p className="truncate">Counts towards {countsTowards.join(", ")}</p>
+        <p className="truncate">
+          <span aria-hidden className="mr-5">
+            ·
+          </span>
+          Counts towards {countsTowards.join(", ")}
+        </p>
       )}
     </div>
+  );
+}
+
+/**
+ * The end of the show: every award and its winners, as the room saw them, so the night ends on
+ * the screen rather than going back to "Waiting for the next award"
+ */
+function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
+  // Smaller cards for a long show, so every award fits on the screen
+  const compact = awards.length > 9;
+  return (
+    <ol
+      role="list"
+      aria-label="Tonight's winners"
+      className={cn(
+        "grid h-full content-center gap-[calc(var(--u)*2.5)]",
+        awards.length <= 4
+          ? "grid-cols-2"
+          : compact
+            ? "grid-cols-4"
+            : "grid-cols-3",
+      )}
+    >
+      {awards.map(award => (
+        <li
+          key={award.id}
+          className={cn(
+            "bg-card rounded-[calc(var(--u)*3)]",
+            compact
+              ? "px-[calc(var(--u)*3)] py-[calc(var(--u)*2)]"
+              : "px-[calc(var(--u)*4)] py-[calc(var(--u)*3)]",
+          )}
+        >
+          <p className="text-muted-foreground text-stage-small truncate font-semibold">
+            {award.name}
+          </p>
+          {award.winners.length > 0 ? (
+            <p
+              className={cn(
+                "mt-[calc(var(--u)*1)] flex items-start gap-[calc(var(--u)*1.5)] leading-tight font-bold",
+                compact ? "text-stage-body" : "text-stage-lead",
+              )}
+            >
+              <CrownSimpleIcon
+                weight="fill"
+                aria-hidden
+                className="text-winner mt-[0.1em] size-[1em] shrink-0"
+              />
+              <span className="line-clamp-2">{award.winners.join(" & ")}</span>
+            </p>
+          ) : (
+            <p
+              className={cn(
+                "text-muted-foreground mt-[calc(var(--u)*1)] font-medium",
+                compact ? "text-stage-body" : "text-stage-lead",
+              )}
+            >
+              Nobody voted
+            </p>
+          )}
+        </li>
+      ))}
+    </ol>
   );
 }

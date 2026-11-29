@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { CrownSimpleIcon } from "@phosphor-icons/react";
+
 import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
 import { showsPictures } from "~/lib/images";
 import {
   columnColours,
+  NAMES_LAND_AFTER,
   podium,
   REVEAL_SETTLED,
   REVEAL_START,
@@ -15,7 +18,7 @@ import {
   waitingHeight,
 } from "~/lib/podium";
 import { getScoreLabel, type LabelledCategory } from "~/lib/scoring";
-import { cn } from "~/lib/utils";
+import { cn, listFormat } from "~/lib/utils";
 
 import { FittedText } from "./fitted-text";
 import { NominationDescription } from "./nomination-description";
@@ -40,9 +43,10 @@ export type RevealedCategory = LabelledCategory & {
 /**
  * A revealed category's results as a podium: each nomination a rounded column in its own colour,
  * the winner in the middle. With `animate`, the results arrive as a race: the runners-up rise
- * from the shortest, the leader stalls and shakes, the screen says "And the winner is…", then the
- * winner's column turns gold and grows as the name and confetti land. Without it (a reload, or
- * reduced motion) the result shows at once.
+ * from the shortest with their names, then the final race (the winner and second place rise
+ * together, unnamed, and shake), the screen says "And the winner is…", then the winner's column
+ * turns the winner colour and grows as both names land, and the confetti. Without it (a reload,
+ * or reduced motion) the result shows at once.
  *
  * The list holds every result best first, whatever the order on screen, so screen readers (and
  * the end-to-end tests) read them in order.
@@ -77,34 +81,47 @@ export function PodiumReveal({
   const [phase, setPhase] = useState<RevealPhase>(
     played ? REVEAL_START : REVEAL_SETTLED,
   );
-  const runnersUp = riseOrder(columns).filter(c => !c.winner);
-  // How many rise in the sequence, as it starts
-  const [runnerUpCount] = useState(runnersUp.length);
+  const { named, finalists } = riseOrder(columns);
+  // How many rise named in the sequence, as it starts
+  const [namedCount] = useState(named.length);
 
   useEffect(() => {
     if (!played) return;
-    const timers = revealTimeline(runnerUpCount).map(({ at, change }) =>
+    const timers = revealTimeline(namedCount).map(({ at, change }) =>
       setTimeout(() => setPhase(p => ({ ...p, ...change })), at),
     );
     return () => timers.forEach(clearTimeout);
-  }, [played, runnerUpCount]);
+  }, [played, namedCount]);
 
-  // Confetti from the winner's column as it's crowned
+  // Confetti from the winner's column, once the name has landed (so it isn't hidden as it does)
   const canvas = useRef<HTMLCanvasElement>(null);
   const winnerBar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!played || !phase.crowned || !canvas.current) return;
-    return launchConfetti(canvas.current, {
-      colours: shapeColours(canvas.current),
-      origin: originAt(canvas.current, winnerBar.current),
-    });
+    const target = canvas.current;
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      stop = launchConfetti(target, {
+        colours: shapeColours(target),
+        origin: originAt(target, winnerBar.current),
+      });
+    }, CONFETTI_AFTER);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
   }, [played, phase.crowned]);
 
-  const risenIds = new Set(
-    runnersUp.slice(0, phase.risen).map(column => column.id),
+  const risenIds = new Set(named.slice(0, phase.risen).map(c => c.id));
+  const finalistIds = new Set(finalists.map(c => c.id));
+  const tallestRunnerUp = Math.max(
+    0,
+    ...[...named, ...finalists].map(c => c.height),
   );
-  const tallestRunnerUp = Math.max(0, ...runnersUp.map(c => c.height));
   const singleWinner = winners.length === 1;
+  // Nominations without a vote add nothing to "And the rest": one line says how many
+  const restVoted = rest.filter(n => n.place !== null);
+  const restWithout = rest.length - restVoted.length;
 
   if (winners.length === 0) {
     return (
@@ -136,6 +153,8 @@ export function PodiumReveal({
   const reserve = winnerName
     ? 2 * winnerName.u * NAME_LEADING + NAME_GAP
     : TIE_HEADLINE_U + NAME_GAP;
+  // The names land with the crown, a moment after "And the winner is…" has faded
+  const landing = played ? { transitionDelay: `${NAMES_LAND_AFTER}ms` } : {};
   // The shortest column: room for its label, ending clear of the bottom 5% of the screen, which
   // some TVs crop. With pictures, the photo is in it too (and the name keeps to one line).
   const floor = pictures ? 34 : 24;
@@ -143,16 +162,26 @@ export function PodiumReveal({
   return (
     <>
       <div className="relative h-full">
+        {/* A tie's winners, named together over the columns: inside them the names would be cut
+            to the columns' width */}
         {!singleWinner && (
-          <p
+          <div
             className={cn(
-              "text-stage-display absolute inset-x-0 top-0 text-center leading-none font-bold",
+              "absolute inset-x-0 top-0 text-center",
               "ease-out-soft transition-[opacity,translate] duration-700 motion-reduce:transition-none",
               phase.crowned ? "opacity-100" : "translate-y-5 opacity-0",
             )}
+            style={phase.crowned ? landing : undefined}
           >
-            It&apos;s a tie!
-          </p>
+            <p className="text-muted-foreground text-stage-lead leading-[1.1] font-bold">
+              It&apos;s a tie!
+            </p>
+            <FittedText
+              text={listFormat.format(winners.map(w => w.name))}
+              lines={2}
+              className="text-stage-title mt-[calc(var(--u)*1)] leading-[1.05] font-bold text-balance"
+            />
+          </div>
         )}
         <ol
           // Safari drops the list role of a list without bullets
@@ -168,12 +197,15 @@ export function PodiumReveal({
         >
           {columns.map(column => {
             const { winner } = column;
+            // In the final race: rises with the winner, unnamed, and lands its name with the crown
+            const racing = winner || finalistIds.has(column.id);
             const crowned = winner && phase.crowned;
-            const risen = winner
+            const risen = racing
               ? phase.tense || phase.crowned
               : risenIds.has(column.id);
-            const shaking = winner && phase.tense && !phase.beat && !crowned;
-            const labelShown = winner ? phase.crowned : risen;
+            const shaking =
+              racing && phase.tense && !phase.beat && !phase.crowned;
+            const labelShown = racing ? phase.crowned : risen;
             // Before the crown the winner waits just under the leader
             const height =
               winner && !crowned
@@ -228,6 +260,7 @@ export function PodiumReveal({
                     )}
                     style={{
                       bottom: `calc(${barHeight(height)} + var(--u) * ${NAME_GAP})`,
+                      ...(crowned ? landing : {}),
                     }}
                   >
                     {/* Two lines at most: the room above the columns is kept for two */}
@@ -268,6 +301,7 @@ export function PodiumReveal({
                       "transition-opacity duration-300 motion-reduce:transition-none",
                       labelShown ? "opacity-100 delay-300" : "opacity-0",
                     )}
+                    style={racing && labelShown ? landing : undefined}
                   >
                     {/* On top: first for a winner, last (reversed) for a runner-up */}
                     {winner && photo}
@@ -275,13 +309,11 @@ export function PodiumReveal({
                       <div className="w-full">
                         <FittedText
                           text={column.name}
-                          // Tied winners' names carry the crown: they outrank the score
-                          lines={role === "tied" ? 3 : pictures ? 1 : 2}
+                          lines={pictures ? 1 : 3}
+                          // Hyphenated where a word is wider than the column, never cut anywhere
                           className={cn(
-                            "leading-tight break-words",
-                            role === "tied"
-                              ? cn("mb-2 font-bold", tiedNameSize(column.name))
-                              : "text-stage-small font-semibold",
+                            "text-stage-body leading-tight font-semibold hyphens-auto",
+                            role === "tied" && "font-bold",
                           )}
                         />
                       </div>
@@ -296,10 +328,18 @@ export function PodiumReveal({
                         >
                           {column.score}
                         </span>{" "}
-                        <span className="text-stage-small font-medium opacity-80">
+                        <span className="text-stage-small font-semibold">
                           {label}
                         </span>
                       </span>
+                    )}
+                    {/* With the counts hidden, the winner's column holds the crown instead */}
+                    {role === "winner" && !label && (
+                      <CrownSimpleIcon
+                        weight="fill"
+                        aria-hidden
+                        className="size-[calc(var(--u)*10)]"
+                      />
                     )}
                     {!winner && photo}
                   </div>
@@ -309,12 +349,20 @@ export function PodiumReveal({
           })}
 
           {rest.length > 0 && (
-            <li className="bg-track text-muted-foreground order-last flex max-w-[calc(var(--u)*40)] min-w-0 flex-1 basis-0 flex-col self-end rounded-t-[calc(var(--u)*5)] px-5 pt-5 pb-12">
-              <p className="text-stage-small text-foreground font-semibold">
+            <li
+              className={cn(
+                "bg-track text-muted-foreground order-last flex max-w-[calc(var(--u)*40)] min-w-0 flex-1 basis-0 flex-col self-end rounded-t-[calc(var(--u)*5)] px-5 pt-5 pb-12",
+                // Shown with the crown: listed from the start, they'd say who isn't in the race
+                "transition-opacity duration-500 motion-reduce:transition-none",
+                phase.crowned ? "opacity-100" : "opacity-0",
+              )}
+              style={phase.crowned ? landing : undefined}
+            >
+              <p className="text-stage-body text-foreground font-semibold">
                 And the rest
               </p>
-              <ul className="text-stage-small mt-2 space-y-1">
-                {rest.map(nomination => (
+              <ul className="text-stage-body mt-2 space-y-1">
+                {restVoted.map(nomination => (
                   <li key={nomination.id} className="flex gap-3">
                     <span className="min-w-0 flex-1">
                       <FittedText text={nomination.name} lines={1} />
@@ -326,6 +374,12 @@ export function PodiumReveal({
                     )}
                   </li>
                 ))}
+                {restWithout > 0 && (
+                  <li>
+                    {restVoted.length > 0 ? "+ " : ""}
+                    {restWithout} without a vote
+                  </li>
+                )}
               </ul>
             </li>
           )}
@@ -374,9 +428,10 @@ const PHOTO_WIDTH: Record<Role, string> = {
 
 /** The score and its unit: a single winner's large and stacked, the others on one line */
 const SCORE: Record<Role, { line: string; size: string }> = {
+  // Under the winner's name, and smaller: the name is the biggest thing on the screen
   winner: {
     line: "flex flex-col items-center gap-1",
-    size: "text-[calc(var(--u)*9.9)]",
+    size: "text-stage-score",
   },
   tied: { line: "flex items-baseline gap-2", size: "text-stage-lead" },
   runnerUp: { line: "flex items-baseline gap-2", size: "text-stage-score" },
@@ -385,8 +440,10 @@ const SCORE: Record<Role, { line: string; size: string }> = {
 /** Line height of the winner's name, and its gap to the column under it (in --u) */
 const NAME_LEADING = 1.02;
 const NAME_GAP = 2;
-/** "It's a tie!", one line at the display size (in --u, as in globals.css) */
-const TIE_HEADLINE_U = 10.4;
+/** A tie's headline: "It's a tie!" at the lead size, then the names in two lines at most */
+const TIE_HEADLINE_U = 4.2 * 1.1 + 1 + 2 * 6.4 * 1.05;
+/** The confetti waits for the winner's name to land (ms after the crown) */
+const CONFETTI_AFTER = NAMES_LAND_AFTER + 600;
 
 /**
  * A single winner's name as big as it can be without running past two lines (at most the headline
@@ -403,17 +460,9 @@ const winnerNameSize = (name: string, pictures: boolean) =>
     size => name.length <= size.maxLength,
   )!;
 
-/** A tied winner's name, inside its column: smaller than a single winner's, never cut short */
-const tiedNameSize = (name: string) =>
-  name.length <= 10
-    ? "text-stage-headline"
-    : name.length <= 22
-      ? "text-stage-title"
-      : "text-stage-lead";
-
 /**
- * A column's height: the shortest a column gets (`--floor`), plus its share of the room above
- * that, under what stands on the columns (`--reserve`)
+ * A column's height: its share of the room under what stands on the columns (`--reserve`), so
+ * the heights compare as the scores do, but never shorter than `--floor`, the room for a label
  */
 const barHeight = (share: number) =>
-  `calc(var(--floor) + (100% - var(--reserve) - var(--floor)) * ${share})`;
+  `max(var(--floor), (100% - var(--reserve)) * ${share})`;

@@ -165,9 +165,12 @@ export function podium<T extends PodiumNomination>(
 
 /** Where the reveal has got to */
 export type RevealPhase = {
-  /** How many runners-up have risen, shortest first */
+  /** How many of the named runners-up have risen, shortest first */
   risen: number;
-  /** The winner rises to just under the leader and shakes */
+  /**
+   * The final race: the winner and the closest runners-up rise together, without their names,
+   * and shake. The winner waits just under the leader.
+   */
   tense: boolean;
   /** "And the winner is…" fills the screen */
   beat: boolean;
@@ -191,21 +194,22 @@ export const REVEAL_SETTLED: RevealPhase = {
 /** The reveal's beats, in milliseconds */
 const PAUSE_BEFORE = 500;
 const PER_RUNNER_UP = 900;
-const TENSION = 1600;
+const TENSION = 2000;
 const BEAT = 1600;
-const BEAT_CLEAR = 400;
 
 /**
  * The reveal as a race, step by step, each with when it happens (milliseconds from the start):
- * the runners-up rise from the shortest, the leader stalls and shakes, "And the winner is…", then
- * the crown. The big screen plays it, and so does the homepage's example show.
+ * the named runners-up rise from the shortest, then the final race (the winner and the closest
+ * runners-up rise together, unnamed, and shake), "And the winner is…", then the crown, as the
+ * beat fades (the names land just after it has gone). The big screen plays it, and so does the
+ * homepage's example show.
  */
 export function revealTimeline(
-  runnersUp: number,
+  namedRunnersUp: number,
 ): { at: number; change: Partial<RevealPhase> }[] {
   const steps: { at: number; change: Partial<RevealPhase> }[] = [];
   let at = PAUSE_BEFORE;
-  for (let risen = 1; risen <= runnersUp; risen++) {
+  for (let risen = 1; risen <= namedRunnersUp; risen++) {
     steps.push({ at, change: { risen } });
     at += PER_RUNNER_UP;
   }
@@ -213,26 +217,33 @@ export function revealTimeline(
   at += TENSION;
   steps.push({ at, change: { beat: true } });
   at += BEAT;
-  // The beat clears completely before the crown, so the name never lands on top of it
-  steps.push({ at, change: { beat: false } });
-  at += BEAT_CLEAR;
   steps.push({ at, change: REVEAL_SETTLED });
   return steps;
 }
+
+/** How long after the crown the names land: once "And the winner is…" has faded (ms) */
+export const NAMES_LAND_AFTER = 300;
 
 /** Where the winner waits before the crown: just under the tallest runner-up */
 export const waitingHeight = (winnerHeight: number, tallestRunnerUp: number) =>
   tallestRunnerUp > 0 ? Math.min(winnerHeight, tallestRunnerUp * 0.97) : 0.6;
 
 /**
- * The order the columns rise in at the reveal: runners-up from the shortest up, then the winners
- * together, last.
+ * Who rises when at the reveal. The runners-up rise named, from the shortest up (`named`), except
+ * the closest ones (`finalists`: second place, ties too), who rise unnamed together with the
+ * winners. Named one by one, the runners-up would leave only the winner unnamed and give it away:
+ * the room can't tell the winner from who's left until the crown.
  */
-export function riseOrder<T extends { winner: boolean; height: number }>(
-  columns: T[],
-): T[] {
-  return [
-    ...columns.filter(c => !c.winner).sort((a, b) => a.height - b.height),
-    ...columns.filter(c => c.winner),
-  ];
+export function riseOrder<
+  T extends { winner: boolean; height: number; place: number | null },
+>(columns: T[]): { named: T[]; finalists: T[] } {
+  const runnersUp = columns
+    .filter(c => !c.winner)
+    .sort((a, b) => a.height - b.height);
+  const closest = Math.min(...runnersUp.map(c => c.place ?? Infinity));
+  const isFinalist = (c: T) => c.place !== null && c.place === closest;
+  return {
+    named: runnersUp.filter(c => !isFinalist(c)),
+    finalists: runnersUp.filter(isFinalist),
+  };
 }

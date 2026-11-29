@@ -10,6 +10,7 @@ import { useReducedMotionAfterHydration } from "~/lib/hooks/useReducedMotionAfte
 import { STAGE_HINTS, stepsFor, VOTING_STAGES } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 
+import { PlayAgain } from "./show-demo";
 import { StageStepper } from "./stage-stepper";
 import { PlacePill, Tick, tileClass } from "./vote-parts";
 
@@ -32,8 +33,8 @@ const STEP_MS = 2200;
 
 /**
  * The run view in miniature: one award, its stepper, the run view's hint and the one button that
- * takes the next step, pressing through an award on a loop. A picture of the run view, not a
- * control.
+ * takes the next step, pressing through an award once (and again on request). A picture of the
+ * run view, not a control.
  */
 export function RunDemo() {
   const ref = useRef<HTMLElement>(null);
@@ -41,14 +42,12 @@ export function RunDemo() {
   const onScreen = useInView(ref);
   const reduceMotion = useReducedMotionAfterHydration();
   const [index, setIndex] = useState(0);
+  const last = RUN.length - 1;
   useEffect(() => {
-    if (reduceMotion || !onScreen) return;
-    const timer = setInterval(
-      () => setIndex(i => (i + 1) % RUN.length),
-      STEP_MS,
-    );
-    return () => clearInterval(timer);
-  }, [reduceMotion, onScreen]);
+    if (reduceMotion || !onScreen || index === last) return;
+    const timer = setTimeout(() => setIndex(i => i + 1), STEP_MS);
+    return () => clearTimeout(timer);
+  }, [reduceMotion, onScreen, index, last]);
   const { stage, button } = RUN[reduceMotion ? HELD : index]!;
 
   return (
@@ -64,15 +63,21 @@ export function RunDemo() {
         <p className="text-muted-foreground mt-5 min-h-[3lh] text-lg leading-snug">
           {STAGE_HINTS[stage]}
         </p>
-        {/* The run view's main button, as a picture */}
+        {/* The run view's main button, as a picture: flat, so it doesn't look pressable */}
         <div
           className={cn(
             buttonVariants({ size: "pillLg" }),
-            "shadow-lift pointer-events-none mt-4",
+            "pointer-events-none mt-4 cursor-default",
           )}
         >
           {button}
         </div>
+      </div>
+      <div className="mt-4 flex justify-end">
+        <PlayAgain
+          shown={!reduceMotion && index === last}
+          onClick={() => setIndex(0)}
+        />
       </div>
     </figure>
   );
