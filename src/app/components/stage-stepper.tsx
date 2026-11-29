@@ -1,10 +1,13 @@
+import { CheckIcon } from "@phosphor-icons/react/dist/ssr";
+
 import { type Stage, STAGE_LABELS } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 
 /**
- * Where a category is in the show: its stages in order, the current one in the action colour
- * (a tint, so the run view's main button stays the one solid action shape), the ones before it
- * done. The run view's stepper, and the homepage's picture of it.
+ * Where a category is in the show: its stages in order along a track, so it reads as progress
+ * rather than as buttons. Done stages get a tick, the current one a solid dot in the action
+ * colour (the label stays in the text colour, for contrast) and the ones to come an empty ring.
+ * The run view's stepper, and the homepage's picture of it.
  */
 export function StageStepper({
   stages,
@@ -17,30 +20,56 @@ export function StageStepper({
 }) {
   const currentIndex = stages.indexOf(current);
   return (
-    <ol
-      aria-label="Stages"
-      className={cn(
-        "grid grid-cols-2 gap-2",
-        stages.length > 2 && "sm:grid-cols-4",
-        className,
-      )}
-    >
-      {stages.map((step, index) => (
-        <li
-          key={step}
-          aria-current={index === currentIndex ? "step" : undefined}
-          className={cn(
-            "rounded-inner px-3 py-2.5 text-center text-sm font-semibold transition-colors duration-300",
-            index === currentIndex
-              ? "bg-primary/15 text-primary ring-primary/50 ring-2 ring-inset"
-              : index < currentIndex
-                ? "bg-muted text-foreground"
-                : "bg-muted/60 text-muted-foreground",
-          )}
-        >
-          {STAGE_LABELS[step]}
-        </li>
-      ))}
+    <ol aria-label="Stages" className={cn("flex items-start", className)}>
+      {stages.map((step, index) => {
+        const done = index < currentIndex;
+        const isCurrent = index === currentIndex;
+        return (
+          <li
+            key={step}
+            aria-current={isCurrent ? "step" : undefined}
+            className="relative flex flex-1 flex-col items-center gap-2 text-center"
+          >
+            {/* The track from the previous stage's dot to this one's, with a gap at each end */}
+            {index > 0 && (
+              <span
+                aria-hidden
+                className={cn(
+                  "absolute top-3 right-[calc(50%+1rem)] left-[calc(-50%+1rem)] h-0.5 -translate-y-1/2 rounded-full transition-colors duration-300",
+                  index <= currentIndex ? "bg-primary" : "bg-input",
+                )}
+              />
+            )}
+            <span
+              aria-hidden
+              className={cn(
+                "relative grid size-6 place-items-center rounded-full border-2 transition-colors duration-300",
+                done && "border-primary bg-primary text-primary-foreground",
+                isCurrent && "border-primary",
+                !done && !isCurrent && "border-input",
+              )}
+            >
+              {done && <CheckIcon weight="bold" className="size-3.5" />}
+              {isCurrent && (
+                <span className="bg-primary size-2.5 rounded-full" />
+              )}
+            </span>
+            <span
+              className={cn(
+                "px-1 text-xs leading-tight sm:text-sm",
+                isCurrent
+                  ? "text-foreground font-bold"
+                  : done
+                    ? "text-foreground font-medium"
+                    : "text-muted-foreground font-medium",
+              )}
+            >
+              {STAGE_LABELS[step]}
+              {done && <span className="sr-only"> (done)</span>}
+            </span>
+          </li>
+        );
+      })}
     </ol>
   );
 }
