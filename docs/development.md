@@ -27,6 +27,7 @@ Local development uses the Neon `dev` branch, never production. Don't keep produ
 | `pnpm build`                        | Production build. Run before opening a PR.                                                                                                                            |
 | `pnpm format:write`                 | Prettier                                                                                                                                                              |
 | `pnpm og:images`                    | Redraw the link previews (OpenGraph images) of the homepage, vote page and big screen, from `scripts/og-images.ts`. Run it after changing their words or the colours. |
+| `pnpm icons`                        | Redraw the site's icons (browser tab, Apple home screen and web manifest) from `scripts/icons.ts`. Run it after changing the shapes or the colours.                   |
 | `pnpm db:migrate:dev --name <name>` | Create a migration (run against a throwaway branch, see below)                                                                                                        |
 | `pnpm db:studio`                    | Browse the `dev` database                                                                                                                                             |
 | `pnpm db:test:start` / `stop`       | Start or stop the local test database for the integration and end-to-end tests (see "Integration tests")                                                              |

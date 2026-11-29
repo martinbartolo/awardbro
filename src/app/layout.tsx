@@ -20,7 +20,6 @@ export const metadata: Metadata = {
     template: "%s | AwardBro",
   },
   description: SITE_DESCRIPTION,
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
   authors: [{ name: "Martin Bartolo" }],
   creator: "Martin Bartolo",
   publisher: "Martin Bartolo",
