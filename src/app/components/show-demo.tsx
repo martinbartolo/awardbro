@@ -27,10 +27,10 @@ const CATEGORY = {
   name: "Moment of the Year",
 };
 const NOMINATIONS = [
-  { id: "reply-all", name: "The reply-all incident", score: 9, place: 1 },
-  { id: "group-chat", name: "Wrong group chat", score: 7, place: 2 },
-  { id: "fire-alarm", name: "The fire alarm", score: 4, place: 3 },
-  { id: "karaoke", name: "The karaoke duet", score: 3, place: 4 },
+  { id: "karaoke", name: "The karaoke duet", score: 9, place: 1 },
+  { id: "reply-all", name: "The reply-all incident", score: 7, place: 2 },
+  { id: "surprise", name: "The surprise party", score: 4, place: 3 },
+  { id: "group-chat", name: "Wrong group chat", score: 3, place: 4 },
 ];
 const PICK = NOMINATIONS[0]!;
 /** The count climbs by this many while voting is open (the guest's vote among them) */
