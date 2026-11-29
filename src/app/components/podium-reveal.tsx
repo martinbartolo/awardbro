@@ -151,18 +151,44 @@ export function PodiumReveal({
   // Room above the columns for what stands on them: a single winner's name (two lines at most),
   // or the tie's one-line headline
   const winnerName = singleWinner && winnerNameSize(winners[0]!.name, pictures);
-  const reserve = winnerName
-    ? 2 * winnerName.u * NAME_LEADING + NAME_GAP
-    : TIE_HEADLINE_U + NAME_GAP;
+  // The winner's name (or the tie's) is a headline across the top, over the podium rather than its
+  // column: the runners-up's labels stand on their columns, under it, and never run into it
+  const headline = winnerName
+    ? winnerName.lines * winnerName.u * NAME_LEADING
+    : TIE_HEADLINE_U;
+  const reserve =
+    headline + NAME_GAP + (pictures ? 0 : RUNNER_UP_LABEL_U + NAME_GAP);
   // The names land with the crown, a moment after "And the winner is…" has faded
   const landing = played ? { transitionDelay: `${NAMES_LAND_AFTER}ms` } : {};
-  // The shortest column: room for its label, ending clear of the bottom 5% of the screen, which
-  // some TVs crop. With pictures, the photo is in it too (and the name keeps to one line).
-  const floor = pictures ? 34 : 24;
+  // The shortest column: a stub, its label above it clear of the bottom 5% of the screen, which
+  // some TVs crop. With pictures, the photo and label are inside it (the name on one line).
+  const floor = pictures ? 34 : 5;
 
   return (
     <>
       <div className="relative h-full">
+        {/* The winner's name, the biggest thing on the screen, over the podium */}
+        {winnerName && (
+          <div
+            className={cn(
+              "absolute inset-x-0 top-0 text-center",
+              "ease-out-soft transition-[opacity,translate] duration-700 motion-reduce:transition-none",
+              phase.crowned ? "opacity-100" : "translate-y-5 opacity-0",
+            )}
+            style={phase.crowned ? landing : undefined}
+          >
+            {/* In the lines the room above the columns was kept for */}
+            <FittedText
+              text={winners[0]!.name}
+              lines={winnerName.lines}
+              className={cn(
+                "leading-[1.02] font-bold text-balance",
+                winnerName.className,
+              )}
+            />
+          </div>
+        )}
+
         {/* A tie's winners, named together over the columns: inside them the names would be cut
             to the columns' width */}
         {!singleWinner && (
@@ -174,13 +200,15 @@ export function PodiumReveal({
             )}
             style={phase.crowned ? landing : undefined}
           >
-            <p className="text-muted-foreground text-stage-lead leading-[1.1] font-bold">
-              It&apos;s a tie!
-            </p>
             <FittedText
-              text={listFormat.format(winners.map(w => w.name))}
+              text={`${listFormat.format(
+                columns
+                  .filter(c => c.winner)
+                  .sort((a, b) => a.slot - b.slot)
+                  .map(c => c.name),
+              )} tie`}
               lines={2}
-              className="text-stage-title mt-[calc(var(--u)*1)] leading-[1.05] font-bold text-balance"
+              className="text-stage-title leading-[1.05] font-bold text-balance"
             />
           </div>
         )}
@@ -220,6 +248,8 @@ export function PodiumReveal({
                 : "tied";
             const label =
               column.score !== null && getScoreLabel(category, column.score);
+            // On top of the column, so a short column needn't hold it (pictures keep theirs inside)
+            const labelOnTop = !winner && !pictures;
 
             // The host's photo at the top of the column. A winner's shows with the crown, with the
             // rest of its label, but loads from the start so it doesn't arrive late.
@@ -252,22 +282,37 @@ export function PodiumReveal({
               >
                 {winner && <span className="sr-only">Winner</span>}
 
-                {role === "winner" && winnerName && (
-                  <p
+                {/* A runner-up's name and count, standing on its column as it rises */}
+                {labelOnTop && (
+                  <div
                     className={cn(
-                      "absolute inset-x-[-40%] text-center leading-[1.02] font-bold text-balance",
-                      winnerName.className,
-                      "ease-out-soft transition-[opacity,translate] duration-700 motion-reduce:transition-none",
-                      crowned ? "opacity-100" : "translate-y-5 opacity-0",
+                      "absolute inset-x-0 flex flex-col items-center gap-1 px-1 text-center",
+                      "[transition:bottom_1200ms_var(--ease-out-soft),opacity_300ms_ease_300ms] motion-reduce:[transition:none]",
+                      labelShown ? "opacity-100" : "opacity-0",
                     )}
                     style={{
-                      bottom: `calc(${barHeight(height)} + var(--u) * ${NAME_GAP})`,
-                      ...(crowned ? landing : {}),
+                      bottom: `calc(${risen ? barHeight(height) : "0px"} + var(--u) * 1.5)`,
                     }}
                   >
-                    {/* Two lines at most: the room above the columns is kept for two */}
-                    <FittedText text={column.name} lines={2} />
-                  </p>
+                    <div className="w-full">
+                      <FittedText
+                        text={column.name}
+                        lines={3}
+                        // Hyphenated where a word is wider than the column, never cut anywhere
+                        className="text-stage-body leading-tight font-semibold hyphens-auto"
+                      />
+                    </div>
+                    {label && (
+                      <span className="flex items-baseline gap-2 leading-none">
+                        <span className="text-stage-score font-bold tabular-nums">
+                          {column.score}
+                        </span>
+                        <span className="text-muted-foreground text-stage-small font-semibold">
+                          {label}
+                        </span>
+                      </span>
+                    )}
+                  </div>
                 )}
 
                 <div
@@ -295,56 +340,58 @@ export function PodiumReveal({
                       )}
                     />
                   )}
-                  <div
-                    className={cn(
-                      "absolute inset-x-0 top-6 flex items-center gap-1 px-3 text-center",
-                      // A runner-up's score above its name (its name comes first in the list)
-                      winner ? "flex-col" : "flex-col-reverse",
-                      "transition-opacity duration-300 motion-reduce:transition-none",
-                      labelShown ? "opacity-100 delay-300" : "opacity-0",
-                    )}
-                    style={racing && labelShown ? landing : undefined}
-                  >
-                    {/* On top: first for a winner, last (reversed) for a runner-up */}
-                    {winner && photo}
-                    {role !== "winner" && (
-                      <div className="w-full">
-                        <FittedText
-                          text={column.name}
-                          lines={pictures ? 1 : 3}
-                          // Hyphenated where a word is wider than the column, never cut anywhere
-                          className={cn(
-                            "text-stage-body leading-tight font-semibold hyphens-auto",
-                            role === "tied" && "font-bold",
-                          )}
-                        />
-                      </div>
-                    )}
-                    {label && (
-                      <span className={cn("leading-none", SCORE[role].line)}>
-                        <span
-                          className={cn(
-                            "font-bold tabular-nums",
-                            SCORE[role].size,
-                          )}
-                        >
-                          {column.score}
-                        </span>{" "}
-                        <span className="text-stage-small font-semibold">
-                          {label}
+                  {!labelOnTop && (
+                    <div
+                      className={cn(
+                        "absolute inset-x-0 top-6 flex items-center gap-1 px-3 text-center",
+                        // A runner-up's score above its name (its name comes first in the list)
+                        winner ? "flex-col" : "flex-col-reverse",
+                        "transition-opacity duration-300 motion-reduce:transition-none",
+                        labelShown ? "opacity-100 delay-300" : "opacity-0",
+                      )}
+                      style={racing && labelShown ? landing : undefined}
+                    >
+                      {/* On top: first for a winner, last (reversed) for a runner-up */}
+                      {winner && photo}
+                      {role !== "winner" && (
+                        <div className="w-full">
+                          <FittedText
+                            text={column.name}
+                            lines={pictures ? 1 : 3}
+                            // Hyphenated where a word is wider than the column, never cut anywhere
+                            className={cn(
+                              "text-stage-body leading-tight font-semibold hyphens-auto",
+                              role === "tied" && "font-bold",
+                            )}
+                          />
+                        </div>
+                      )}
+                      {label && (
+                        <span className={cn("leading-none", SCORE[role].line)}>
+                          <span
+                            className={cn(
+                              "font-bold tabular-nums",
+                              SCORE[role].size,
+                            )}
+                          >
+                            {column.score}
+                          </span>{" "}
+                          <span className="text-stage-small font-semibold">
+                            {label}
+                          </span>
                         </span>
-                      </span>
-                    )}
-                    {/* With the counts hidden, the winner's column holds the crown instead */}
-                    {winner && !label && (
-                      <CrownSimpleIcon
-                        weight="fill"
-                        aria-hidden
-                        className="size-[calc(var(--u)*10)]"
-                      />
-                    )}
-                    {!winner && photo}
-                  </div>
+                      )}
+                      {/* With the counts hidden, the winner's column holds the crown instead */}
+                      {winner && !label && (
+                        <CrownSimpleIcon
+                          weight="fill"
+                          aria-hidden
+                          className="size-[calc(var(--u)*10)]"
+                        />
+                      )}
+                      {!winner && photo}
+                    </div>
+                  )}
                 </div>
               </li>
             );
@@ -442,23 +489,28 @@ const SCORE: Record<Role, { line: string; size: string }> = {
 /** Line height of the winner's name, and its gap to the column under it (in --u) */
 const NAME_LEADING = 1.02;
 const NAME_GAP = 2;
-/** A tie's headline: "It's a tie!" at the lead size, then the names in two lines at most */
-const TIE_HEADLINE_U = 4.2 * 1.1 + 1 + 2 * 6.4 * 1.05;
+/** A tie's headline, "A and B tie", at the title size in two lines at most */
+const TIE_HEADLINE_U = 2 * 6.4 * 1.05;
+/** A runner-up's label on its column: a name in three lines at most, its count, and the gap */
+const RUNNER_UP_LABEL_U = 3 * 3.6 * 1.25 + 5.9 + 3;
 
 /**
- * A single winner's name as big as it can be without running past two lines (at most the headline
- * size with pictures, to leave the columns room). `u` matches the size's token in globals.css: the
- * room above the columns is worked out from it.
+ * A single winner's name as big as it can be across the stage, in one line or two (at most the
+ * headline size with pictures, to leave the columns room). `u` matches the size's token in
+ * globals.css and `perLine` is about how many letters fit a line: the room above the columns is
+ * worked out from them.
  */
 const WINNER_NAME_SIZES = [
-  { maxLength: 16, className: "text-stage-display", u: 10.4 },
-  { maxLength: 28, className: "text-stage-headline", u: 8 },
-  { maxLength: Infinity, className: "text-stage-title", u: 6.4 },
+  { maxLength: 24, className: "text-stage-display", u: 10.4, perLine: 24 },
+  { maxLength: 60, className: "text-stage-headline", u: 8, perLine: 32 },
+  { maxLength: Infinity, className: "text-stage-title", u: 6.4, perLine: 40 },
 ];
-const winnerNameSize = (name: string, pictures: boolean) =>
-  WINNER_NAME_SIZES.slice(pictures ? 1 : 0).find(
+const winnerNameSize = (name: string, pictures: boolean) => {
+  const size = WINNER_NAME_SIZES.slice(pictures ? 1 : 0).find(
     size => name.length <= size.maxLength,
   )!;
+  return { ...size, lines: name.length <= size.perLine ? 1 : 2 };
+};
 
 /**
  * A column's height: its share of the room under what stands on the columns (`--reserve`), so

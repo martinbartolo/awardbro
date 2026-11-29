@@ -511,21 +511,20 @@ function Results({ category }: { category: Category }) {
   }
   return (
     <div className="bg-muted rounded-inner mt-6 px-6 py-5">
-      <p className="text-muted-foreground flex items-center gap-2 text-sm font-semibold">
-        <CrownSimpleIcon
-          weight="fill"
-          aria-hidden
-          className="text-winner size-4"
-        />
-        {winners.length > 1 ? "It's a tie" : "The winner"}
-      </p>
-      <ul className="mt-1 space-y-1">
+      <ul className="space-y-1">
         {winners.map(winner => (
           <li
             key={winner.id}
             className="flex flex-wrap items-baseline gap-x-3 text-3xl leading-tight font-bold text-balance"
           >
-            {winner.name}
+            <span className="flex items-baseline gap-2.5">
+              <CrownSimpleIcon
+                weight="fill"
+                aria-label={winners.length > 1 ? "Tied winner" : "Winner"}
+                className="text-winner size-6 shrink-0 translate-y-0.5"
+              />
+              {winner.name}
+            </span>
             {winner.score !== null && (
               <span className="text-muted-foreground text-lg font-semibold tabular-nums">
                 {unit(winner.score)}
