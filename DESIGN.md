@@ -151,17 +151,18 @@ Fonts: Fredoka (display, headline, title, body, label)
 Spacing: xs 8px, sm 12px, md 16px, lg 24px, xl 40px, stage 96px
 Radius: sm 12px, md 14px, lg 16px, card 24px, panel 24px, tile 20px, column 40px, pill 9999px (host views: `rounded-panel` 24px, `rounded-inner` 14px)
 North Star: "The Podium Night"
+Surfaces: big screen (loud), vote page (medium), host views (quiet), homepage and create page (the front door: host volume, the product as the picture, the only wordmark)
 Rules:
 
-- The Gold Is Earned Rule. The winner colour belongs to the winner alone: never a button, never a runner-up's column. Shapes outside a win use the mark tokens (`mark-1` to `mark-3`), the shape colours without it.
+- The Gold Is Earned Rule. The winner colour belongs to the winner alone: never a button, never a runner-up's column. Shapes outside a win use the mark tokens (`mark-1` to `mark-3`), the shape colours without it. Pictures of a reveal (the homepage, link previews) give it only to the depicted winner.
 - The Seeded Colour Rule. Column colours look random but aren't: they are shuffled with the award as the seed, so the big screen, the host's laptop and every reload show the same colours.
-- The One Pill Rule. A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show).
+- The One Pill Rule. A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). The homepage's is Create a show (in the hero, again at the close, never twice in one view), the create page's Create the show; Join and Manage are `quiet`, and pictures of the product keep its real colours.
 - The Projector Rule. Colour is solid and saturated.
 - The Stage Unit Rule. Everything on the big screen is sized in stage units: type from the `text-stage-*` scale, spacing from Tailwind's scale (which counts in half-units there), anything else as a multiple of `u`.
 - The No Kicker Rule. No small uppercase label above a heading.
 - The Overscan Rule. Some TVs crop the outer 5% of the picture, so nothing that has to be read sits there: the margins clear it, and a column can run off the bottom edge only because its count and name sit at its top, above the floor (24u).
 - The Thumb Reach Rule. A phone screen has one action, pinned full width at the bottom within thumb reach, and it names what it sends ("Vote for The Worm", "Submit my top 3").
-- The Duotone Moment Rule. Bold for controls; Duotone (`weight="duotone"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon.
+- The Duotone Moment Rule. Bold for controls; Duotone (`weight="duotone"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Fill only for the crown over a depicted winner on the homepage and link previews.
 - The No Hard Offset Rule. Never a solid offset shadow (the sticker or Memphis look).
 
 Elevation:
@@ -172,6 +173,7 @@ Elevation:
 Don't:
 
 - Don't put AwardBro branding on the big screen or the vote page.
+- Don't state a figure the app can't back: proof is measured (the 300-phone load test) or counted from the database, rounded down and hidden while small.
 - Don't use hard offset shadows, gradients or glows.
 - Don't add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.
 - Don't put a small uppercase label above a heading.
@@ -185,5 +187,6 @@ Do:
 - Do check every text pair against both themes; body text stays at 4.5:1 or more.
 - Do size everything on the big screen in stage units, and keep what must be read clear of the outer 5%.
 - Do give each host screen one solid action-colour pill; tint, don't fill, any other state that needs the action colour.
+- Do show the product on the homepage in its own parts and colours, as it really runs, rather than describing it.
 
 Full: .impeccable/design-full.md (read a section when you need its detail)

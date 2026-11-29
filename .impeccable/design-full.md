@@ -151,7 +151,9 @@ An awards night run from a laptop, voted on from phones and revealed on whatever
 
 One system at three volumes. The big screen is loudest: display type, the podium race and confetti. The voter's phone is medium: big tap targets and one moment of delight when a vote is in. Host views are quiet: the same colours and type, with nothing playful in the controls. The show screens carry no AwardBro branding; they belong to the people in the room.
 
-There are two themes from one set of roles. **Night** (dark) is the default, because most shows happen in the evening in a dim room. **Paper** (light) is the same system on warm paper for daytime rooms and bright projectors. The big screen's theme is set by the host per show (Night by default, Paper with the manage page's switch, labelled Dark and Light), and the screen follows it live; phones and host views follow the device setting, with an override. On the vote page, the run view and the manage page (and their password form) that override is the theme toggle in the header, remembered on the device (`localStorage`); until the person picks one, the page follows `prefers-color-scheme` live, and an inline script (`<DeviceThemeScript />`, rendered by the vote page and by the manage layout for every host view) sets the theme before the first paint so a light device never flashes dark. It is the device's theme, separate from the big screen's per-show one. A page puts its theme on `<html>` (`data-theme="light"` for Paper, nothing for Night), so dialogs, tooltips and toasts, which render outside the page, follow it too.
+The homepage and the create page are the front door, at the host views' volume with the product as their picture: the homepage shows a show running (the big screen and a guest's phone, drawn in their own parts and colours, playing the real reveal) instead of describing it, and the create page is one short card. They are the only pages that carry the AwardBro wordmark.
+
+There are two themes from one set of roles. **Night** (dark) is the default, because most shows happen in the evening in a dim room. **Paper** (light) is the same system on warm paper for daytime rooms and bright projectors. The big screen's theme is set by the host per show (Night by default, Paper with the manage page's switch, labelled Dark and Light), and the screen follows it live; phones and host views follow the device setting, with an override. On the vote page, the run view and the manage page (and their password form) that override is the theme toggle in the header, remembered on the device (`localStorage`); until the person picks one, the page follows `prefers-color-scheme` live, and an inline script (`<DeviceTheme />`, rendered by the vote page, the manage layout for every host view, the homepage and the create page) sets the theme before the first paint so a light device never flashes dark. The homepage and the create page have no toggle of their own; they follow the device, or a choice already made on another page. It is the device's theme, separate from the big screen's per-show one. A page puts its theme on `<html>` (`data-theme="light"` for Paper, nothing for Night), so dialogs, tooltips and toasts, which render outside the page, follow it too.
 
 **Key Characteristics:**
 
@@ -193,11 +195,11 @@ Deep navy night with warm sparks, or warm paper with a confident blue: either wa
 
 ### Named Rules
 
-**The Gold Is Earned Rule.** The winner colour belongs to the winner alone: never a button, never a runner-up's column. Nothing else on the reveal is gold (or Podium Coral on Paper), so the moment it appears, the room knows. Off the reveal it doesn't appear at all: no shape mark, badge or host control takes the theme's winner colour (confetti, which falls only at a win, is the one exception).
+**The Gold Is Earned Rule.** The winner colour belongs to the winner alone: never a button, never a runner-up's column. Nothing else on the reveal is gold (or Podium Coral on Paper), so the moment it appears, the room knows. Off the reveal it doesn't appear at all: no shape mark, badge or host control takes the theme's winner colour (confetti, which falls only at a win, is the one exception). A picture of a reveal follows the same rule: on the homepage and the link previews only the depicted winner (its column, its crown) and its confetti are the winner colour.
 
 **The Seeded Colour Rule.** Column colours look random but aren't: they are shuffled with the award as the seed, so the big screen, the host's laptop and every reload show the same colours. Up to seven nominations never repeat a colour; beyond seven, colours repeat but never side by side.
 
-**The One Pill Rule.** A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a 15% tint with an inset ring, not a fill.
+**The One Pill Rule.** A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a 15% tint with an inset ring, not a fill. The homepage has one live action-colour control, Create a show, offered twice: in the hero and again at the close, never twice in one view; Join and Manage beside it are `quiet`. The create page's one is Create the show. The homepage's pictures of the product (the demo phone's pick and vote button, the run view's main button) keep the colours the real screens use; they are pictures, not controls.
 
 **The Projector Rule.** Colour is solid and saturated. No tints below 20% contrast, no gradients and no glow: a cheap projector washes out the subtle and keeps the bold.
 
@@ -215,6 +217,8 @@ Deep navy night with warm sparks, or warm paper with a confident blue: either wa
 - **Title** (700, 36px on a laptop, 30px on a phone): the category name on the run view's card, the show's name on the manage page, and on the vote page (line-height 1.12), where the outcome headings ("Your vote is in", "Voting has closed") take the same size. Section headings in the host views ("Categories", "Danger zone") are 24px bold; the run view's show name 20px bold.
 - **Body** (400, 18px, line-height 1.45, up to 52ch): hints and explanations. On a phone the help line is muted; the host's own description of a category is set in the body voice (foreground at 90%), not muted.
 - **Label** (600, 16px): stage labels, nomination names on tiles (20px on a phone, 18px under a photo), button text. The phone's pinned action is 20px bold; its header (room code, status) 14px.
+
+On the homepage and the create page the type steps with the width: the hero headline 48px on a phone, 60px from `sm`, 72px from `xl` (700, line-height 1.02, tracking -0.02em, balanced); section headings and the create page's "Name your show" 36px, 48px from `sm` (700, line-height 1.25); the hero's line under the headline 20px muted, line-height 1.375, up to 28rem; other lines 18px muted. The room-code box is set in Fredoka at 18px semibold, uppercase, tracking 0.08em once typed (the placeholder in plain sentence case).
 
 Counts and scores are numbers people compare: set them large and bold (48px on a column, 80px on the winner's, 60px tabular for the run view's live count). The manage page's room code is 48px bold, tracking 0.06em, in Fredoka like everything else (never a monospace).
 
@@ -275,14 +279,20 @@ Quiet: the same stage colour, cards and type, nothing that moves except state.
 - **Run view:** at most 1152px wide, 16px gutters (24px from `sm`). On a laptop (`lg`) two columns, the current award's card and the running-order aside (352px), 24px apart; on a phone one column, the running order under the card. The card has a minimum height on a laptop (512px) and its actions sit at its foot.
 - **Manage page:** one centred working column, at most 768px, in running order: the room-code card, the categories (16px apart) with "Add category" at the end, then the danger zone, 32px apart.
 
+### Homepage and create page
+
+- **Homepage:** at most 1280px wide, 20px gutters (32px from `sm`), under a 72px header (the wordmark left; Manage your show and Support right, as small ghost buttons). Each part is a 5/7 split from `lg` (copy on the left, the picture on the right, 40px apart), stacked on a phone with the copy first. The hero fills the first viewport on a laptop (vertically centred); parts below are 80px apart top and bottom (112px from `lg`). Parts alternate between the stage and a full-bleed muted band (Surface Low): the hero on the stage, the category types on the band, the run view on the stage, then a centred close on the band (at most 768px: the shape marks, a heading, one proof paragraph, the Create a show pill), and a quiet footer (14px muted) on the stage.
+- **Hero:** the headline, one muted line, the Create a show pill, a row of facts ("Free · No accounts · Nothing to install", each after a 12px shape marker), then the room-code box under its own line ("At a show? Enter the room code from the big screen"), at most 448px wide. On the right the show demo; on a phone it follows the copy, without the phone in front.
+- **Create page:** one centred column at most 512px wide, 20px gutters, 32px from the top (56px from `sm`): a ghost "AwardBro" link back, the shape marks, the heading, one muted line, then the form card.
+
 ## Elevation & Depth
 
 Depth is soft and coloured: a shadow tinted by the theme (black at 40% on Night, warm brown at 14% on Paper) lifts tiles, cards and the main button off the stage. Surfaces otherwise sit flat in tonal layers (stage, surface low, surface).
 
 ### Shadow Vocabulary
 
-- **Soft** (`box-shadow: 0 6px 20px var(--shadow-color)`): tiles, cards, the room code chip; in the host views the room-code card, the category cards, the manage page's Run the Show pill and the running order's current row.
-- **Lift** (`box-shadow: 0 18px 44px var(--shadow-color)`): the QR code, the live count circle, the main button (the run view's next-step pill), the phone's vote-in badge.
+- **Soft** (`box-shadow: 0 6px 20px var(--shadow-color)`): tiles, cards, the room code chip; in the host views the room-code card, the category cards, the manage page's Run the Show pill and the running order's current row; the create page's form card.
+- **Lift** (`box-shadow: 0 18px 44px var(--shadow-color)`): the QR code, the live count circle, the main button (the run view's next-step pill), the phone's vote-in badge; on the homepage and the create page the Create pill, the demo's screen and phone, the run view picture and the Manage your show card.
 - **Bar lift** (`box-shadow: 0 -14px 28px -10px var(--shadow-color)`, with a 2px top edge in `secondary`, Night Chip or Paper Surface Low): the phone's pinned action, only while tiles run on under it; at the end of the list it sits flat on the stage. The edge is there because a shadow alone is lost on the Night stage. Both fade in and out (0.3s).
 
 ### Named Rules
@@ -304,7 +314,7 @@ Phosphor (`@phosphor-icons/react`), imported one by one. Its Bold weight matches
 
 ### Named Rules
 
-**The Duotone Moment Rule.** Bold for controls; Duotone (`weight="duotone"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Its second layer is the text colour at 20%, so it works in both themes without a token of its own. Never Duotone on a button.
+**The Duotone Moment Rule.** Bold for controls; Duotone (`weight="duotone"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Its second layer is the text colour at 20%, so it works in both themes without a token of its own. Never Duotone on a button. Fill (`weight="fill"`) only for the crown over a depicted winner, in the winner colour, on the homepage's pictures and the link previews; the real big screen crowns with colour and width, not an icon.
 
 ## Components
 
@@ -312,7 +322,8 @@ Phosphor (`@phosphor-icons/react`), imported one by one. Its Bold weight matches
 
 - **Shape:** pill (9999px).
 - **Primary:** the action colour with dark text (Night) or white text (Paper), 56px tall, 32px side padding. The host views size their pills with two Button sizes: `pillLg` (56px, 32px side padding, 18px bold), the run view's next step, with the Lift shadow; and `pill` (48px, 24px side padding, 16px semibold), the manage page's Run the Show with the Soft shadow, and Open Big Screen. One solid pill per screen (The One Pill Rule).
-- **Quiet** (variant `quiet`): a bordered ghost: a 2px line-coloured border, muted text, and on hover the accent fill with the foreground text; a pill at the size of the primary beside it. Secondary steps such as "Take off the big screen", Open Big Screen, the dashed "Add category", and the danger zone's buttons.
+- **Homepage and create page:** Create a show and Create the show are `pillLg` with the Lift shadow and a Bold arrow that nudges 4px right on hover; Create the show fills the form card's width.
+- **Quiet** (variant `quiet`): a bordered ghost: a 2px line-coloured border, muted text, and on hover the accent fill with the foreground text; a pill at the size of the primary beside it. Secondary steps such as "Take off the big screen", Open Big Screen, the dashed "Add category", the danger zone's buttons, and the room-code box's Join and Manage (`pill`).
 - **Ghost:** quiet everywhere, never the action colour: muted text, and on hover the accent fill (Night Hover / Paper Track) with the foreground text. Header links, icon actions, the way out beside a main button.
 - **Quiet danger:** the `quiet` button whose border and text turn destructive on hover (Reset All Votes, Delete Award Show). Its confirm dialog keeps the solid destructive button.
 - **Disabled:** surface-low background, muted text, no shadow. It says what's missing or why it can't send: "Pick a nomination", "Pick a different one", "That's your vote already", "Pick 2 more", "That's your ranking already".
@@ -329,7 +340,12 @@ Phosphor (`@phosphor-icons/react`), imported one by one. Its Bold weight matches
 ### Inputs / Fields
 
 - **Style:** the stage colour inside a card, a field-coloured border, 14px corners.
+- **Pill field:** on the homepage and the create page, fields are pills: 48px tall, 20px side padding, 18px text, the same border and fill.
 - **Focus:** the action-colour ring.
+
+### Room-code box
+
+A pill field and a quiet `pill` button side by side, 8px apart: Join on the homepage (to the vote page), Manage in the header's Manage your show card (to the manage page). The placeholder is "Room code, e.g. SH0W": the example code has a zero, which no real room code has, so nobody who types it lands in a stranger's show; the demo uses the same code. While it looks the show up, the button's icon turns to a spinner; "No show has that code" shows under it in the destructive colour, 14px. The Manage your show card is a panel (24px corners, 20px padding, Lift) dropping from the header's right, closed with Escape.
 
 ### Nomination tile
 
@@ -436,6 +452,27 @@ One dot per award (up to twelve) beside "Award 4 of 9": past awards in the muted
 
 None in view. The fullscreen button (F) shows bottom right only while the pointer moves or it has focus, and the cursor hides with it after 2.5s. The screen asks to stay awake while the page is open.
 
+### Show demo (homepage)
+
+The homepage's proof: an example show on a big screen, with a guest's phone in front of it, drawn in the real screens' parts and colours at miniature scale (sized in container query units, so it keeps its proportions at any width).
+
+- **The screen:** a card-coloured bezel (22px outer corners, 16px inner) around a 16:9 stage in the page's own theme: "Award 3 of 6" top left, the room code top right once voting closes, the category's name centred. While voting, the white QR tile and "Scan to vote, or enter SH0W" beside the count and "people have voted".
+- **The phone:** from `sm` up, a phone bezel (28px outer corners) overlapping the screen's lower left, a quarter of the width: the vote page's tiles with their ring ticks, the vote button naming the pick, then the action-colour check badge and "Your vote is in". Hidden on a phone, where it would be too small to read.
+- **The loop** (17s): voting with the count climbing, the guest picks The Worm, the vote is in, voting closes, "And the winner is…" alone, the runners-up rise from the shortest (0.45s apart), the leader stalls at 97% of the tallest and shakes (`podium-tense`), then is crowned: the column turns the winner colour, a filled crown over its name, and confetti bursts inside the frame. It plays only while on screen, and with reduced motion holds on the crowned result. Captioned "An example show" (14px muted), and read out as one sentence for screen readers.
+
+### Category types and run view pictures (homepage)
+
+- **Category types:** four panels (24px corners, 20px padding) in the stage colour on the muted band, two to a row from `sm`: the award's name (20px bold), how it's voted (muted), then a picture in the vote page's parts: two pick-one tiles (one picked), a two-up grid of drawn team photos (round-headed people of mixed skin tones on a coloured backdrop) on the vote page's picture tiles, the picked one on the action colour with the Tick on its corner, three ranking rows with the vote page's place pills ("1st", "2nd", "3rd", 48 × 32px, the action colour), and an aggregate's three-column mini podium with the crowned winner.
+- **Run view picture:** a panel card (24–32px padding, Lift) with the award's name at 30px bold, "Award 3 of 6", the stage stepper as the run view draws it, the stage's hint, and the main button as a solid `pillLg`-sized shape whose label cycles every 2.2s ("Open voting", "Close voting", "Reveal the winner", "Next: …"); held on the reveal step with reduced motion. A picture, not a control: hidden from screen readers behind one label.
+
+### Create page
+
+One panel card (24px corners, 24–32px padding, Soft) holding the form: Name and Password as labelled pill fields 20px apart, then a muted line with a 16px lock icon ("Only people with this password can change your show.") and the full-width Create the show pill. While it sends, the pill reads "Creating..." and is disabled.
+
+### Link previews
+
+The OpenGraph images (the homepage, the vote page and the big screen; 1200 × 630, drawn by `scripts/og-images.ts`) are always Night: the AwardBro wordmark top left, a headline (84px, 66px when long) and one muted line on the left, three shape marks, and a three-column podium standing on the bottom right (22px top corners) with the winner's column and its crown in Trophy Gold.
+
 ## Do's and Don'ts
 
 ### Do:
@@ -446,10 +483,12 @@ None in view. The fullscreen button (F) shows bottom right only while the pointe
 - **Do** check every text pair against both themes; body text stays at 4.5:1 or more.
 - **Do** size everything on the big screen in stage units, and keep what must be read clear of the outer 5%.
 - **Do** give each host screen one solid action-colour pill; tint, don't fill, any other state that needs the action colour.
+- **Do** show the product on the homepage in its own parts and colours, as it really runs, rather than describing it.
 
 ### Don't:
 
 - **Don't** put AwardBro branding on the big screen or the vote page.
+- **Don't** state a figure the app can't back: proof is measured (the 300-phone load test) or counted from the database, rounded down and hidden while small.
 - **Don't** use hard offset shadows, gradients or glows.
 - **Don't** add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.
 - **Don't** put a small uppercase label above a heading.
