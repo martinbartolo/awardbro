@@ -147,7 +147,7 @@ export function CategoryKinds() {
       <Kind title="Best Dance Move" how="Everyone picks one.">
         <div className="space-y-2">
           <Tile name="The Worm" picked />
-          <Tile name="Priya's Robot" />
+          <Tile name="The Robot" />
         </div>
       </Kind>
       <Kind title="Best Team Photo" how="Everyone picks a picture.">
