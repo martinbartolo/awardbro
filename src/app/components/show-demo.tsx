@@ -16,6 +16,8 @@ import { useReducedMotionAfterHydration } from "~/lib/hooks/useReducedMotionAfte
 import { EXAMPLE_CODE } from "~/lib/join";
 import {
   columnColours,
+  CONFETTI_AFTER,
+  NAMES_LAND_AFTER,
   podium,
   REVEAL_SETTLED,
   REVEAL_START,
@@ -191,10 +193,19 @@ export function ShowDemo({ className }: { className?: string }) {
   const winnerColumn = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!animate || !reveal.crowned || !canvas.current) return;
-    return launchConfetti(canvas.current, {
-      colours: shapeColours(canvas.current),
-      origin: originAt(canvas.current, winnerColumn.current),
-    });
+    const target = canvas.current;
+    let stop: (() => void) | undefined;
+    // As on the big screen: once the winner's name has landed
+    const timer = setTimeout(() => {
+      stop = launchConfetti(target, {
+        colours: shapeColours(target),
+        origin: originAt(target, winnerColumn.current),
+      });
+    }, CONFETTI_AFTER);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
   }, [animate, reveal.crowned]);
 
   return (
@@ -286,6 +297,12 @@ export function ShowDemo({ className }: { className?: string }) {
                           "text-center transition-opacity duration-300",
                           labelled ? "opacity-100" : "opacity-0",
                         )}
+                        // The finalists' names land once the beat has faded, as on the big screen
+                        style={
+                          racing && labelled
+                            ? { transitionDelay: `${NAMES_LAND_AFTER}ms` }
+                            : undefined
+                        }
                       >
                         {crowned && (
                           <CrownSimpleIcon
@@ -308,7 +325,6 @@ export function ShowDemo({ className }: { className?: string }) {
                           crowned && "bg-winner",
                           racing &&
                             reveal.tense &&
-                            !reveal.beat &&
                             !reveal.crowned &&
                             "motion-safe:animate-[podium-tense_0.18s_linear_infinite]",
                         )}

@@ -8,6 +8,7 @@ import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
 import { showsPictures } from "~/lib/images";
 import {
   columnColours,
+  CONFETTI_AFTER,
   NAMES_LAND_AFTER,
   podium,
   REVEAL_SETTLED,
@@ -203,8 +204,9 @@ export function PodiumReveal({
             const risen = racing
               ? phase.tense || phase.crowned
               : risenIds.has(column.id);
-            const shaking =
-              racing && phase.tense && !phase.beat && !phase.crowned;
+            // On under "And the winner is…" too, which covers it: stopping as the beat starts
+            // would jump the columns back in front of the room
+            const shaking = racing && phase.tense && !phase.crowned;
             const labelShown = racing ? phase.crowned : risen;
             // Before the crown the winner waits just under the leader
             const height =
@@ -442,8 +444,6 @@ const NAME_LEADING = 1.02;
 const NAME_GAP = 2;
 /** A tie's headline: "It's a tie!" at the lead size, then the names in two lines at most */
 const TIE_HEADLINE_U = 4.2 * 1.1 + 1 + 2 * 6.4 * 1.05;
-/** The confetti waits for the winner's name to land (ms after the crown) */
-const CONFETTI_AFTER = NAMES_LAND_AFTER + 600;
 
 /**
  * A single winner's name as big as it can be without running past two lines (at most the headline
