@@ -65,6 +65,9 @@ export function LiveVoting({ categoryId, initialVoteCount }: LiveVotingProps) {
     }
     shownVotes.current = totalVotes;
     if (reduceMotion) return;
+    // Mid-hop, the hop under way stands for this vote too: restarting it would jump the circle
+    if (circle.current?.getAnimations().some(a => a.playState === "running"))
+      return;
     circle.current?.animate(
       [
         { transform: "scale(1)" },

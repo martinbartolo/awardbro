@@ -223,6 +223,8 @@ export function revealTimeline(
 
 /** How long after the crown the names land: once "And the winner is…" has faded (ms) */
 export const NAMES_LAND_AFTER = 300;
+/** The confetti waits for the winner's name to land, so it doesn't hide it (ms after the crown) */
+export const CONFETTI_AFTER = NAMES_LAND_AFTER + 600;
 
 /** Where the winner waits before the crown: just under the tallest runner-up */
 export const waitingHeight = (winnerHeight: number, tallestRunnerUp: number) =>
