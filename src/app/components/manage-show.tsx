@@ -58,7 +58,10 @@ export function ManageShow({
             </h1>
             <p className="text-muted-foreground mt-1">Set up your show</p>
           </div>
-          <ThemeToggle />
+          {/* Centred on the name's first line (its line height) */}
+          <div className="flex h-9 shrink-0 items-center sm:h-10">
+            <ThemeToggle />
+          </div>
         </header>
 
         <RunShowCard
@@ -117,8 +120,8 @@ export function ManageShow({
                         index={index}
                         count={session.categories.length}
                       />
-                      {/* Text on one baseline: the name and its badges */}
-                      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
+                      {/* The badges centred on the name: a pill on its baseline looks low */}
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                         <span className="text-xl">{category.name}</span>
                         <CategoryTypeBadge
                           type={category.type}

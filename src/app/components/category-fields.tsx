@@ -77,13 +77,9 @@ export function CategoryTypeBadge({
     // The type in the foreground colour, its icon in a mark colour (readable in both themes)
     <Badge
       variant="secondary"
-      className="bg-muted text-foreground items-baseline gap-1.5 rounded-full px-2.5 py-1"
+      className="bg-muted text-foreground gap-1.5 rounded-full px-2.5 py-1"
     >
-      {/* Centred, so the label alone sets the badge's baseline */}
-      <Icon
-        weight="duotone"
-        className={cn("size-3.5 self-center", iconClassName)}
-      />
+      <Icon weight="duotone" className={cn("size-3.5", iconClassName)} />
       {label}
       {type === "RANKING" && ` (Top ${rankingTop})`}
     </Badge>

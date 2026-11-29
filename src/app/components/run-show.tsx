@@ -260,8 +260,8 @@ function CurrentCategory({
       aria-labelledby="current-category"
       className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:p-9"
     >
-      {/* Text on one baseline: the title and its type */}
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+      {/* The type badge centred on the title: a pill on its baseline looks low */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <h2
           id="current-category"
           className="text-3xl leading-tight font-bold text-balance lg:text-4xl"
