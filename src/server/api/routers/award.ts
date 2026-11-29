@@ -20,6 +20,7 @@ import {
   estimateVoters,
   NO_RANKED_VOTES,
   type RankedVotes,
+  revealOptions,
   type RevealOptions,
   type ScoredCategory,
   type ScoredNomination,
@@ -56,35 +57,6 @@ const scoringFields = { _count: { select: { votes: true } } } as const;
 type LoadedNomination = Omit<ScoredNomination, "ranked"> & { id: string };
 
 /**
- * What a category reveals to someone who can't manage the show. An aggregate is made of its
- * sources' scores, so it reveals no more than they do: nothing until every source is revealed,
- * only the order if any source hides its counts or shows only its winner, and only its winners
- * if any source shows only its winner. Otherwise its own
- * totals minus one source's would give another source's hidden scores.
- */
-const revealOptions = (
-  category: RevealOptions & {
-    type: CategoryType;
-    sourceCategories: RevealOptions[];
-  },
-): RevealOptions =>
-  category.type !== "AGGREGATE"
-    ? category
-    : {
-        revealed:
-          category.revealed &&
-          category.sourceCategories.every(source => source.revealed),
-        winnerOnly:
-          category.winnerOnly ||
-          category.sourceCategories.some(source => source.winnerOnly),
-        hideVoteCounts:
-          category.hideVoteCounts ||
-          category.sourceCategories.some(
-            source => source.hideVoteCounts || source.winnerOnly,
-          ),
-      };
-
-/**
  * Categories in the show's running order. Positions only tie if code from before them added a
  * category: while the release that added them was building, or after a rollback. Age then keeps
  * the order stable, and the next move renumbers them.
@@ -94,6 +66,19 @@ const runningOrder = [
   { createdAt: "asc" },
   { id: "asc" },
 ] satisfies Prisma.CategoryOrderByWithRelationInput[];
+
+/** What getSession loads with each category: its nominations for scoring, and its links */
+const scoredCategoryInclude = {
+  nominations: {
+    orderBy: { createdAt: "asc" },
+    include: scoringFields,
+  },
+  sourceCategories: { orderBy: runningOrder },
+  aggregateOf: {
+    orderBy: runningOrder,
+    select: { id: true, name: true },
+  },
+} satisfies Prisma.CategoryInclude;
 
 /** A category as loaded for scoring, with its sources when it's an aggregate */
 type ScorableCategory = ScoredCategory &
@@ -675,17 +660,7 @@ export const awardRouter = createTRPCRouter({
             categories: {
               where: input.bigScreen ? { isActive: true } : undefined,
               orderBy: runningOrder,
-              include: {
-                nominations: {
-                  orderBy: { createdAt: "asc" },
-                  include: scoringFields,
-                },
-                sourceCategories: { orderBy: runningOrder },
-                aggregateOf: {
-                  orderBy: runningOrder,
-                  select: { id: true, name: true },
-                },
-              },
+              include: scoredCategoryInclude,
             },
           },
         }),
@@ -698,7 +673,7 @@ export const awardRouter = createTRPCRouter({
             password: true,
             categories: {
               orderBy: runningOrder,
-              select: { id: true },
+              select: { id: true, revealed: true },
               take: input.bigScreen ? undefined : 0,
             },
           },
@@ -716,6 +691,32 @@ export const awardRouter = createTRPCRouter({
       const onScreen = access.categories.findIndex(
         ({ id }) => id === session.categories[0]?.id,
       );
+      // After the last award (every one revealed, none on the screen), the big screen ends the
+      // show with each award's winners, as the audience saw them
+      const isOver =
+        input.bigScreen &&
+        onScreen === -1 &&
+        access.categories.length > 0 &&
+        access.categories.every(category => category.revealed);
+      const finale = isOver
+        ? (
+            await withScores(
+              ctx.db,
+              await ctx.db.category.findMany({
+                where: { sessionId: session.id },
+                orderBy: runningOrder,
+                include: scoredCategoryInclude,
+              }),
+              false,
+            )
+          ).map(category => ({
+            id: category.id,
+            name: category.name,
+            winners: category.nominations
+              .filter(nomination => nomination.place === 1)
+              .map(nomination => nomination.name),
+          }))
+        : null;
       return {
         ...session,
         /** The category on the big screen's place in the running order (big screen only) */
@@ -723,6 +724,8 @@ export const awardRouter = createTRPCRouter({
           onScreen === -1
             ? null
             : { award: onScreen + 1, of: access.categories.length },
+        /** Once the show is over, each award and its winners (big screen only) */
+        finale,
         categories: await withScores(
           ctx.db,
           session.categories,

@@ -2,10 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { CheckIcon, CrownSimpleIcon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwiseIcon,
+  CheckIcon,
+  CrownSimpleIcon,
+} from "@phosphor-icons/react";
 import { useInView } from "motion/react";
 import { QRCodeSVG } from "qrcode.react";
 
+import { Button } from "~/components/ui/button";
 import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
 import { useReducedMotionAfterHydration } from "~/lib/hooks/useReducedMotionAfterHydration";
 import { EXAMPLE_CODE } from "~/lib/join";
@@ -46,10 +51,10 @@ const COLOURS = columnColours(
 );
 /** Left to right, as the big screen stands them */
 const COLUMNS = [...RESULTS.columns].sort((a, b) => a.slot - b.slot);
-/** The runners-up, in the order they rise (the shortest first) */
-const RUNNERS_UP = riseOrder(RESULTS.columns)
-  .filter(c => !c.winner)
-  .map(c => c.id);
+/** Who rises when: the named runners-up (shortest first), then the final race with the winner */
+const RACE = riseOrder(RESULTS.columns);
+const NAMED = RACE.named.map(c => c.id);
+const FINALISTS = new Set(RACE.finalists.map(c => c.id));
 const TALLEST_RUNNER_UP = Math.max(
   ...RESULTS.columns.filter(c => !c.winner).map(c => c.height),
 );
@@ -59,9 +64,9 @@ const SCALE = 62;
 /** The night before the reveal, by step, and when each starts (milliseconds) */
 const VOTE = { picked: 1400, voteIn: 2600, closed: 5200, revealed: 6600 };
 /** The reveal itself, timed as the big screen times it, from when the results show */
-const REVEAL = revealTimeline(RUNNERS_UP.length);
-/** The whole loop: the reveal, then a few seconds on the winner */
-const LOOP = VOTE.revealed + REVEAL.at(-1)!.at + 5000;
+const REVEAL = revealTimeline(NAMED.length);
+/** When the night is over and it offers to play again: the crown, and a moment on the winner */
+const END = VOTE.revealed + REVEAL.at(-1)!.at + 2500;
 
 type Night = {
   /** Whether the guest has picked, and whether their vote is in */
@@ -90,17 +95,20 @@ const RESULT: Night = {
 };
 
 /**
- * Where the example night has got to. It plays on a loop only while it's on screen; with reduced
- * motion it holds the result.
+ * Where the example night has got to. It plays once, while it's on screen, and stops on the
+ * winner (moving content that never stops fails WCAG 2.2.2); `replay` plays it again. With
+ * reduced motion it holds the result.
  */
 function useNight() {
   const ref = useRef<HTMLElement>(null);
   const onScreen = useInView(ref);
   const reduceMotion = useReducedMotionAfterHydration();
   const [night, setNight] = useState(START);
+  const [finished, setFinished] = useState(false);
+  const [round, setRound] = useState(0);
 
   useEffect(() => {
-    if (reduceMotion || !onScreen) return;
+    if (reduceMotion || !onScreen || finished) return;
     // The current loop's timers: each loop starts a fresh list, so it never grows
     let timers: ReturnType<typeof setTimeout>[] = [];
     const at = (ms: number, change: (night: Night) => Partial<Night>) =>
@@ -120,13 +128,52 @@ function useNight() {
       for (const { at: ms, change } of REVEAL) {
         at(VOTE.revealed + ms, n => ({ reveal: { ...n.reveal, ...change } }));
       }
-      timers.push(setTimeout(play, LOOP));
+      timers.push(setTimeout(() => setFinished(true), END));
     };
     play();
     return () => timers.forEach(clearTimeout);
-  }, [reduceMotion, onScreen]);
+  }, [reduceMotion, onScreen, finished, round]);
 
-  return { ref, night: reduceMotion ? RESULT : night, animate: !reduceMotion };
+  return {
+    ref,
+    night: reduceMotion ? RESULT : night,
+    animate: !reduceMotion,
+    finished: !reduceMotion && finished,
+    replay: () => {
+      setFinished(false);
+      setRound(r => r + 1);
+    },
+  };
+}
+
+/**
+ * Plays a demo again once it has stopped. Always there, so the page doesn't shift, but hidden
+ * (and out of the tab order) while the demo plays.
+ */
+export function PlayAgain({
+  shown,
+  onClick,
+  className,
+}: {
+  shown: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <Button
+      variant="quiet"
+      size="sm"
+      className={cn(
+        "h-11 rounded-full px-4 transition-opacity duration-300",
+        !shown && "invisible opacity-0",
+        className,
+      )}
+      onClick={onClick}
+    >
+      <ArrowCounterClockwiseIcon weight="bold" />
+      Play again
+    </Button>
+  );
 }
 
 /**
@@ -136,7 +183,7 @@ function useNight() {
  * real big screen, which is laid out for a TV and would be too small to read on a phone.
  */
 export function ShowDemo({ className }: { className?: string }) {
-  const { ref, night, animate } = useNight();
+  const { ref, night, animate, finished, replay } = useNight();
   const { reveal } = night;
 
   // The winner's confetti, inside the screen, as the real reveal does it
@@ -217,16 +264,18 @@ export function ShowDemo({ className }: { className?: string }) {
             {night.revealed && (
               <div className="absolute inset-x-[4%] top-[6%] bottom-0 flex items-end justify-center gap-[2.4%]">
                 {COLUMNS.map(column => {
+                  // In the final race: rises with the winner, unnamed until the crown
+                  const racing = column.winner || FINALISTS.has(column.id);
                   const crowned = column.winner && reveal.crowned;
-                  const risen = column.winner
+                  const risen = racing
                     ? reveal.tense || reveal.crowned
-                    : RUNNERS_UP.indexOf(column.id) < reveal.risen;
+                    : NAMED.indexOf(column.id) < reveal.risen;
                   const height = !risen
                     ? 0
                     : column.winner && !crowned
                       ? waitingHeight(column.height, TALLEST_RUNNER_UP)
                       : column.height;
-                  const labelled = column.winner ? crowned : risen;
+                  const labelled = racing ? reveal.crowned : risen;
                   return (
                     <div
                       key={column.id}
@@ -257,10 +306,10 @@ export function ShowDemo({ className }: { className?: string }) {
                         className={cn(
                           "rounded-t-[2cqw] transition-[height,background-color] duration-700 ease-[var(--ease-out-soft)]",
                           crowned && "bg-winner",
-                          column.winner &&
+                          racing &&
                             reveal.tense &&
                             !reveal.beat &&
-                            !crowned &&
+                            !reveal.crowned &&
                             "motion-safe:animate-[podium-tense_0.18s_linear_infinite]",
                         )}
                         style={{
@@ -364,6 +413,10 @@ export function ShowDemo({ className }: { className?: string }) {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="mt-3 flex justify-end">
+        <PlayAgain shown={finished} onClick={replay} />
       </div>
     </figure>
   );

@@ -101,6 +101,35 @@ export type RevealOptions = {
   hideVoteCounts: boolean;
 };
 
+/**
+ * What a category reveals to someone who can't manage the show. An aggregate is made of its
+ * sources' scores, so it reveals no more than they do: nothing until every source is revealed,
+ * only the order if any source hides its counts or shows only its winner, and only its winners
+ * if any source shows only its winner. Otherwise its own
+ * totals minus one source's would give another source's hidden scores.
+ */
+export const revealOptions = (
+  category: RevealOptions & {
+    type: CategoryType;
+    sourceCategories: RevealOptions[];
+  },
+): RevealOptions =>
+  category.type !== "AGGREGATE"
+    ? category
+    : {
+        revealed:
+          category.revealed &&
+          category.sourceCategories.every(source => source.revealed),
+        winnerOnly:
+          category.winnerOnly ||
+          category.sourceCategories.some(source => source.winnerOnly),
+        hideVoteCounts:
+          category.hideVoteCounts ||
+          category.sourceCategories.some(
+            source => source.hideVoteCounts || source.winnerOnly,
+          ),
+      };
+
 /** A nomination's score as someone sees it */
 export type VisibleScore = {
   /** Its votes, or points in ranking and aggregate categories. Null when it's hidden. */
