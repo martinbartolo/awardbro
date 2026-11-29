@@ -48,7 +48,7 @@ export function LiveVotingSession({
   const gone = error?.data?.code === "NOT_FOUND";
   useEffect(() => {
     if (error && !gone) {
-      toast.error("Can't get the latest from the show, trying again...");
+      toast.error("Lost touch with the show. Reconnecting…");
     }
   }, [error, gone]);
 
@@ -86,7 +86,7 @@ export function LiveVotingSession({
   );
   const { data: myVotes, isError: myVotesFailed } = useQuery(myVotesOptions);
   useEffect(() => {
-    if (myVotesFailed) toast.error("Can't check your vote, trying again...");
+    if (myVotesFailed) toast.error("Couldn't check your vote. Trying again…");
   }, [myVotesFailed]);
 
   const reduceMotion = useReducedMotion();
@@ -137,7 +137,7 @@ export function LiveVotingSession({
             transition={{ duration: reduceMotion ? 0 : 0.3 }}
           >
             {gone ? (
-              <VoteOutcome title="This show has been deleted." anchored={false}>
+              <VoteOutcome title="This show has been deleted" anchored={false}>
                 Ask the host for the new room code.
               </VoteOutcome>
             ) : !category ? (

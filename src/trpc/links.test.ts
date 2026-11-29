@@ -110,7 +110,7 @@ describe("streamed mutations from an out-of-date page", () => {
         name: SESSION.name,
         password: PASSWORD,
       }),
-    ).rejects.toThrow("Please reload it");
+    ).rejects.toThrow("Reload it and try again");
     expect(db.session.create).not.toHaveBeenCalled();
   });
 
@@ -122,7 +122,7 @@ describe("streamed mutations from an out-of-date page", () => {
         code: SESSION.code,
         password: PASSWORD,
       }),
-    ).rejects.toThrow("Please reload it");
+    ).rejects.toThrow("Reload it and try again");
     expect(db.session.findUnique).not.toHaveBeenCalled();
   });
 });

@@ -41,7 +41,7 @@ export function MoveCategoryButtons({
           categories,
           { id, direction }: { id: string; direction: "up" | "down" },
         ) => moveInOrder(categories, id, direction),
-        "Failed to move category",
+        "Couldn't move the category. Try again.",
       ),
     ),
   );

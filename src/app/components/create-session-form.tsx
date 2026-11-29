@@ -52,7 +52,7 @@ export function CreateSessionForm() {
         if (error instanceof TRPCClientError) {
           toast.error(error.message);
         } else {
-          toast.error("Failed to create award show. Please try again.");
+          toast.error("Couldn't create your show. Try again.");
         }
       },
     }),
@@ -112,9 +112,9 @@ export function CreateSessionForm() {
             <div className="bg-muted flex items-start gap-2 rounded-md p-3">
               <WarningCircleIcon className="text-muted-foreground mt-0.5 size-5 shrink-0" />
               <p className="text-muted-foreground text-sm">
-                The room code is on the big screen, so the password is what
-                keeps your show to you. You&apos;ll need it to manage the show
-                from another device.
+                Everyone in the room can see the room code, so the password is
+                what stops guests from changing your show. You&apos;ll also need
+                it to manage the show from another device.
               </p>
             </div>
 

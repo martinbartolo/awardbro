@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { type CategoryType } from "~/generated/prisma/enums";
+import { describeError } from "~/lib/manage-error";
 import { optimistic } from "~/lib/optimistic";
 import { cn } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
@@ -118,7 +119,9 @@ function PickOne({
         onError: (error, { nominationId }) => {
           // Unless they've started picking again meanwhile: that pick stays
           setDraft(current => current ?? { id: nominationId });
-          toast.error(error.message || "Your vote didn't go in. Try again.");
+          toast.error(
+            describeError(error, "Your vote didn't go in. Try again."),
+          );
         },
       }),
     ),

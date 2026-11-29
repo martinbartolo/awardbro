@@ -28,10 +28,10 @@ export function ResetCategoryVotesButton({
       ...showChange(
         (categories, { categoryId: id }: { categoryId: string }) =>
           updateCategory(categories, id, withoutVotes),
-        "Failed to reset category votes",
+        "Couldn't reset this category's votes. Try again.",
       ),
       onSuccess: () => {
-        toast.success("Category votes have been reset");
+        toast.success("Votes reset for this category");
       },
     }),
   );
@@ -39,7 +39,7 @@ export function ResetCategoryVotesButton({
   return (
     <ConfirmButton
       title="Reset category votes?"
-      description="This will remove all votes from this category. This action cannot be undone."
+      description="Every vote in this category will be removed. This can't be undone."
       confirmLabel="Reset Votes"
       onConfirm={() => resetCategoryVotes.mutate({ categoryId })}
     >
@@ -65,7 +65,7 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
     trpc.award.deleteCategory.mutationOptions(
       showChange(
         (categories, { id }: { id: string }) => withoutCategory(categories, id),
-        "Failed to delete category",
+        "Couldn't delete the category. Try again.",
       ),
     ),
   );
@@ -73,7 +73,7 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
   return (
     <ConfirmButton
       title="Delete category?"
-      description="This will permanently delete this category and all its nominations. This action cannot be undone."
+      description="The category, its nominations and their votes will be deleted. This can't be undone."
       confirmLabel="Delete Category"
       onConfirm={() => deleteCategory.mutate({ id: categoryId })}
     >

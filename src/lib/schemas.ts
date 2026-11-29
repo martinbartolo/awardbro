@@ -21,7 +21,10 @@ export const normalizePassword = (password: string) =>
 
 // Reuse the exact schemas from award.ts
 export const sessionFormSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100, "Name is too long"),
+  name: z
+    .string()
+    .min(1, "Name is required")
+    .max(100, "Use 100 characters or fewer"),
   // Required: the room code is on the big screen, so the password is what keeps the audience out
   // of the manage page. (Shows from before it was required may have none, and are open.)
   password: z
@@ -52,7 +55,7 @@ const categoryFields = {
     .string()
     .trim()
     .min(1, "Name is required")
-    .max(100, "Name is too long"),
+    .max(100, "Use 100 characters or fewer"),
   description: z
     .string()
     .trim()
@@ -63,7 +66,7 @@ const categoryFields = {
     .number()
     .int()
     .min(2, "Must rank at least 2 options")
-    .max(10, "Cannot rank more than 10 options")
+    .max(10, "Voters can rank 10 places at most")
     .optional(),
 };
 
@@ -82,7 +85,7 @@ export const categoryFormSchema = z
     data => data.type !== "AGGREGATE" || data.sourceCategories.length > 0,
     {
       path: ["sourceCategories"],
-      message: "Aggregate categories must have at least one source category",
+      message: "Pick at least one category to add up",
     },
   )
   .refine(
@@ -91,7 +94,7 @@ export const categoryFormSchema = z
       (data.rankingTop !== undefined && data.rankingTop >= 2),
     {
       path: ["rankingTop"],
-      message: "Ranking categories must specify how many options to rank",
+      message: "Choose how many places voters rank",
     },
   );
 
@@ -101,7 +104,7 @@ export const categoryUpdateSchema = z.object({
   ...categoryFields,
   /** Aggregate categories only */
   sourceCategories: sourceCategoriesField
-    .min(1, "Aggregate categories must have at least one source category")
+    .min(1, "Pick at least one category to add up")
     .optional(),
 });
 
@@ -111,7 +114,7 @@ const nominationFields = {
     .string()
     .trim()
     .min(1, "Name is required")
-    .max(100, "Name is too long"),
+    .max(100, "Use 100 characters or fewer"),
   description: z
     .string()
     .trim()

@@ -23,7 +23,7 @@ import {
   type NominationFieldValues,
 } from "~/lib/schemas";
 import { isAdding, updateNomination } from "~/lib/show-changes";
-import { cn } from "~/lib/utils";
+import { cn, listFormat } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
 
 type Nomination = { id: string; name: string; description: string | null };
@@ -149,7 +149,7 @@ function EditNominationForm({
       onSuccess: ({ nomination: saved, mergedIn }) => {
         if (mergedIn.length) {
           toast.info(
-            `"${saved.name}" now counts together with the other "${saved.name}" in ${mergedIn.join(", ")}`,
+            `"${saved.name}" now counts together with the other "${saved.name}" in ${listFormat.format(mergedIn)}`,
           );
         } else {
           toast.success("Nomination updated");

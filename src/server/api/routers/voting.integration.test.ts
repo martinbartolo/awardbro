@@ -255,7 +255,7 @@ describe("ranking", () => {
 });
 
 describe("after the host reveals the category", () => {
-  const closed = { message: "Voting has closed for this category" };
+  const closed = { message: "Voting has closed for this category." };
 
   it("rejects a new or changed vote and keeps the voter's vote", async () => {
     await open(host, show.normal.id);

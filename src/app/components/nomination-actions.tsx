@@ -33,7 +33,7 @@ export function NominationActions({
       showChange(
         (categories, { id }: { id: string }) =>
           withoutNomination(categories, id),
-        "Failed to delete nomination",
+        "Couldn't delete the nomination. Try again.",
       ),
     ),
   );
@@ -43,14 +43,13 @@ export function NominationActions({
       title="Delete nomination?"
       description={
         <>
-          Are you sure you want to delete &quot;{nominationName}&quot;
+          &quot;{nominationName}&quot;
           {nominationDescription &&
           !isImage &&
           !isImageUrl(nominationDescription)
             ? ` (${nominationDescription})`
-            : ""}
-          ? This will permanently remove this nomination and all its votes. This
-          action cannot be undone.
+            : ""}{" "}
+          and its votes will be deleted. This can&apos;t be undone.
         </>
       }
       confirmLabel="Delete Nomination"

@@ -64,7 +64,7 @@ export function LivePresentation({
   const gone = error?.data?.code === "NOT_FOUND";
   useEffect(() => {
     if (isError && !gone)
-      toast.error("Can't get the latest from the show, trying again...");
+      toast.error("Lost touch with the show. Reconnecting…");
   }, [isError, gone]);
 
   const theme = session.screenTheme === "PAPER" ? "light" : "dark";
