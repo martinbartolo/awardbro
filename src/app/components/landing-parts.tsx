@@ -6,7 +6,9 @@ import { CrownSimpleIcon } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 
 import { type Stage, STAGE_HINTS, STAGE_LABELS } from "~/lib/stages";
-import { cn } from "~/lib/utils";
+import { cn, getOrdinal } from "~/lib/utils";
+
+import { Tick } from "./vote-parts";
 
 /** The host's one button through an award, with the stage the award is in before each press */
 const RUN: { stage: Stage; button: string }[] = [
@@ -106,12 +108,12 @@ function Snap({
 }: {
   backdrop: string;
   /** Each person's x, their top's colour, and whether they stand taller */
-  people: { x: number; colour: string; tall?: boolean }[];
+  people: { x: number; colour: string; skin: string; tall?: boolean }[];
 }) {
   return (
     <svg viewBox="0 0 100 75" className="block size-full">
       <rect width="100" height="75" fill={backdrop} />
-      {people.map(({ x, colour, tall }) => {
+      {people.map(({ x, colour, skin, tall }) => {
         const top = tall ? 26 : 32;
         return (
           <g key={x}>
@@ -119,7 +121,7 @@ function Snap({
               d={`M${x - 15} 75 Q${x - 15} ${top + 16} ${x} ${top + 16} Q${x + 15} ${top + 16} ${x + 15} 75 Z`}
               fill={colour}
             />
-            <circle cx={x} cy={top + 6} r="8.5" fill="#f3c9a8" />
+            <circle cx={x} cy={top + 6} r="8.5" fill={skin} />
           </g>
         );
       })}
@@ -132,17 +134,17 @@ const SNAPS = [
   {
     backdrop: "#7c8cff",
     people: [
-      { x: 24, colour: "#2ec4a6" },
-      { x: 50, colour: "#ff7a5c", tall: true },
-      { x: 76, colour: "#16153a" },
+      { x: 24, colour: "#2ec4a6", skin: "#8d5a3b" },
+      { x: 50, colour: "#ff7a5c", skin: "#f3c9a8", tall: true },
+      { x: 76, colour: "#16153a", skin: "#c68b5e" },
     ],
     picked: true,
   },
   {
     backdrop: "#ff8fc6",
     people: [
-      { x: 34, colour: "#7c8cff", tall: true },
-      { x: 66, colour: "#2ec4a6" },
+      { x: 34, colour: "#7c8cff", skin: "#e0ac85", tall: true },
+      { x: 66, colour: "#2ec4a6", skin: "#5c3a26" },
     ],
     picked: false,
   },
@@ -161,14 +163,25 @@ export function CategoryKinds() {
       <Kind title="Best Team Photo" how="Everyone picks a picture.">
         <div className="grid grid-cols-2 gap-2">
           {SNAPS.map(({ backdrop, people, picked }) => (
+            // The vote page's picture tile: the photo on a tile, the tick on its corner
             <div
               key={backdrop}
               className={cn(
-                "overflow-hidden rounded-[14px] ring-offset-2 ring-offset-[var(--muted)]",
-                picked && "ring-primary ring-[3px]",
+                "shadow-soft relative rounded-[18px] p-1.5",
+                picked ? "bg-primary" : "bg-card",
               )}
             >
-              <Snap backdrop={backdrop} people={people} />
+              <div className="overflow-hidden rounded-[13px]">
+                <Snap backdrop={backdrop} people={people} />
+              </div>
+              <span
+                className={cn(
+                  "shadow-soft absolute top-3 right-3 rounded-full p-1",
+                  picked ? "bg-primary" : "bg-card",
+                )}
+              >
+                <Tick checked={picked} />
+              </span>
             </div>
           ))}
         </div>
@@ -178,10 +191,10 @@ export function CategoryKinds() {
           {["Crisps", "Hummus", "Haribo"].map((name, place) => (
             <div
               key={name}
-              className="bg-card flex items-center gap-3 rounded-[16px] px-3 py-2.5"
+              className="bg-card shadow-soft flex items-center gap-3 rounded-[16px] px-3 py-2.5"
             >
-              <span className="bg-primary text-primary-foreground grid h-7 w-9 shrink-0 place-items-center rounded-full text-sm font-bold">
-                {place + 1}
+              <span className="bg-primary text-primary-foreground grid h-8 w-12 shrink-0 place-items-center rounded-full text-sm font-bold">
+                {getOrdinal(place + 1)}
               </span>
               <span className="truncate font-semibold">{name}</span>
             </div>
