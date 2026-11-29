@@ -15,8 +15,15 @@ const Toaster = ({ ...props }: ToasterProps) => {
       offset={16}
       theme={theme}
       className="toaster group"
-      // The app's font, not the system one Sonner sets
-      style={{ fontFamily: "inherit" }}
+      // The app's font and the theme's card, not Sonner's system font and black or white
+      style={
+        {
+          fontFamily: "inherit",
+          "--normal-bg": "var(--card)",
+          "--normal-text": "var(--card-foreground)",
+          "--normal-border": "var(--border)",
+        } as React.CSSProperties
+      }
       toastOptions={{
         classNames: {
           // The theme's own colours: a card with the message, its icon in the state's colour

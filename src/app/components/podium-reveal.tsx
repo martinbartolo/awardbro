@@ -334,7 +334,7 @@ export function PodiumReveal({
                       </span>
                     )}
                     {/* With the counts hidden, the winner's column holds the crown instead */}
-                    {role === "winner" && !label && (
+                    {winner && !label && (
                       <CrownSimpleIcon
                         weight="fill"
                         aria-hidden

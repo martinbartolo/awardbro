@@ -270,7 +270,13 @@ function Progress({
  * the screen rather than going back to "Waiting for the next award"
  */
 function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
-  // Smaller cards for a long show, so every award fits on the screen
+  // Larger for a short show, smaller for a long one, so every award fits on the screen
+  const size =
+    awards.length <= 4
+      ? { award: "text-stage-body", winners: "text-stage-title" }
+      : awards.length <= 9
+        ? { award: "text-stage-small", winners: "text-stage-lead" }
+        : { award: "text-stage-small", winners: "text-stage-body" };
   const compact = awards.length > 9;
   return (
     <ol
@@ -295,14 +301,19 @@ function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
               : "px-[calc(var(--u)*4)] py-[calc(var(--u)*3)]",
           )}
         >
-          <p className="text-muted-foreground text-stage-small truncate font-semibold">
+          <p
+            className={cn(
+              "text-muted-foreground truncate font-semibold",
+              size.award,
+            )}
+          >
             {award.name}
           </p>
           {award.winners.length > 0 ? (
             <p
               className={cn(
                 "mt-[calc(var(--u)*1)] flex items-start gap-[calc(var(--u)*1.5)] leading-tight font-bold",
-                compact ? "text-stage-body" : "text-stage-lead",
+                size.winners,
               )}
             >
               <CrownSimpleIcon
@@ -316,7 +327,7 @@ function Finale({ awards }: { awards: NonNullable<Session["finale"]> }) {
             <p
               className={cn(
                 "text-muted-foreground mt-[calc(var(--u)*1)] font-medium",
-                compact ? "text-stage-body" : "text-stage-lead",
+                size.winners,
               )}
             >
               Nobody voted
