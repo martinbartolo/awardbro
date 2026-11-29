@@ -13,8 +13,8 @@ export async function generateMetadata({
   const { code, name } = await showPage("present", (await params).code);
 
   return {
-    title: `${name} - Live Presentation`,
-    description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
+    title: `${name} on the big screen`,
+    description: "Put this on the TV. The live count and the reveal play here.",
     robots: {
       index: false,
       follow: false,
