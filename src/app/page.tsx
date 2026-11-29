@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
+import { type Metadata } from "next";
 import Link from "next/link";
 
 import { DeviceTheme } from "~/app/components/device-theme";
@@ -8,6 +9,10 @@ import { RoomCodeForm } from "~/app/components/room-code-form";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+};
 
 function CreateShowButton() {
   return (
