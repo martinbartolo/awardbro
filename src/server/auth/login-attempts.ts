@@ -90,7 +90,7 @@ export const countLoginAttempt = async (
       // The show was deleted after it was looked up
       throw new TRPCError({
         code: "NOT_FOUND",
-        message: "This show doesn't exist. It may have been deleted.",
+        message: "This show doesn't exist.",
       });
     }
     const minutes = Math.max(

@@ -99,9 +99,7 @@ test("a vote shows as cast straight away, and goes back to the choice if it fail
     STRAIGHT_AWAY,
   );
   // Told why, back on Barbie but not saved, ready to try again
-  await expect(
-    voter.getByText(/didn't go in|Couldn't reach AwardBro/),
-  ).toBeVisible();
+  await expect(voter.getByText(/didn't go in|No connection/)).toBeVisible();
   await expect(voter.getByRole("radio", { name: /^Barbie/ })).toBeChecked();
   await expect(
     voter.getByRole("button", { name: "Vote for Barbie" }),

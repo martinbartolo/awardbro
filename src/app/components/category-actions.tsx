@@ -39,7 +39,7 @@ export function ResetCategoryVotesButton({
   return (
     <ConfirmButton
       title="Reset category votes?"
-      description="Every vote in this category will be removed. This can't be undone."
+      description="This removes every vote in this category. It can't be undone."
       confirmLabel="Reset Votes"
       onConfirm={() => resetCategoryVotes.mutate({ categoryId })}
     >
@@ -73,7 +73,7 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
   return (
     <ConfirmButton
       title="Delete category?"
-      description="The category, its nominations and their votes will be deleted. This can't be undone."
+      description="This deletes the category and its votes. It can't be undone."
       confirmLabel="Delete Category"
       onConfirm={() => deleteCategory.mutate({ id: categoryId })}
     >

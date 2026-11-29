@@ -123,8 +123,8 @@ describe("parseImageLink", () => {
     ["Google Photos", "https://photos.app.goo.gl/AbC123"],
     ["Google Photos", "https://photos.google.com/share/AbC123"],
     ["iCloud", "https://www.icloud.com/sharedalbum/#B0abc"],
-  ])("says %s links need a sign-in", (site, link) => {
-    expect(errorOf(link)).toMatch(new RegExp(`^${site} links only open`));
+  ])("says %s links are private", (site, link) => {
+    expect(errorOf(link)).toMatch(new RegExp(`^${site} links are private`));
   });
 
   it.each([

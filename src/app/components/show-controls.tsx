@@ -176,7 +176,7 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
       <div className="flex flex-wrap gap-2">
         <ConfirmButton
           title="Reset all votes?"
-          description="Every vote in every category will be removed. This can't be undone."
+          description="This removes every vote in the show. It can't be undone."
           confirmLabel="Reset All Votes"
           onConfirm={() => resetAllVotes.mutate({ sessionId })}
         >
@@ -188,7 +188,7 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
 
         <ConfirmButton
           title="Delete this show?"
-          description="The show, its categories, nominations and votes will be deleted, and its room code will stop working. This can't be undone."
+          description="This deletes the show and all its votes. It can't be undone."
           confirmLabel="Delete Show"
           onConfirm={() => deleteSession.mutate({ id: sessionId })}
         >

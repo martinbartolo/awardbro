@@ -71,7 +71,7 @@ describe("describeError", () => {
 
   it("says when the request never reached the server, which has no tRPC data", () => {
     expect(describeError(error("Failed to fetch"), "Couldn't save.")).toBe(
-      "Couldn't reach AwardBro. Check your connection and try again.",
+      "No connection. Check your internet and try again.",
     );
   });
 

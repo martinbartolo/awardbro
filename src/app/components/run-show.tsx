@@ -201,9 +201,8 @@ export function RunShow({
 
 /** What each stage means for the host, and what the next step does */
 const HINTS: Record<Stage, string> = {
-  ready:
-    "Open voting to put it on the big screen. Phones show its nominations straight away.",
-  open: "Votes are coming in. When the room has had its say, close voting to build the suspense.",
+  ready: "Open voting to put it on the big screen and phones.",
+  open: "Votes are coming in. Close voting when everyone's had their say.",
   closed:
     "Voting is closed. Choose how the results show, then reveal the winner.",
   revealed: "The results are on the big screen.",
@@ -318,9 +317,9 @@ function CurrentCategory({
 
       <p className="text-muted-foreground mt-5 max-w-prose text-lg leading-snug">
         {isAggregate && stage === "ready"
-          ? "This adds up earlier awards, so there's no voting: reveal it once they're all revealed."
+          ? "No voting here: this adds up earlier awards. Reveal it once they're all revealed."
           : isAggregate && stage === "closed"
-            ? "The results are hidden. Reveal them again when you're ready."
+            ? "Results hidden. Reveal them again when you're ready."
             : HINTS[stage]}
       </p>
       {notes.map(note => (

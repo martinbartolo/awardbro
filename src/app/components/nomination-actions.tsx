@@ -49,7 +49,7 @@ export function NominationActions({
           !isImageUrl(nominationDescription)
             ? ` (${nominationDescription})`
             : ""}{" "}
-          and its votes will be deleted. This can&apos;t be undone.
+          and its votes will be deleted. It can&apos;t be undone.
         </>
       }
       confirmLabel="Delete Nomination"

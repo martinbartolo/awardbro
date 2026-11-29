@@ -47,7 +47,7 @@ export const assertCanManage = async (
   if (!session) {
     throw new TRPCError({
       code: "NOT_FOUND",
-      message: "This show doesn't exist. It may have been deleted.",
+      message: "This show doesn't exist.",
     });
   }
 
