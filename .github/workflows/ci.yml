@@ -156,9 +156,11 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: playwright-report
+          # With the screenshot references a run wrote, when one was missing (screenshots.spec.ts)
           path: |
             playwright-report/
             test-results/
+            e2e/screenshots/
           retention-days: 14
 
   # The one check branch protection requires. It passes only when the changes job answered for

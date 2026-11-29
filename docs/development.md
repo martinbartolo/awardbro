@@ -169,6 +169,11 @@ pnpm exec playwright show-report   # after a failure: steps, screenshots and tra
 
 A run takes under a minute against the local test database, most of it the build. In CI, a failed run uploads the report as the `playwright-report` artifact.
 
+Two suites check the design itself:
+
+- `accessibility.spec.ts` scans every page in both themes with axe (WCAG 2.2 A and AA) and fails on any serious or critical violation; minor and moderate ones are printed.
+- `screenshots.spec.ts` compares the big screen (before the reveal, after it, winner only, counts hidden) and a voter's phone with reference pictures in `e2e/screenshots/`, from shows written straight into the database with fixed ids (`fixed-show.ts`), so they match on every run. Fonts render differently on each system, so they run on Linux only, as in CI. After a change to how these screens look, take the new pictures from CI: a failed run uploads them in the `playwright-report` artifact (`test-results/`, the `-actual.png` files); check them and copy them over the ones in `e2e/screenshots/`, named as there. A missing reference is written by the first run, which fails, and is in the artifact too.
+
 Locate elements the way people find them (roles, labels and visible text, through the helpers in `e2e/show.ts`), not by class names, so the tests keep working through a redesign. If a test can't find something by its role or label, give the element one: that helps screen reader users too.
 
 ## Load test

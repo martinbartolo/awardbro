@@ -173,12 +173,12 @@ Deep navy night with warm sparks, or warm paper with a confident blue: either wa
 
 ### Secondary
 
-- **Trophy Gold** (night) / **Podium Coral** (paper): the winner colour. Only the winner's column, the winner's card and the reveal's peak use it. Exposed as `winner`.
+- **Trophy Gold** (night) / **Podium Red** (paper, #cf4127): the winner colour. Only the winner's column, the winner's card and the reveal's peak use it. Exposed as `winner`. On Paper it is a shade deeper than the Coral shape colour, so the winner's name and score, white on it, pass 4.5:1.
 
 ### Tertiary
 
 - **The shape colours** (`shape-1` to `shape-4`): Coral (Ember Coral at Night, Podium Coral on Paper), Mint, Gold and Periwinkle (Paper Blue on Paper). Confetti and the big screen. They never carry text.
-- **The mark colours** (`mark-1` to `mark-3`, as `text-mark-n`): the shape colours without the theme's winner colour (The Gold Is Earned Rule). `mark-1` is Coral at Night and a deep gold (#a86b00) on Paper, `mark-2` Periwinkle (Paper Blue on Paper), `mark-3` Mint at Night and Paper Success teal (#0f7d67) on Paper, deep enough to read on the paper surfaces. Everything that draws a shape outside a win uses them: the quiet screens' marks, the running-order markers and the category-type badges' icons.
+- **The mark colours** (`mark-1` to `mark-3`, as `text-mark-n`): the shape colours without the theme's winner colour (The Gold Is Earned Rule). `mark-1` is Coral at Night and a gold (#b97d00, 3:1 on the paper surfaces) on Paper, `mark-2` Periwinkle (Paper Blue on Paper), `mark-3` Mint at Night and Paper Success teal (#0f7d67) on Paper, deep enough to read on the paper surfaces. Everything that draws a shape outside a win uses them: the quiet screens' marks, the running-order markers and the category-type badges' icons.
 - **The column palette** (`column-1` to `column-7`): each nomination's column at the reveal. Night: coral, mint, periwinkle, pink, lime, cyan and lilac. Paper: gold, mint, sky, pink, lilac, lime and cornflower, softer so dark text reads on them. All take dark text (`column-foreground`) and none is the winner colour.
 
 ### Neutral
@@ -199,7 +199,7 @@ Deep navy night with warm sparks, or warm paper with a confident blue: either wa
 
 **The Seeded Colour Rule.** Column colours look random but aren't: they are shuffled with the award as the seed, so the big screen, the host's laptop and every reload show the same colours. Up to seven nominations never repeat a colour; beyond seven, colours repeat but never side by side.
 
-**The One Pill Rule.** A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a 15% tint with an inset ring, not a fill. The homepage has one live action-colour control, Create a show, offered twice: in the hero and again at the close, never twice in one view; Join and Manage beside it are `quiet`. The create page's one is Create the show. The homepage's pictures of the product (the demo phone's pick and vote button, the run view's main button) keep the colours the real screens use; they are pictures, not controls.
+**The One Pill Rule.** A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a dot or a ring, not a filled shape. The homepage has one live action-colour control, Create a show, offered twice: in the hero and again at the close, never twice in one view; Join and Manage beside it are `quiet`. The create page's one is Create the show. The homepage's pictures of the product (the demo phone's pick and vote button, the run view's main button) keep the colours the real screens use; they are pictures, not controls.
 
 **The Projector Rule.** Colour is solid and saturated. No tints below 20% contrast, no gradients and no glow: a cheap projector washes out the subtle and keeps the bold.
 
@@ -232,10 +232,10 @@ The big screen sets its type in stage units (`u`, see Layout), so the same stage
 - **Code** (18u, 700, tracking 0.06em): the room code beside the QR code.
 - **Count** (17u, 700, tabular): the live count.
 - **Title** (6.4u, 700, line-height 1.05): the category name, and the longest winners' names.
-- **Score** (5.9u, 700, tabular): a runner-up's count on its column. The single winner's count is 9.9u.
+- **Score** (5.9u, 700, tabular): a column's count, the single winner's too: under its name, never bigger than it.
 - **Lead** (4.2u, 500): the join copy, "votes in", "The winner is next.", a tied winner's count.
 - **Body** (3.6u): the category's description, the site's address, pills.
-- **Small** (2.9u): runners-up's names, score labels ("votes", "points"), "Award 4 of 9", "And the rest".
+- **Small** (2.9u): score labels ("votes", "points", at full opacity), "Award 4 of 9". Runners-up's names and "And the rest" are Body (3.6u), so they read from the back of the room.
 
 A winner's name is as big as fits in two lines: display up to 16 characters (headline with pictures), headline up to 28, then title. Tied winners' names sit inside their columns and step down sooner (headline up to 10 characters, title up to 22, then lead), never cut short.
 
@@ -328,7 +328,7 @@ Phosphor (`@phosphor-icons/react`), imported one by one. Its Bold weight matches
 - **Quiet danger:** the `quiet` button whose border and text turn destructive on hover (Reset All Votes, Delete Award Show). Its confirm dialog keeps the solid destructive button.
 - **Disabled:** surface-low background, muted text, no shadow. It says what's missing or why it can't send: "Pick a nomination", "Pick a different one", "That's your vote already", "Pick 2 more", "That's your ranking already".
 - **Quiet text:** the action colour, 18px semibold, underlined (4px offset), no fill: the phone's way out beside its one action ("Change my vote", "Keep my vote", "Start again").
-- **Focus:** a 3px ring in the action colour, offset 3px.
+- **Focus:** a 2px ring in the action colour, full strength, with a 2px gap in the page colour, so it separates from a filled button. Every focusable thing has one; nothing uses a faded ring.
 
 ### Cards / Containers
 
@@ -385,7 +385,7 @@ A pill (14px icon, 14px text) in the muted fill with the foreground text, so it 
 The stage manager's card (card colour, 24px corners, 20–36px padding by width), top to bottom:
 
 - **The award:** its name at title size, the type badge beside it, and "Award 3 of 6" under the name in muted 16px medium (context under a heading, never a label over it: The No Kicker Rule).
-- **Stage stepper:** the stages as a row of 14px-cornered steps, 14px semibold, centred (four for a voting award, two on a phone row; two for an aggregate). Done steps sit in the muted fill with foreground text, steps to come in the muted fill at 60% with muted text, and the current step in the action colour at 15% with action-coloured text and a 2px inset ring at 50% (The One Pill Rule).
+- **Stage stepper:** the stages along a track, one row at every width (four for a voting award, two for an aggregate): a 24px dot for each, its label centred under it (12px, 14px from `sm`). Done stages are a filled action-colour dot with a tick and foreground text, the current one an action-colour ring with a dot inside and bold foreground text, the ones to come an empty ring in the field colour with muted text; the 2px track between them is the action colour up to the current stage. A picture of progress, not a row of buttons (The One Pill Rule); the action colour never carries its text, which keeps its contrast.
 - **Live count:** while voting is open or closed, an inset well in the muted fill (14px host tile): the count at 60px bold tabular, "people have voted" in muted 18px beside it, announced politely.
 - **Hint:** one muted 18px line (up to 65ch) saying what the stage means and what the next step does; any note from the flow follows in the foreground colour.
 - **Reveal options:** at the reveal, "The reveal shows" and each option as a muted row (14px host tile): a checkbox, its name and a muted description.
@@ -402,18 +402,18 @@ A muted aside (Surface Low, 24px corners) headed "Running order" in muted 14px s
 - **Room-code card:** the card colour, panel corners (24px), Soft shadow, 24–28px padding. "Room code" (muted 14px) and the code at 48px bold, a muted line on how voters join; on the right the big screen's theme switch (Dark and Light: Night and Paper), Open Big Screen (`quiet`, `pill`) and Run the Show (Primary, `pill`).
 - **Category card:** one per award in running order: the card colour, panel corners (24px), Soft shadow, no border. A header (move arrows, the name, its type badge, its stage as an outline badge once it has started, or "Waits for its awards" for an aggregate waiting on its sources, the same label as the running order's, then quiet icon actions) over a hairline, then the nominations as rows divided by hairlines, each with its score and quiet edit and delete icons, and a quiet "Add nomination".
 - **Add category:** the `quiet` button at the end of the list, dashed: full width, 48px tall, host tile corners (14px), its border strengthening to the field colour on hover.
-- **Danger zone:** set apart at the foot: a 2px destructive border at 40%, panel corners (24px), its heading and "These can't be undone.", and Reset All Votes and Delete Award Show as Quiet danger buttons.
+- **Danger zone:** set apart at the foot: a 2px destructive border at 40%, panel corners (24px), its heading and "These can't be undone.", and Reset all votes and Delete the show as Quiet danger buttons. Labels are in sentence case everywhere.
 
 ### Podium column
 
-A rounded-top column (5u corners) whose height follows the score, with the count and name at its top. Its height is a floor plus its share of the room above it: the floor is 24u (34u in picture categories) so the label clears overscan, and the share is its score over the best, at least 14%. When the show hides the counts, heights step down by place (17% a place) instead. A runner-up's count sits above its name; names clamp to two lines (one with pictures).
+A rounded-top column (5u corners) whose height follows the score, with the count and name at its top. Its height is its share of the room under what stands above the columns (its score over the best), so the heights compare as the scores do, but never less than a floor: 24u (34u in picture categories), room for the label clear of overscan. When the show hides the counts, heights step down by place (17% a place) instead. A runner-up's count sits above its name; names clamp to three lines (one with pictures) and hyphenate rather than break a word.
 
 Each column takes a colour from the column palette, seeded by the award (The Seeded Colour Rule), so a nomination keeps its colour whatever its score, and no two columns share one. The winner's column rises in its own colour like the rest; at the crown a winner-colour layer fades in over it (0.5s) and the column grows to 1.7 times the others' width.
 
-- **A single winner:** its name stands above the column at display size, shrinking with its length (see Typography); its count, 9.9u, inside.
-- **Tied winners:** every winner is crowned together, each column growing to 1.3. "It's a tie!" fills the space above at display size, and each name sits inside its column, larger than its count.
+- **A single winner:** its name stands above the column at display size, shrinking with its length (see Typography), the biggest thing on the screen; its count, at score size, inside. With the counts hidden, a filled crown (10u) stands in the column instead.
+- **Tied winners:** every winner is crowned together, each column growing to 1.3. Over the columns, "It's a tie!" (lead, muted) and the winners named together ("A and B", title size, two lines at most); each name sits inside its column too.
 - **Picture categories:** every nomination's photo sits inside its column, at the top (2.5u corners, square): up to 13u on a runner-up, 20u on a single winner, 16u on tied winners. The winner's photo arrives with the crown.
-- **More than seven nominations:** the top five (or every tied winner, up to seven) get columns, and the rest share an "And the rest" block on the right, a track-coloured column listing their names and counts.
+- **More than seven nominations:** the top five (or every tied winner, up to seven) get columns, and the rest share an "And the rest" block on the right, a track-coloured column listing the names and counts of those with votes, and how many have none ("+ 3 without a vote").
 - **Nobody voted:** no columns. "Nobody voted in this one." centred at display size, with the nominations as flat pills under it.
 - **Winner only:** only the winners stand.
 
@@ -421,11 +421,10 @@ Each column takes a colour from the column palette, seeded by the award (The See
 
 The reveal plays only on a screen that saw the award before it was revealed; a reload, or a screen opened mid-reveal, shows the result at once. Its beats:
 
-1. A half-second pause, then the runners-up rise one at a time from the shortest, every 0.9s (each rise takes 1.2s, soft ease-out), its label fading in after it.
-2. The leader rises to just under the tallest runner-up (97% of it) and shakes for 1.6s (`podium-tense`, a 0.3u side-to-side shiver).
+1. A half-second pause, then the runners-up rise one at a time from the shortest, every 0.9s (each rise takes 1.2s, soft ease-out), its label fading in after it. Second place doesn't: it is in the final race.
+2. The final race: second place and the winner rise together, without names or counts, the winner to just under second place (97% of it), and both shake for 2s (`podium-tense`, a 0.8u side-to-side shiver). Named one by one, the runners-up would leave the winner the only one unnamed and give it away; now the room can't tell them apart.
 3. "And the winner is…" fills the screen at beat size for 1.6s, on the stage colour.
-4. The beat clears completely (0.4s) before the crown, so the name never lands on top of it.
-5. The crown: the winner's column turns the winner colour and widens, its name (or "It's a tie!") rises in, and confetti bursts from the top of the winner's column.
+4. The crown, as the beat fades: the winner's column turns the winner colour and widens. 0.3s later, once the beat has gone, both finalists' names and counts land, with the winner's name (or the tie's headline) and "And the rest". The confetti bursts from the top of the winner's column 0.6s after that, once the name has been read.
 
 When the host changes what the results show while they're up, the columns move without replaying the reveal. With reduced motion the final frame shows at once, without confetti.
 
@@ -458,16 +457,34 @@ The homepage's proof: an example show on a big screen, with a guest's phone in f
 
 - **The screen:** a card-coloured bezel (22px outer corners, 16px inner) around a 16:9 stage in the page's own theme: "Award 3 of 6" top left, the room code top right once voting closes, the category's name centred. While voting, the white QR tile and "Scan to vote, or enter K7LQ" beside the count and "people have voted".
 - **The phone:** from `sm` up, a phone bezel (28px outer corners) overlapping the screen's lower left, a quarter of the width: the vote page's tiles with their ring ticks, the vote button naming the pick, then the action-colour check badge and "Your vote is in". Hidden on a phone, where it would be too small to read.
-- **The loop** (about 18s): voting with the count climbing, the guest picks The Worm, the vote is in, voting closes, then the reveal on the big screen's own timeline (`revealTimeline`): the runners-up rise from the shortest, the leader stalls just under the tallest and shakes (`podium-tense`), "And the winner is…" fills the screen alone, then the crown: the column turns the winner colour, a filled crown over its name, and confetti bursts inside the frame. It plays only while on screen, and with reduced motion holds on the crowned result. No caption: it's plainly a picture, and is read out as one sentence for screen readers.
+- **The night** (about 18s, once): voting with the count climbing, the guest picks The karaoke duet, the vote is in, voting closes, then the reveal on the big screen's own timeline (`revealTimeline`): the named runners-up rise from the shortest, second place and the winner rise unnamed and shake (`podium-tense`), "And the winner is…" fills the screen alone, then the crown: the column turns the winner colour, a filled crown over its name, and confetti bursts inside the frame. It plays once while on screen and stops on the winner, then offers **Play again** (a quiet small pill under the screen, there all along but hidden while it plays, so nothing shifts): moving content that never stops fails WCAG 2.2.2. With reduced motion it holds on the crowned result. No caption: it's plainly a picture, and is read out as one sentence for screen readers.
 
 ### Category types and run view pictures (homepage)
 
 - **Category types:** four panels (24px corners, 20px padding) in the stage colour on the muted band, two to a row from `sm`: the award's name (20px bold), how it's voted (muted), then a picture in the vote page's parts: two pick-one tiles (one picked), a two-up grid of drawn team photos (round-headed people of mixed skin tones on a coloured backdrop) on the vote page's picture tiles, the picked one on the action colour with the Tick on its corner, three ranking rows with the vote page's place pills ("1st", "2nd", "3rd", 48 × 32px, the action colour), and an aggregate's three-column mini podium with the crowned winner.
-- **Run view picture:** a panel card (24–32px padding, Lift) with the award's name at 30px bold, "Award 3 of 6", the stage stepper as the run view draws it, the stage's hint, and the main button as a solid `pillLg`-sized shape whose label cycles every 2.2s ("Open voting", "Close voting", "Reveal the winner", "Next: …"); held on the reveal step with reduced motion. A picture, not a control: hidden from screen readers behind one label.
+- **Run view picture:** a panel card (24–32px padding, Lift) with the award's name at 30px bold, "Award 3 of 6", the stage stepper as the run view draws it, the stage's hint, and the main button as a solid `pillLg`-sized shape without a shadow (so it doesn't look pressable) whose label steps every 2.2s ("Open voting", "Close voting", "Reveal the winner", "Next: …") once, then offers Play again; held on the reveal step with reduced motion. A picture, not a control: hidden from screen readers behind one label.
 
 ### Create page
 
-One panel card (24px corners, 24–32px padding, Soft) holding the form: Name and Password as labelled pill fields 20px apart, then a muted line with a 16px lock icon ("Only people with this password can change your show.") and the full-width Create the show pill. While it sends, the pill reads "Creating..." and is disabled.
+One panel card (24px corners, 24–32px padding, Soft) holding the form: Name (placeholder "e.g. The Office Awards 2026", so it reads as an example) and Password (with a 44px eye button to show what's typed) as labelled pill fields 20px apart, then a muted line with a 16px lock icon ("Only people with this password can change your show. There's no way to reset it…") and the full-width Create the show pill. While it sends, the pill reads "Creating..." and is disabled.
+
+### Password page
+
+The host views' gate, in their look: the shape marks, the show's name as the page heading (40px bold) and "Room K7QF" under it, then a panel card with one labelled pill field ("Enter the show's password to set it up", or "…to run it"), the eye button, a wrong password in destructive text right under the field (which keeps what was typed and turns invalid), the full-width Open the show pill, and a muted lock line. A back link to the homepage and the theme toggle above. It shows nothing of the show beyond its name.
+
+### Not-found pages
+
+A link to a show that isn't there (an old QR code, a deleted show, a typo) or any missing page: the shape marks, a plain heading ("This show isn't here"), one line on why, and the room-code box straight away, with its Join button. The room-code box's misses say what to try: a 4-character code with no show names it and where to check it ("Check the code on the big screen, or ask the host to spell it out."), anything else says what codes look like, and the field turns invalid.
+
+### Run view
+
+- **The main step** is pinned to the bottom of a phone (the Thumb Reach Rule, as on the vote page): a full-width `pillLg` on a stage-coloured bar with a 2px top edge, always in the same place. The steps back (Reopen voting, Hide the results, Take off the big screen) are quiet pills in the card, well above it. On a laptop the main step sits at the foot of the card.
+- **Another award live:** picked from the running order while another is being voted on, the card's main step is "Back to <award>", and its own step becomes quiet, under a warning callout (2px warning border at 60%, warning tint, a warning-circle icon) saying it takes the live one off the screen.
+- **The results:** once revealed, a muted well shows them as the big screen does: "The winner" (or "It's a tie") with a small crown in the winner colour, the winners at 30px bold with their counts, then the places below a rule. The host can read the winner out without turning to the screen.
+
+### Finale (big screen)
+
+After the last award, the big screen ends the show instead of waiting for the next one: the show's name, "That's the show! Here are tonight's winners.", and a grid of cards (3u corners, card colour), one per award: its name muted, then its winners with a small crown in the winner colour. Two columns up to four awards, three up to nine, four after; the type shrinks with the count so the show fits.
 
 ### Link previews
 

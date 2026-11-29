@@ -156,13 +156,14 @@ Rules:
 
 - The Gold Is Earned Rule. The winner colour belongs to the winner alone: never a button, never a runner-up's column. Shapes outside a win use the mark tokens (`mark-1` to `mark-3`), the shape colours without it. Pictures of a reveal (the homepage, link previews) give it only to the depicted winner.
 - The Seeded Colour Rule. Column colours look random but aren't: they are shuffled with the award as the seed, so the big screen, the host's laptop and every reload show the same colours.
-- The One Pill Rule. A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). The homepage's is Create a show (in the hero, again at the close, never twice in one view), the create page's Create the show; Join and Manage are `quiet`, and pictures of the product keep its real colours.
+- The One Pill Rule. A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the show). The homepage's is Create a show (in the hero, again at the close, never twice in one view), the create page's Create the show; Join and Manage are `quiet`, and pictures of the product keep its real colours.
 - The Projector Rule. Colour is solid and saturated.
 - The Stage Unit Rule. Everything on the big screen is sized in stage units: type from the `text-stage-*` scale, spacing from Tailwind's scale (which counts in half-units there), anything else as a multiple of `u`.
 - The No Kicker Rule. No small uppercase label above a heading.
 - The Overscan Rule. Some TVs crop the outer 5% of the picture, so nothing that has to be read sits there: the margins clear it, and a column can run off the bottom edge only because its count and name sit at its top, above the floor (24u).
 - The Thumb Reach Rule. A phone screen has one action, pinned full width at the bottom within thumb reach, and it names what it sends ("Vote for The Worm", "Submit my top 3").
 - The Duotone Moment Rule. Bold for controls; Duotone (`weight="duotone"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Fill only for the crown over a depicted winner on the homepage and link previews.
+- The Final Race Rule. A reveal never leaves the winner the only one unnamed: second place rises unnamed beside it, both shake, and both names land with the crown. After the last award the big screen ends the show with every winner.
 - The No Hard Offset Rule. Never a solid offset shadow (the sticker or Memphis look).
 
 Elevation:
@@ -186,7 +187,9 @@ Do:
 - Do respect `prefers-reduced-motion`: show the end state at once.
 - Do check every text pair against both themes; body text stays at 4.5:1 or more.
 - Do size everything on the big screen in stage units, and keep what must be read clear of the outer 5%.
-- Do give each host screen one solid action-colour pill; tint, don't fill, any other state that needs the action colour.
+- Do give each host screen one solid action-colour pill; mark any other state that needs the action colour with a dot or a ring, don't fill it.
+- Do keep the keyboard focus where the person is: when a step replaces the button they pressed, focus the next step or the new screen's heading. Focus rings are full strength, with a gap.
+- Do let moving pictures stop: a demo plays once, then offers Play again.
 - Do show the product on the homepage in its own parts and colours, as it really runs, rather than describing it.
 
 Full: .impeccable/design-full.md (read a section when you need its detail)
