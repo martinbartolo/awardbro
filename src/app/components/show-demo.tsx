@@ -23,14 +23,14 @@ import { cn } from "~/lib/utils";
 
 /** The example show: one category, its nominations and the final count */
 const CATEGORY = {
-  id: "demo-most-likely-late",
-  name: "Most Likely to Be Late",
+  id: "demo-moment-of-the-year",
+  name: "Moment of the Year",
 };
 const NOMINATIONS = [
-  { id: "jordan", name: "Jordan", score: 9, place: 1 },
-  { id: "sam", name: "Sam", score: 7, place: 2 },
-  { id: "alex", name: "Alex", score: 4, place: 3 },
-  { id: "mia", name: "Mia", score: 3, place: 4 },
+  { id: "reply-all", name: "The reply-all incident", score: 9, place: 1 },
+  { id: "group-chat", name: "Wrong group chat", score: 7, place: 2 },
+  { id: "fire-alarm", name: "The fire alarm", score: 4, place: 3 },
+  { id: "karaoke", name: "The karaoke duet", score: 3, place: 4 },
 ];
 const PICK = NOMINATIONS[0]!;
 /** The count climbs by this many while voting is open (the guest's vote among them) */

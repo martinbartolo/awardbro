@@ -58,9 +58,7 @@ export function RunDemo() {
       aria-label="The run view: one award at a time, with one button for the next step."
     >
       <div aria-hidden>
-        <p className="text-3xl leading-tight font-bold">
-          Most Likely to Be Late
-        </p>
+        <p className="text-3xl leading-tight font-bold">Moment of the Year</p>
         <p className="text-muted-foreground mt-1 font-medium">Award 3 of 6</p>
         <StageStepper stages={VOTING_STAGES} current={stage} className="mt-5" />
         <p className="text-muted-foreground mt-5 min-h-[3lh] text-lg leading-snug">
