@@ -121,6 +121,12 @@ export function LiveVotingSession({
               {status.label}
             </span>
           )}
+          {/* Said when it changes, with the award: a new one opening is the moment to look */}
+          <span className="sr-only" aria-live="polite">
+            {category && status
+              ? `${category.name}: ${status.label}`
+              : status?.label}
+          </span>
           <span className={cn(!status && "ml-auto")}>
             <ThemeToggle />
           </span>
@@ -137,11 +143,15 @@ export function LiveVotingSession({
             transition={{ duration: reduceMotion ? 0 : 0.3 }}
           >
             {gone ? (
-              <VoteOutcome title="This show has been deleted" anchored={false}>
+              <VoteOutcome
+                title="This show has been deleted"
+                anchored={false}
+                heading="h1"
+              >
                 Ask the host for the new room code.
               </VoteOutcome>
             ) : !category ? (
-              <VoteOutcome title={show.name} anchored={false}>
+              <VoteOutcome title={show.name} anchored={false} heading="h1">
                 <span className="text-foreground mb-2 block text-xl font-semibold">
                   Waiting for the next award.
                 </span>
@@ -162,7 +172,7 @@ export function LiveVotingSession({
                   )}
                   {category.aggregateOf.length > 0 && (
                     <p className="text-muted-foreground mt-1.5 text-sm">
-                      Counts towards{" "}
+                      Also counts towards{" "}
                       {category.aggregateOf.map(a => a.name).join(", ")}
                     </p>
                   )}
@@ -184,6 +194,7 @@ export function LiveVotingSession({
                       myVotes={myVotes}
                       myVotesKey={myVotesOptions.queryKey}
                       closed={closed}
+                      revealed={category.revealed}
                       described={!!category.description}
                     />
                   </div>

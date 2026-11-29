@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -40,6 +40,7 @@ export function VotingInterface({
   myVotes,
   myVotesKey,
   closed,
+  revealed = false,
   described = false,
 }: {
   nominations: Nomination[];
@@ -50,6 +51,8 @@ export function VotingInterface({
   described?: boolean;
   /** Voting has closed: show the voter's vote without the form */
   closed: boolean;
+  /** The results are on the big screen */
+  revealed?: boolean;
 } & MyVotesProps) {
   if (categoryType === "RANKING") {
     // A ranking without its number of places can't be voted in (the server refuses it)
@@ -68,6 +71,7 @@ export function VotingInterface({
         myVotes={myVotes}
         myVotesKey={myVotesKey}
         closed={closed}
+        revealed={revealed}
       />
     );
   }
@@ -79,6 +83,7 @@ export function VotingInterface({
       myVotes={myVotes}
       myVotesKey={myVotesKey}
       closed={closed}
+      revealed={revealed}
     />
   );
 }
@@ -90,11 +95,13 @@ function PickOne({
   myVotes,
   myVotesKey,
   closed,
+  revealed,
 }: {
   nominations: Nomination[];
   pictures: boolean;
   described: boolean;
   closed: boolean;
+  revealed: boolean;
 } & MyVotesProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -137,6 +144,27 @@ function PickOne({
     setDraft(null);
     vote.mutate({ nominationId: choice.id });
   };
+  // Arrow keys move the pick through the tiles, as in any radio group; one Tab stop for them all
+  const focusable =
+    draft?.id ?? (changing ? savedId : null) ?? nominations[0]?.id;
+  const onArrow = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
+      event.key
+    ];
+    if (!step) return;
+    event.preventDefault();
+    const tiles = [
+      ...(event.currentTarget
+        .closest("[role=radiogroup]")
+        ?.querySelectorAll<HTMLElement>("[role=radio]") ?? []),
+    ];
+    const from = tiles.indexOf(document.activeElement as HTMLElement);
+    const to = (from + step + tiles.length) % tiles.length;
+    const next = nominations[to];
+    if (!next) return;
+    setDraft({ id: next.id });
+    tiles[to]?.focus();
+  };
   const label = () => {
     if (sending) return "Saving your last vote...";
     if (!choice) return changing ? "Pick a different one" : "Pick a nomination";
@@ -148,14 +176,26 @@ function PickOne({
       noun="vote"
       summary={
         saved && (
-          <p>
-            You voted for{" "}
-            <strong className="text-foreground">{saved.name}</strong>.
-          </p>
+          <>
+            {/* In a picture category, the photo voted for, so it's recognised at a glance */}
+            {pictures && saved.description && (
+              <NominationDescription
+                description={saved.description}
+                isImage
+                thumbnail
+                imageClassName="relative mb-3 size-28 [&_img]:size-full [&_img]:rounded-[16px] [&_img]:object-cover"
+              />
+            )}
+            <p>
+              You voted for{" "}
+              <strong className="text-foreground">{saved.name}</strong>.
+            </p>
+          </>
         )
       }
       loaded={!!myVotes}
       closed={closed}
+      revealed={revealed}
       editing={!!draft}
       onChange={() => setDraft({ id: null })}
     >
@@ -185,6 +225,8 @@ function PickOne({
               type="button"
               role="radio"
               aria-checked={isPicked}
+              tabIndex={nomination.id === focusable ? 0 : -1}
+              onKeyDown={onArrow}
               onClick={() => setDraft({ id: nomination.id })}
               className={cn(
                 tileClass(isPicked),
