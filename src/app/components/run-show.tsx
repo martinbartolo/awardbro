@@ -22,7 +22,7 @@ import { useWakeLock } from "~/lib/hooks/useBigScreen";
 import { useHostShow } from "~/lib/hooks/useHostShow";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { showPaths } from "~/lib/join";
-import { getScoreLabel, revealOptions, visibleScores } from "~/lib/scoring";
+import { getScoreLabel, visibleScores } from "~/lib/scoring";
 import { updateCategory } from "~/lib/show-changes";
 import {
   AGGREGATE_STAGES,
@@ -35,7 +35,7 @@ import {
   stepsFor,
   VOTING_STAGES,
 } from "~/lib/stages";
-import { cn } from "~/lib/utils";
+import { cn, getOrdinal } from "~/lib/utils";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
 
 type Session = RouterOutputs["award"]["getSession"];
@@ -105,13 +105,13 @@ export function RunShow({
           </p>
         </div>
         <nav className="-ml-3 flex flex-wrap items-center gap-1 sm:ml-0">
-          <Button asChild variant="ghost" size="sm" className="h-11 sm:h-9">
+          <Button asChild variant="ghost" size="sm">
             <Link href={showPaths.manage(code)}>
               <ArrowLeftIcon />
               Setup
             </Link>
           </Button>
-          <Button asChild variant="ghost" size="sm" className="h-11 sm:h-9">
+          <Button asChild variant="ghost" size="sm">
             <Link href={showPaths.present(code)} target="_blank">
               Big screen
               <ArrowSquareOutIcon />
@@ -139,6 +139,7 @@ export function RunShow({
             categories={categories}
             isBusy={setStage.isPending || setOptions.isPending}
             refocusRef={refocusRef}
+            onScreen={onScreen}
             // Picked from the running order while another award is still being voted on: the
             // way back to it comes first, so the big button can't end that vote by mistake
             liveElsewhere={
@@ -243,6 +244,7 @@ function CurrentCategory({
   categories,
   isBusy,
   refocusRef,
+  onScreen,
   liveElsewhere,
   onBack,
   onStage,
@@ -253,6 +255,8 @@ function CurrentCategory({
   isBusy: boolean;
   /** Set when a step was taken, so the next step's button takes the focus */
   refocusRef: React.RefObject<boolean>;
+  /** The category on the big screen, if any */
+  onScreen?: Category;
   /** Another category on the big screen that's being voted on, or waiting for its reveal */
   liveElsewhere?: Category;
   onBack: () => void;
@@ -271,7 +275,7 @@ function CurrentCategory({
     unrevealedSources: category.sourceCategories
       .filter(source => !source.revealed)
       .map(source => source.name),
-    onScreen: categories.find(c => c.isActive && c.id !== category.id)?.name,
+    onScreen: onScreen?.id === category.id ? undefined : onScreen?.name,
   });
   // With an award live on the big screen, this one's step is the quiet one: it would end that
   const primary = liveElsewhere ? null : steps.primary;
@@ -305,6 +309,26 @@ function CurrentCategory({
   const take = (next: ServerStage) => {
     if (!isBusy) onStage(next);
   };
+  const setOption = (options: RevealOptions) => {
+    if (!isBusy) onOptions(options);
+  };
+  // The main button: back to the award that's live, or this one's next step
+  const main = liveElsewhere
+    ? {
+        label: (
+          <>
+            <ArrowLeftIcon weight="bold" />
+            Back to {liveElsewhere.name}
+          </>
+        ),
+        onClick: onBack,
+        disabled: false,
+      }
+    : primary && {
+        label: primary.label,
+        onClick: () => take(primary.stage),
+        disabled: primary.disabled,
+      };
 
   return (
     <section
@@ -368,15 +392,14 @@ function CurrentCategory({
           . {others[0]?.label ?? "A step here"} takes it off.
         </Warning>
       ) : (
-        steps.notes.map(note =>
-          note.startsWith("This takes") ? (
-            <Warning key={note}>{note}</Warning>
-          ) : (
+        <>
+          {steps.notes.map(note => (
             <p key={note} className="text-foreground mt-2 max-w-prose">
               {note}
             </p>
-          ),
-        )
+          ))}
+          {steps.warning && <Warning>{steps.warning}</Warning>}
+        </>
       )}
 
       {steps.showOptions && !liveElsewhere && (
@@ -387,18 +410,14 @@ function CurrentCategory({
             label="Hide vote counts"
             description="The order without numbers."
             checked={category.hideVoteCounts}
-            onChange={hideVoteCounts => {
-              if (!isBusy) onOptions({ hideVoteCounts });
-            }}
+            onChange={hideVoteCounts => setOption({ hideVoteCounts })}
           />
           <RevealOption
             id="winner-only"
             label="Winner only"
             description="Only first place."
             checked={category.winnerOnly}
-            onChange={winnerOnly => {
-              if (!isBusy) onOptions({ winnerOnly });
-            }}
+            onChange={winnerOnly => setOption({ winnerOnly })}
           />
           {isAggregate && (
             <p className="text-muted-foreground text-sm">
@@ -419,11 +438,7 @@ function CurrentCategory({
           {others.map((step, index) => (
             <Button
               key={step.label}
-              ref={
-                !primary && !liveElsewhere && index === 0
-                  ? firstAction
-                  : undefined
-              }
+              ref={!main && index === 0 ? firstAction : undefined}
               variant="quiet"
               size="pill"
               className="h-auto min-h-12 py-2 whitespace-normal"
@@ -439,32 +454,18 @@ function CurrentCategory({
 
       {/* The main step: pinned to the bottom of a phone, so it's always in the same place under
           the thumb, and at the foot of the card on a laptop */}
-      {(primary ?? liveElsewhere) && (
+      {main && (
         <div className="bg-background/95 border-secondary fixed inset-x-0 bottom-0 z-20 border-t-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:static lg:z-auto lg:mt-auto lg:border-0 lg:bg-transparent lg:p-0 lg:pt-8 lg:backdrop-blur-none">
-          {liveElsewhere ? (
-            <Button
-              ref={firstAction}
-              size="pillLg"
-              className="shadow-lift h-auto min-h-14 w-full py-3 whitespace-normal lg:w-auto"
-              onClick={onBack}
-            >
-              <ArrowLeftIcon weight="bold" />
-              Back to {liveElsewhere.name}
-            </Button>
-          ) : (
-            primary && (
-              <Button
-                ref={firstAction}
-                size="pillLg"
-                className="shadow-lift h-auto min-h-14 w-full py-3 whitespace-normal lg:w-auto"
-                disabled={primary.disabled}
-                aria-disabled={isBusy || undefined}
-                onClick={() => take(primary.stage)}
-              >
-                {primary.label}
-              </Button>
-            )
-          )}
+          <Button
+            ref={firstAction}
+            size="pillLg"
+            className="shadow-lift h-auto min-h-14 w-full py-3 whitespace-normal lg:w-auto"
+            disabled={main.disabled}
+            aria-disabled={(!liveElsewhere && isBusy) || undefined}
+            onClick={main.onClick}
+          >
+            {main.label}
+          </Button>
         </div>
       )}
     </section>
@@ -490,8 +491,9 @@ function Warning({ children }: { children: React.ReactNode }) {
  * can read out the winner without turning round to the screen
  */
 function Results({ category }: { category: Category }) {
+  // What the audience sees (`reveals`, from the server), as it shows once revealed
   const shown = visibleScores(
-    { ...revealOptions(category), revealed: true },
+    { ...category.reveals, revealed: true },
     category.nominations.map(n => n.score ?? 0),
   );
   const placed = category.nominations
@@ -538,7 +540,7 @@ function Results({ category }: { category: Category }) {
           {rest.map(nomination => (
             <li key={nomination.id} className="flex items-baseline gap-3">
               <span className="text-muted-foreground w-9 shrink-0 text-sm font-semibold tabular-nums">
-                {ordinal(nomination.place!)}
+                {getOrdinal(nomination.place!)}
               </span>
               <span className="min-w-0 flex-1 font-medium">
                 {nomination.name}
@@ -555,18 +557,6 @@ function Results({ category }: { category: Category }) {
     </div>
   );
 }
-
-/** 1st, 2nd, 3rd, 4th… */
-const ordinal = (place: number) => {
-  const tens = place % 100;
-  const suffix =
-    tens >= 11 && tens <= 13
-      ? "th"
-      : (({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[
-          place % 10
-        ] ?? "th");
-  return `${place}${suffix}`;
-};
 
 /**
  * The first category still to be revealed, skipping aggregates that are waiting for the

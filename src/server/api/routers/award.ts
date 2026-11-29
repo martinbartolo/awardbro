@@ -705,7 +705,10 @@ export const awardRouter = createTRPCRouter({
               await ctx.db.category.findMany({
                 where: { sessionId: session.id },
                 orderBy: runningOrder,
-                include: scoredCategoryInclude,
+                include: {
+                  nominations: scoredCategoryInclude.nominations,
+                  sourceCategories: scoredCategoryInclude.sourceCategories,
+                },
               }),
               false,
             )

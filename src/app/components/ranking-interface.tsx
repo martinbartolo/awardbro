@@ -39,7 +39,7 @@ export function RankingInterface({
   myVotes,
   myVotesKey,
   closed,
-  revealed = false,
+  revealed,
 }: {
   nominations: Nomination[];
   categoryId: string;
@@ -47,7 +47,7 @@ export function RankingInterface({
   /** Voting has closed: show the voter's ranking without the form */
   closed: boolean;
   /** The results are on the big screen */
-  revealed?: boolean;
+  revealed: boolean;
 } & MyVotesProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();

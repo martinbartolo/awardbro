@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
-import { EXAMPLE_CODE, normalizeRoomCode } from "~/lib/join";
+import { EXAMPLE_CODE, normalizeRoomCode, ROOM_CODE } from "~/lib/join";
 import { type AppRouter } from "~/server/api/root";
 import { useTRPC } from "~/trpc/react";
 
@@ -58,12 +58,12 @@ export function RoomCodeForm({
   const notFound =
     findShow.error instanceof TRPCClientError &&
     (findShow.error as TRPCClientError<AppRouter>).data?.code === "NOT_FOUND";
-  // A miss says what to try: a code of the wrong length is mistyped, else it's the wrong one
+  // A miss says what to try: something that isn't a room code is mistyped, else it's the wrong one
   const tried = findShow.variables ? normalizeRoomCode(findShow.variables) : "";
   const error = !findShow.error
     ? null
     : notFound
-      ? tried.length === 4
+      ? ROOM_CODE.test(tried)
         ? `No show has the code ${tried}. ${MISS_HINTS[page]}`
         : `Room codes are 4 letters and numbers, like ${EXAMPLE_CODE}.`
       : "Couldn't look up that show. Try again.";

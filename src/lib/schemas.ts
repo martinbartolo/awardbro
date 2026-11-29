@@ -3,8 +3,6 @@ import { z } from "zod";
 import { CategoryType } from "~/generated/prisma/enums";
 import { MAX_DESCRIPTION } from "~/lib/limits";
 
-export { MAX_DESCRIPTION };
-
 // Derive Zod enum from Prisma-generated enum to ensure they stay in sync
 const categoryTypeValues = Object.values(CategoryType) as [string, ...string[]];
 export const categoryTypeEnum = z.enum(categoryTypeValues);

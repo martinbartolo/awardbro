@@ -104,9 +104,10 @@ describe("stepsFor", () => {
   });
 
   it("warns that opening a category takes another off the big screen", () => {
-    expect(
-      stepsFor({ ...base, stage: "ready", onScreen: "Best Film" }).notes,
-    ).toEqual(["This takes Best Film off the big screen."]);
+    const steps = stepsFor({ ...base, stage: "ready", onScreen: "Best Film" });
+    expect(steps.warning).toBe("This takes Best Film off the big screen.");
+    expect(steps.notes).toEqual([]);
+    expect(stepsFor({ ...base, stage: "ready" }).warning).toBeNull();
   });
 });
 

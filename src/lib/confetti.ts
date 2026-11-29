@@ -52,13 +52,30 @@ export function launchConfetti(
   {
     colours,
     origin,
+    delay = 0,
   }: {
     /** The shape set's colours, read from the theme */
     colours: string[];
-    /** Where the burst starts, as a share of the canvas's width and height */
-    origin: { x: number; y: number };
+    /**
+     * Where the burst starts, as a share of the canvas's width and height; a function to measure
+     * it when the burst starts, after any delay
+     */
+    origin: { x: number; y: number } | (() => { x: number; y: number });
+    /** How long to wait before the burst (ms), such as for a name to land first */
+    delay?: number;
   },
 ): () => void {
+  if (delay > 0) {
+    let stop: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      stop = launchConfetti(canvas, { colours, origin });
+    }, delay);
+    return () => {
+      clearTimeout(timer);
+      stop?.();
+    };
+  }
+  const start = typeof origin === "function" ? origin() : origin;
   const context = canvas.getContext("2d");
   if (!context || colours.length === 0) return () => undefined;
 
@@ -79,8 +96,8 @@ export function launchConfetti(
     return {
       shape: SHAPES[i % SHAPES.length]!,
       colour: colours[i % colours.length]!,
-      x: origin.x * width + random(-60, 60) * unit,
-      y: origin.y * height,
+      x: start.x * width + random(-60, 60) * unit,
+      y: start.y * height,
       vx: Math.cos(direction) * speed,
       vy: Math.sin(direction) * speed,
       angle: random(0, Math.PI * 2),

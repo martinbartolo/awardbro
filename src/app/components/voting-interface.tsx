@@ -40,7 +40,7 @@ export function VotingInterface({
   myVotes,
   myVotesKey,
   closed,
-  revealed = false,
+  revealed,
   described = false,
 }: {
   nominations: Nomination[];
@@ -52,7 +52,7 @@ export function VotingInterface({
   /** Voting has closed: show the voter's vote without the form */
   closed: boolean;
   /** The results are on the big screen */
-  revealed?: boolean;
+  revealed: boolean;
 } & MyVotesProps) {
   if (categoryType === "RANKING") {
     // A ranking without its number of places can't be voted in (the server refuses it)

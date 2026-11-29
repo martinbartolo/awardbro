@@ -101,7 +101,7 @@ export function ManageShow({
                   size="sm"
                   aria-pressed={showScores}
                   onClick={() => setShowScores(shown => !shown)}
-                  className="-mr-2 h-11 sm:h-8"
+                  className="-mr-2"
                 >
                   {showScores ? <EyeSlashIcon /> : <EyeIcon />}
                   {showScores ? "Hide scores" : "Show scores"}

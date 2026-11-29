@@ -130,12 +130,14 @@ export function stepsFor({
   primary: Step | null;
   others: Step[];
   notes: string[];
+  /** That the step takes another category off the big screen, shown as a warning */
+  warning: string | null;
   showOptions: boolean;
 } {
   // Only a category off the big screen has another one on it
-  const replaces = onScreen
-    ? [`This takes ${onScreen} off the big screen.`]
-    : [];
+  const warning = onScreen
+    ? `This takes ${onScreen} off the big screen.`
+    : null;
 
   if (stage === "revealed") {
     return {
@@ -147,6 +149,7 @@ export function stepsFor({
           : [{ label: "Take off the big screen", stage: "off" } as Step]),
       ],
       notes: next ? [] : ["That was the last category."],
+      warning: null,
       showOptions: true,
     };
   }
@@ -154,7 +157,8 @@ export function stepsFor({
     return {
       primary: { label: "Show the results again", stage: "revealed" },
       others: [],
-      notes: replaces,
+      notes: [],
+      warning,
       showOptions: false,
     };
   }
@@ -167,14 +171,12 @@ export function stepsFor({
         disabled: waiting,
       },
       others: [],
-      notes: [
-        ...(waiting
-          ? [
-              `Reveal ${listFormat.format(unrevealedSources)} first: this adds up ${unrevealedSources.length === 1 ? "its" : "their"} results.`,
-            ]
-          : []),
-        ...replaces,
-      ],
+      notes: waiting
+        ? [
+            `Reveal ${listFormat.format(unrevealedSources)} first: this adds up ${unrevealedSources.length === 1 ? "its" : "their"} results.`,
+          ]
+        : [],
+      warning,
       showOptions: true,
     };
   }
@@ -182,7 +184,8 @@ export function stepsFor({
     return {
       primary: { label: "Open voting", stage: "open" },
       others: [],
-      notes: replaces,
+      notes: [],
+      warning,
       showOptions: false,
     };
   }
@@ -191,13 +194,15 @@ export function stepsFor({
       primary: { label: "Close voting", stage: "closed" },
       others: [{ label: "Take off the big screen", stage: "off" }],
       notes: [],
+      warning: null,
       showOptions: false,
     };
   }
   return {
     primary: { label: "Reveal the winner", stage: "revealed" },
     others: [{ label: "Reopen voting", stage: "open" }],
-    notes: [...(voters === 0 ? ["Nobody has voted yet."] : []), ...replaces],
+    notes: voters === 0 ? ["Nobody has voted yet."] : [],
+    warning,
     showOptions: true,
   };
 }

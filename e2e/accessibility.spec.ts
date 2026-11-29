@@ -2,16 +2,14 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
 import { fixedShow } from "./fixed-show";
-import { createShow } from "./show";
+import { createShow, settled } from "./show";
 
 /**
  * axe accessibility scans of every page, in both themes: no serious or critical violations
  * (WCAG 2.2 A and AA). Minor and moderate ones are printed, not failed on.
  */
 async function scan(page: Page, path: string) {
-  await page.goto(path);
-  await page.evaluate(() => document.fonts.ready);
-  await page.waitForTimeout(800);
+  await settled(page, path);
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .analyze();

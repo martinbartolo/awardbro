@@ -1,6 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
 import { fixedShow } from "./fixed-show";
+import { settled } from "./show";
 
 /**
  * Screenshot comparisons of the big screen and a voter's phone, so a later change can't alter the
@@ -18,14 +19,6 @@ test.skip(
 
 /** The big screen as a TV shows it */
 const TV = { width: 1440, height: 810 };
-
-/** Opens a page and waits until it has settled: fonts loaded, nothing moving */
-async function settled(page: Page, path: string) {
-  await page.goto(path);
-  await page.evaluate(() => document.fonts.ready);
-  // The page fades its scenes in
-  await page.waitForTimeout(800);
-}
 
 test.describe("the big screen", () => {
   test.use({ viewport: TV, reducedMotion: "reduce" });

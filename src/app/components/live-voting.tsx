@@ -69,20 +69,14 @@ export function LiveVoting({ categoryId, initialVoteCount }: LiveVotingProps) {
     if (circle.current?.getAnimations().some(a => a.playState === "running"))
       return;
     circle.current?.animate(
+      // Eased half by half: a spring over the whole hop would overshoot its end, past 1 and
+      // below the circle's size, and read as a shrink
       [
-        { transform: "scale(1)" },
-        { transform: "scale(1.06)", offset: 0.4 },
+        { transform: "scale(1)", easing: "ease-out" },
+        { transform: "scale(1.06)", offset: 0.4, easing: "ease-in-out" },
         { transform: "scale(1)" },
       ],
-      // The design's spring (--ease-spring), read from the page: a keyframe animation can't take
-      // a CSS variable
-      {
-        duration: 500,
-        easing:
-          getComputedStyle(document.documentElement)
-            .getPropertyValue("--ease-spring")
-            .trim() || "ease-out",
-      },
+      { duration: 500 },
     );
   }, [totalVotes, reduceMotion]);
 

@@ -100,24 +100,19 @@ export function PodiumReveal({
   useEffect(() => {
     if (!played || !phase.crowned || !canvas.current) return;
     const target = canvas.current;
-    let stop: (() => void) | undefined;
-    const timer = setTimeout(() => {
-      stop = launchConfetti(target, {
-        colours: shapeColours(target),
-        origin: originAt(target, winnerBar.current),
-      });
-    }, CONFETTI_AFTER);
-    return () => {
-      clearTimeout(timer);
-      stop?.();
-    };
+    return launchConfetti(target, {
+      colours: shapeColours(canvas.current),
+      // Measured as it bursts, once the column has grown
+      origin: () => originAt(target, winnerBar.current),
+      delay: CONFETTI_AFTER,
+    });
   }, [played, phase.crowned]);
 
   const risenIds = new Set(named.slice(0, phase.risen).map(c => c.id));
   const finalistIds = new Set(finalists.map(c => c.id));
   const tallestRunnerUp = Math.max(
     0,
-    ...[...named, ...finalists].map(c => c.height),
+    ...columns.filter(c => !c.winner).map(c => c.height),
   );
   const singleWinner = winners.length === 1;
   // Nominations without a vote add nothing to "And the rest": one line says how many
@@ -148,8 +143,8 @@ export function PodiumReveal({
     );
   }
 
-  // Room above the columns for what stands on them: a single winner's name (two lines at most),
-  // or the tie's one-line headline
+  // Room above the columns for what stands on them: a single winner's name (in one line or two),
+  // or the tie's headline
   const winnerName = singleWinner && winnerNameSize(winners[0]!.name, pictures);
   // The winner's name (or the tie's) is a headline across the top, over the podium rather than its
   // column: the runners-up's labels stand on their columns, under it, and never run into it
@@ -159,7 +154,10 @@ export function PodiumReveal({
   const reserve =
     headline + NAME_GAP + (pictures ? 0 : RUNNER_UP_LABEL_U + NAME_GAP);
   // The names land with the crown, a moment after "And the winner is…" has faded
-  const landing = played ? { transitionDelay: `${NAMES_LAND_AFTER}ms` } : {};
+  const landing =
+    played && phase.crowned
+      ? { transitionDelay: `${NAMES_LAND_AFTER}ms` }
+      : undefined;
   // The shortest column: a stub, its label above it clear of the bottom 5% of the screen, which
   // some TVs crop. With pictures, the photo and label are inside it (the name on one line).
   const floor = pictures ? 34 : 5;
@@ -167,51 +165,37 @@ export function PodiumReveal({
   return (
     <>
       <div className="relative h-full">
-        {/* The winner's name, the biggest thing on the screen, over the podium */}
-        {winnerName && (
-          <div
+        {/* The winner's name, the biggest thing on the screen, or the tie's winners named
+            together, over the podium */}
+        <div
+          className={cn(
+            "absolute inset-x-0 top-0 text-center",
+            "ease-out-soft transition-[opacity,translate] duration-700 motion-reduce:transition-none",
+            phase.crowned ? "opacity-100" : "translate-y-5 opacity-0",
+          )}
+          style={landing}
+        >
+          {/* In the lines the room above the columns was kept for */}
+          <FittedText
+            text={
+              winnerName
+                ? winners[0]!.name
+                : `${listFormat.format(
+                    columns
+                      .filter(c => c.winner)
+                      .sort((a, b) => a.slot - b.slot)
+                      .map(c => c.name),
+                  )} tie`
+            }
+            lines={winnerName ? winnerName.lines : 2}
             className={cn(
-              "absolute inset-x-0 top-0 text-center",
-              "ease-out-soft transition-[opacity,translate] duration-700 motion-reduce:transition-none",
-              phase.crowned ? "opacity-100" : "translate-y-5 opacity-0",
+              "font-bold text-balance",
+              winnerName
+                ? cn("leading-[1.02]", winnerName.className)
+                : "text-stage-title leading-[1.05]",
             )}
-            style={phase.crowned ? landing : undefined}
-          >
-            {/* In the lines the room above the columns was kept for */}
-            <FittedText
-              text={winners[0]!.name}
-              lines={winnerName.lines}
-              className={cn(
-                "leading-[1.02] font-bold text-balance",
-                winnerName.className,
-              )}
-            />
-          </div>
-        )}
-
-        {/* A tie's winners, named together over the columns: inside them the names would be cut
-            to the columns' width */}
-        {!singleWinner && (
-          <div
-            className={cn(
-              "absolute inset-x-0 top-0 text-center",
-              "ease-out-soft transition-[opacity,translate] duration-700 motion-reduce:transition-none",
-              phase.crowned ? "opacity-100" : "translate-y-5 opacity-0",
-            )}
-            style={phase.crowned ? landing : undefined}
-          >
-            <FittedText
-              text={`${listFormat.format(
-                columns
-                  .filter(c => c.winner)
-                  .sort((a, b) => a.slot - b.slot)
-                  .map(c => c.name),
-              )} tie`}
-              lines={2}
-              className="text-stage-title leading-[1.05] font-bold text-balance"
-            />
-          </div>
-        )}
+          />
+        </div>
         <ol
           // Safari drops the list role of a list without bullets
           role="list"
@@ -248,6 +232,7 @@ export function PodiumReveal({
                 : "tied";
             const label =
               column.score !== null && getScoreLabel(category, column.score);
+            const bar = risen ? barHeight(height) : "0px";
             // On top of the column, so a short column needn't hold it (pictures keep theirs inside)
             const labelOnTop = !winner && !pictures;
 
@@ -291,7 +276,7 @@ export function PodiumReveal({
                       labelShown ? "opacity-100" : "opacity-0",
                     )}
                     style={{
-                      bottom: `calc(${risen ? barHeight(height) : "0px"} + var(--u) * 1.5)`,
+                      bottom: `calc(${bar} + var(--u) * 1.5)`,
                     }}
                   >
                     <div className="w-full">
@@ -319,27 +304,20 @@ export function PodiumReveal({
                   ref={column.id === winners[0]?.id ? winnerBar : undefined}
                   className={cn(
                     "relative rounded-t-[calc(var(--u)*5)]",
-                    "ease-out-soft transition-[height] duration-[1200ms] motion-reduce:transition-none",
-                    COLUMN_COLOURS[(colours.get(column.id) ?? 1) - 1],
+                    // The crown turns the column's own colour into the winner's (a layer fading over
+                    // it would pass through muddy mixes of the two)
+                    "[transition:height_1200ms_var(--ease-out-soft),background-color_500ms_ease] motion-reduce:[transition:none]",
+                    crowned
+                      ? "bg-winner"
+                      : COLUMN_COLOURS[(colours.get(column.id) ?? 1) - 1],
                     crowned
                       ? "text-winner-foreground"
                       : "text-column-foreground",
                     shaking &&
                       "motion-safe:animate-[podium-tense_0.18s_linear_infinite]",
                   )}
-                  style={{ height: risen ? barHeight(height) : 0 }}
+                  style={{ height: bar }}
                 >
-                  {/* The crown: the winner colour fades in over the column's own */}
-                  {winner && (
-                    <div
-                      aria-hidden
-                      className={cn(
-                        "bg-winner absolute inset-0 rounded-t-[inherit]",
-                        "transition-opacity duration-500 motion-reduce:transition-none",
-                        crowned ? "opacity-100" : "opacity-0",
-                      )}
-                    />
-                  )}
                   {!labelOnTop && (
                     <div
                       className={cn(
@@ -349,7 +327,7 @@ export function PodiumReveal({
                         "transition-opacity duration-300 motion-reduce:transition-none",
                         labelShown ? "opacity-100 delay-300" : "opacity-0",
                       )}
-                      style={racing && labelShown ? landing : undefined}
+                      style={racing ? landing : undefined}
                     >
                       {/* On top: first for a winner, last (reversed) for a runner-up */}
                       {winner && photo}
@@ -405,7 +383,7 @@ export function PodiumReveal({
                 "transition-opacity duration-500 motion-reduce:transition-none",
                 phase.crowned ? "opacity-100" : "opacity-0",
               )}
-              style={phase.crowned ? landing : undefined}
+              style={landing}
             >
               <p className="text-stage-body text-foreground font-semibold">
                 And the rest

@@ -16,34 +16,17 @@ import {
  */
 export function TooltipButton({
   tooltip,
-  tooltipOptions,
   ...props
 }: ButtonProps & {
   tooltip: React.ReactNode;
-  tooltipOptions?: {
-    side?: React.ComponentProps<typeof TooltipContent>["side"];
-    align?: React.ComponentProps<typeof TooltipContent>["align"];
-    sideOffset?: React.ComponentProps<typeof TooltipContent>["sideOffset"];
-    style?: React.CSSProperties;
-    className?: string;
-    delayDuration?: number;
-  };
 }) {
   return (
     <TooltipProvider>
-      <Tooltip delayDuration={tooltipOptions?.delayDuration}>
+      <Tooltip>
         <TooltipTrigger asChild>
           <Button {...props} />
         </TooltipTrigger>
-        <TooltipContent
-          side={tooltipOptions?.side}
-          align={tooltipOptions?.align}
-          sideOffset={tooltipOptions?.sideOffset}
-          style={tooltipOptions?.style}
-          className={tooltipOptions?.className}
-        >
-          {tooltip}
-        </TooltipContent>
+        <TooltipContent>{tooltip}</TooltipContent>
       </Tooltip>
     </TooltipProvider>
   );

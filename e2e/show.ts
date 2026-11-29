@@ -306,3 +306,10 @@ export async function expectResults(
     options,
   );
 }
+
+/** Opens a page and waits until it has settled: fonts loaded, its scene faded in */
+export async function settled(page: Page, path: string) {
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
+}
