@@ -13,7 +13,7 @@ Mode: Persuade (the homepage) with an Operate step (the create page). Visitors a
 
 THESIS: Show the night, then hand over the keys. The first viewport demonstrates the product doing its job (a phone vote landing and a big-screen podium crowning a winner) beside the offer and the action. Refuses the startup template: no "250+ hosted" style claims, no row of icon feature cards, no gradient hero.
 
-OWN-WORLD: Podium at Night by default (light on a light device): navy stage, Fredoka display, one coral pill per screen, runner-up column colours and the gold crown only on the demo's winner, shape-set marks sparingly. The demo uses the real big screen's language: 16:9 frame, "Award 3 of 6", room code, podium columns.
+OWN-WORLD: Podium at Night by default (light on a light device): navy stage, Fredoka display, one coral pill per screen, runner-up column colours, and the winner colour (gold at Night, coral on Paper) and its crown only on the demo's winner, shape-set marks sparingly. The demo uses the real big screen's language: 16:9 frame, "Award 3 of 6", room code, podium columns.
 
 STORY: A host reads one line (what it is), watches a vote land and a winner get crowned, believes it will work in their room (free, no accounts, nothing to install, a whole room voting at once), and presses Create a show. A guest types the room code. Further down, what a show is made of (your own categories: pick one, pictures, rankings, awards that add up others), how a night runs, and a real usage figure counted live from the database, rounded down.
 
