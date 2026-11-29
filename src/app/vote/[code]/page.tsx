@@ -14,8 +14,9 @@ export async function generateMetadata({
   const { code, name } = await showPage("vote", (await params).code);
 
   return {
-    title: `Vote Now: ${name}`,
-    description: `Cast your vote for ${name}! Join the live voting session and help choose the winners.`,
+    title: `Vote in ${name}`,
+    description:
+      "Join from your phone and vote for each award as it comes up on the big screen.",
     robots: {
       index: false,
       follow: false,
