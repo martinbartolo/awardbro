@@ -89,7 +89,7 @@ export default function Page() {
           <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-28">
             <div>
               <h2 className="text-4xl leading-tight font-bold text-balance sm:text-5xl">
-                You press next. The room does the rest.
+                Just press next. The room does the rest.
               </h2>
               <p className="text-muted-foreground mt-5 max-w-md text-lg leading-snug">
                 Set it up beforehand, then run it from your laptop or phone, one
@@ -109,7 +109,7 @@ export default function Page() {
                 Room for everyone.
               </h2>
               <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-snug text-balance">
-                From a dinner party to a whole company: everyone joins with the
+                From a dinner party to a whole company, everyone joins with the
                 room code and votes at once. Free, and nobody signs up.
               </p>
               <div className="mt-10">

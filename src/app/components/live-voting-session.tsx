@@ -155,7 +155,7 @@ export function LiveVotingSession({
                 <span className="text-foreground mb-2 block text-xl font-semibold">
                   Waiting for the next award.
                 </span>
-                Keep this page open: it shows the next award as soon as the host
+                Keep this page open. It shows the next award as soon as the host
                 starts it.
               </VoteOutcome>
             ) : (

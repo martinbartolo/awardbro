@@ -173,7 +173,7 @@ export function stepsFor({
       others: [],
       notes: waiting
         ? [
-            `Reveal ${listFormat.format(unrevealedSources)} first: this adds up ${unrevealedSources.length === 1 ? "its" : "their"} results.`,
+            `Reveal ${listFormat.format(unrevealedSources)} first. This adds up ${unrevealedSources.length === 1 ? "its" : "their"} results.`,
           ]
         : [],
       warning,

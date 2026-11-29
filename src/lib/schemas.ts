@@ -44,7 +44,7 @@ export const sessionFormSchema = z.object({
       password =>
         new TextEncoder().encode(normalizePassword(password)).length <=
         MAX_PASSWORD_BYTES,
-      `Password is too long: use at most ${MAX_PASSWORD_BYTES} characters (fewer with accents or emoji)`,
+      `Password is too long. Use at most ${MAX_PASSWORD_BYTES} characters (fewer with accents or emoji)`,
     ),
 });
 
