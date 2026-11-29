@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 
 import {
   CheckSquareOffsetIcon,
@@ -39,7 +39,6 @@ export function RoomCodeForm({
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const id = useId();
-  const inputRef = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
   const [isOpening, startOpening] = useTransition();
   const { label: buttonLabel, icon: Icon } = pages[page];
@@ -78,7 +77,6 @@ export function RoomCodeForm({
       </Label>
       <div className="flex gap-2">
         <Input
-          ref={inputRef}
           id={id}
           value={code}
           onChange={e => {

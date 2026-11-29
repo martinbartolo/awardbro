@@ -1,8 +1,7 @@
 /**
  * Draws the link previews (OpenGraph images, 1200 x 630) of the homepage, the vote page and the big
- * screen in the Podium style, from HTML. Run from the repository root, then embed the origin:
- *
- *   node scripts/og-images.ts
+ * screen in the Podium style, from HTML, over the PNGs in src/app. Run it with `pnpm og:images`
+ * after changing their words or the colours.
  */
 import { chromium } from "@playwright/test";
 

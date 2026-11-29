@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { CrownSimpleIcon } from "@phosphor-icons/react";
-import { useReducedMotion } from "motion/react";
+import { useInView } from "motion/react";
 
 import { buttonVariants } from "~/components/ui/button";
+import { useReducedMotionAfterHydration } from "~/lib/hooks/useReducedMotionAfterHydration";
 import { STAGE_HINTS, stepsFor, VOTING_STAGES } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 
@@ -35,20 +36,24 @@ const STEP_MS = 2200;
  * control.
  */
 export function RunDemo() {
-  const reduceMotion = useReducedMotion();
+  const ref = useRef<HTMLElement>(null);
+  // Only while it's on screen
+  const onScreen = useInView(ref);
+  const reduceMotion = useReducedMotionAfterHydration();
   const [index, setIndex] = useState(0);
   useEffect(() => {
-    if (reduceMotion) return;
+    if (reduceMotion || !onScreen) return;
     const timer = setInterval(
       () => setIndex(i => (i + 1) % RUN.length),
       STEP_MS,
     );
     return () => clearInterval(timer);
-  }, [reduceMotion]);
+  }, [reduceMotion, onScreen]);
   const { stage, button } = RUN[reduceMotion ? HELD : index]!;
 
   return (
     <figure
+      ref={ref}
       className="bg-card shadow-lift rounded-panel p-6 sm:p-8"
       aria-label="The run view: one award at a time, with one button for the next step."
     >
