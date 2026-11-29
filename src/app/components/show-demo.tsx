@@ -26,6 +26,7 @@ import {
   riseOrder,
   waitingHeight,
 } from "~/lib/podium";
+import { SITE_URL } from "~/lib/site";
 import { cn } from "~/lib/utils";
 
 /** The example show: one category, its nominations and the final count */
@@ -232,7 +233,7 @@ export function ShowDemo({ className }: { className?: string }) {
                     {/* White in both themes, as on the real screen */}
                     <div className="size-[15cqw] shrink-0 rounded-[1.6cqw] bg-white p-[1.2cqw]">
                       <QRCodeSVG
-                        value="https://awardbro.com"
+                        value={SITE_URL.href}
                         size={128}
                         marginSize={0}
                         fgColor="#16153a"

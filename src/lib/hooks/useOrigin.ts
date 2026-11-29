@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 const subscribe = () => () => undefined;
 
 /**
- * The address this page was opened at, such as "https://awardbro.com", or null while rendering
+ * The address this page was opened at, such as "https://www.awardbro.com", or null while rendering
  * on the server, so links to the app work on every deployment.
  */
 export const useOrigin = () =>
