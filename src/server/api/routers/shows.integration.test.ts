@@ -23,7 +23,6 @@ const queries = {
   getActiveCategory: (api, s) => api.getActiveCategory({ code: s.show.code }),
   getCategory: (api, s) => api.getCategory({ id: s.ranking.id }),
   getMyVotes: (api, s) => api.getMyVotes({ categoryId: s.ranking.id }),
-  getPublicSessions: api => api.getPublicSessions(),
   findShow: (api, s) => api.findShow({ code: s.show.code }),
 } satisfies Record<
   string,

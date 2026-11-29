@@ -1585,26 +1585,6 @@ export const awardRouter = createTRPCRouter({
       );
     }),
 
-  getPublicSessions: publicProcedure.query(async ({ ctx }) => {
-    try {
-      return await ctx.db.session.findMany({
-        select: {
-          code: true,
-          updatedAt: true,
-        },
-        orderBy: {
-          updatedAt: "desc",
-        },
-      });
-    } catch (error) {
-      throw new TRPCError({
-        code: "INTERNAL_SERVER_ERROR",
-        message: "Couldn't load the shows. Try again.",
-        cause: error,
-      });
-    }
-  }),
-
   verifyManageAccess: publicProcedure
     .input(
       z.object({
