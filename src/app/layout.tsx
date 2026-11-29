@@ -3,6 +3,7 @@ import "~/styles/globals.css";
 import { type Metadata } from "next";
 import { Fredoka } from "next/font/google";
 
+import { ThemeColor } from "~/app/components/theme-color";
 import { IconProvider } from "~/components/icon-provider";
 import { Toaster } from "~/components/ui/sonner";
 import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "~/lib/site";
@@ -46,6 +47,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body>
+        <ThemeColor />
         <IconProvider>
           <TRPCReactProvider>{children}</TRPCReactProvider>
         </IconProvider>
