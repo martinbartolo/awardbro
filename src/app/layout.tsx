@@ -5,6 +5,7 @@ import { Fredoka } from "next/font/google";
 
 import { IconProvider } from "~/components/icon-provider";
 import { Toaster } from "~/components/ui/sonner";
+import { SITE_URL } from "~/lib/site";
 import { TRPCReactProvider } from "~/trpc/react";
 
 import ogImage from "./opengraph-image.png";
@@ -15,7 +16,7 @@ const fredoka = Fredoka({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://awardbro.com"),
+  metadataBase: SITE_URL,
   title: {
     default: "AwardBro - Create Interactive Award Shows",
     template: "%s | AwardBro",

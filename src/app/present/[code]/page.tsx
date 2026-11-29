@@ -14,7 +14,6 @@ export async function generateMetadata({
   const { code, name } = await showPage("present", (await params).code);
 
   return {
-    metadataBase: new URL("https://awardbro.com"),
     title: `${name} - Live Presentation`,
     description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
     robots: {
