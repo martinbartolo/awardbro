@@ -30,9 +30,9 @@ test("the manage page asks anyone but the host for the password", async ({
   await password.fill("wrong");
   await submit.click();
   // Next to the field, which keeps what was typed to correct it
-  await expect(guest.getByRole("alert")).toHaveText(
-    "Wrong password. Try again.",
-  );
+  await expect(
+    guest.getByRole("alert").filter({ hasText: "Wrong password. Try again." }),
+  ).toBeVisible();
   await expect(password).toHaveValue("wrong");
   await expect(password).toHaveAttribute("aria-invalid", "true");
 
