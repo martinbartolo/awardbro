@@ -800,7 +800,7 @@
       "name": "Show Demo",
       "kind": "custom",
       "description": "The homepage's proof: a 16:9 big screen in a card bezel with a guest's phone overlapping its lower left (from sm up), looping voting, the vote in, voting closed, the drumroll, the runners-up rising, the leader's stall and the crown with confetti. Holds the result with reduced motion; pauses off screen.",
-      "html": "<figure class=\"ds-demo\"><div class=\"ds-demo-screen\"><div class=\"ds-demo-stage\"><p class=\"ds-demo-meta\"><span>Award 3 of 6</span><span>Room <b>SH0W</b></span></p><p class=\"ds-demo-title\">Best Dance Move</p><div class=\"ds-demo-podium\"><i style=\"height:40%;background:var(--column-5,#b4e05a)\"></i><i style=\"height:70%;background:var(--column-4,#ff8fc6)\"></i><i class=\"ds-demo-win\" style=\"height:90%\"></i><i style=\"height:30%;background:var(--column-3,#7c8cff)\"></i></div></div></div><figcaption>An example show</figcaption></figure>",
+      "html": "<figure class=\"ds-demo\"><div class=\"ds-demo-screen\"><div class=\"ds-demo-stage\"><p class=\"ds-demo-meta\"><span>Award 3 of 6</span><span>Room <b>SH0W</b></span></p><p class=\"ds-demo-title\">Best Dance Move</p><div class=\"ds-demo-podium\"><i style=\"height:40%;background:var(--column-5,#b4e05a)\"></i><i style=\"height:70%;background:var(--column-4,#ff8fc6)\"></i><i class=\"ds-demo-win\" style=\"height:90%\"></i><i style=\"height:30%;background:var(--column-3,#7c8cff)\"></i></div></div></div></figure>",
       "css": ".ds-demo{margin:0;max-width:520px;font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-demo-screen{padding:8px;border-radius:22px;background:var(--card,#2e2c66);box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4))}.ds-demo-stage{aspect-ratio:16/9;border-radius:16px;background:var(--background,#16153a);color:var(--foreground,#fff);padding:4% 5% 0;display:flex;flex-direction:column;overflow:hidden}.ds-demo-meta{display:flex;justify-content:space-between;margin:0;font-size:11px;color:var(--muted-foreground,#bab8e6)}.ds-demo-meta b{color:var(--foreground,#fff)}.ds-demo-title{margin:4px 0 0;text-align:center;font-weight:700;font-size:26px}.ds-demo-podium{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2.4%}.ds-demo-podium i{width:21%;border-radius:10px 10px 0 0}.ds-demo-win{background:var(--winner,#ffc93c)}.ds-demo figcaption{margin-top:8px;text-align:right;font-size:14px;color:var(--muted-foreground,#bab8e6)}"
     }
   ],
@@ -877,7 +877,7 @@
     ],
     "donts": [
       "**Don't** put AwardBro branding on the big screen or the vote page.",
-      "**Don't** state a figure the app can't back: proof is measured (the 300-phone load test) or counted from the database, rounded down and hidden while small.",
+      "**Don't** state figures as proof: no user counts or usage stats (none are invented, and the homepage shows none). The promise and the example show carry the page.",
       "**Don't** use hard offset shadows, gradients or glows.",
       "**Don't** add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.",
       "**Don't** put a small uppercase label above a heading.",

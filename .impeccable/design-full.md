@@ -458,7 +458,7 @@ The homepage's proof: an example show on a big screen, with a guest's phone in f
 
 - **The screen:** a card-coloured bezel (22px outer corners, 16px inner) around a 16:9 stage in the page's own theme: "Award 3 of 6" top left, the room code top right once voting closes, the category's name centred. While voting, the white QR tile and "Scan to vote, or enter SH0W" beside the count and "people have voted".
 - **The phone:** from `sm` up, a phone bezel (28px outer corners) overlapping the screen's lower left, a quarter of the width: the vote page's tiles with their ring ticks, the vote button naming the pick, then the action-colour check badge and "Your vote is in". Hidden on a phone, where it would be too small to read.
-- **The loop** (17s): voting with the count climbing, the guest picks The Worm, the vote is in, voting closes, "And the winner is…" alone, the runners-up rise from the shortest (0.45s apart), the leader stalls at 97% of the tallest and shakes (`podium-tense`), then is crowned: the column turns the winner colour, a filled crown over its name, and confetti bursts inside the frame. It plays only while on screen, and with reduced motion holds on the crowned result. Captioned "An example show" (14px muted), and read out as one sentence for screen readers.
+- **The loop** (about 18s): voting with the count climbing, the guest picks The Worm, the vote is in, voting closes, then the reveal on the big screen's own timeline (`revealTimeline`): the runners-up rise from the shortest, the leader stalls just under the tallest and shakes (`podium-tense`), "And the winner is…" fills the screen alone, then the crown: the column turns the winner colour, a filled crown over its name, and confetti bursts inside the frame. It plays only while on screen, and with reduced motion holds on the crowned result. No caption: it's plainly a picture, and is read out as one sentence for screen readers.
 
 ### Category types and run view pictures (homepage)
 
@@ -488,7 +488,7 @@ The OpenGraph images (the homepage, the vote page and the big screen; 1200 × 63
 ### Don't:
 
 - **Don't** put AwardBro branding on the big screen or the vote page.
-- **Don't** state a figure the app can't back: proof is measured (the 300-phone load test) or counted from the database, rounded down and hidden while small.
+- **Don't** state figures as proof: no user counts or usage stats (none are invented, and the homepage shows none). The promise and the example show carry the page.
 - **Don't** use hard offset shadows, gradients or glows.
 - **Don't** add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.
 - **Don't** put a small uppercase label above a heading.

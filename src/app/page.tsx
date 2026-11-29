@@ -8,10 +8,6 @@ import { RoomCodeForm } from "~/app/components/room-code-form";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
-import { showStats } from "~/server/stats";
-
-// The vote count below is counted again at most once a day
-export const revalidate = 86400;
 
 function CreateShowButton() {
   return (
@@ -27,17 +23,7 @@ function CreateShowButton() {
   );
 }
 
-export default async function Page() {
-  const { votes, biggestShow } = await showStats();
-  // The real usage so far, in words, once there's enough to tell
-  const proof =
-    votes &&
-    `${votes.over ? "Over " : ""}${votes.thousands.toLocaleString("en")} votes cast so far${
-      biggestShow
-        ? `, and the biggest show had ${biggestShow} people voting`
-        : ""
-    }.`;
-
+export default function Page() {
   return (
     <>
       <DeviceTheme />
@@ -125,7 +111,6 @@ export default async function Page() {
               <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-snug text-balance">
                 From a dinner party to a whole company: everyone joins with the
                 room code and votes at once. Free, and nobody signs up.
-                {proof && ` ${proof}`}
               </p>
               <div className="mt-10">
                 <CreateShowButton />

@@ -173,7 +173,7 @@ Elevation:
 Don't:
 
 - Don't put AwardBro branding on the big screen or the vote page.
-- Don't state a figure the app can't back: proof is measured (the 300-phone load test) or counted from the database, rounded down and hidden while small.
+- Don't state figures as proof: no user counts or usage stats (none are invented, and the homepage shows none). The promise and the example show carry the page.
 - Don't use hard offset shadows, gradients or glows.
 - Don't add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.
 - Don't put a small uppercase label above a heading.

@@ -25,7 +25,7 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 
 ## Decided
 
-- No invented numbers. The hard-coded "250+ award shows hosted" goes. A live count of votes cast, rounded down and shown only once it's meaningful, may stand in as proof (computed by the app from its own database, cached daily).
+- No numbers as proof. The hard-coded "250+ award shows hosted" goes, and no live usage figure replaces it (the user's call: a free tool's promise is enough). The example show is the proof.
 - Real evidence available: the 300-voter load test (BAR-20).
 - The Support link to ko-fi stays in the header.
 - The create page is a short form (name, password, the one-line password note); it follows the device theme like the host views.
