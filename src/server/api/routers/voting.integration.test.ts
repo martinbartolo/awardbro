@@ -8,6 +8,7 @@ import {
   scoresByName,
   setStage,
   type Show,
+  votedShow,
 } from "~/test/integration/show";
 import { expectError, type Visitor, visitor } from "~/test/integration/visitor";
 
@@ -255,7 +256,7 @@ describe("ranking", () => {
 });
 
 describe("after the host reveals the category", () => {
-  const closed = { message: "Voting has closed for this category" };
+  const closed = { message: "Voting has closed for this category." };
 
   it("rejects a new or changed vote and keeps the voter's vote", async () => {
     await open(host, show.normal.id);
@@ -588,5 +589,25 @@ describe("the vote page's show", () => {
       voter.api.getActiveCategory({ code: "ZZZZ" }),
       "NOT_FOUND",
     );
+  });
+});
+
+describe("an aggregate on the vote page", () => {
+  it("has its results up only once every category it adds up is revealed", async () => {
+    const { host, voter, show } = await votedShow();
+    for (const id of [show.normal.id, show.ranking.id]) {
+      await setStage(host, id, "closed");
+      await reveal(host, id);
+    }
+    await reveal(host, show.aggregate.id);
+    const shown = async () =>
+      (await voter.api.getActiveCategory({ code: show.show.code })).category
+        ?.revealed;
+    expect(await shown()).toBe(true);
+
+    // A source's results hidden again: the big screen shows the aggregate's as next, so do phones
+    await setStage(host, show.normal.id, "closed");
+    await setStage(host, show.aggregate.id, "revealed");
+    expect(await shown()).toBe(false);
   });
 });

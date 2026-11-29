@@ -1,24 +1,37 @@
 "use client";
 
-import { useState } from "react";
+import { type KeyboardEvent, useState } from "react";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "~/components/ui/button";
 import { type CategoryType } from "~/generated/prisma/enums";
+import { describeError } from "~/lib/manage-error";
 import { optimistic } from "~/lib/optimistic";
 import { cn } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
 
 import { NominationDescription } from "./nomination-description";
+import { RankingInterface } from "./ranking-interface";
 import {
   type MyVotes,
   type MyVotesProps,
-  RankingInterface,
-} from "./ranking-interface";
+  type Nomination,
+  PinnedAction,
+  QuietButton,
+  Tick,
+  tileClass,
+  TileText,
+  VoteOutcome,
+  VoteStages,
+  YourVote,
+} from "./vote-parts";
 
+/**
+ * Voting in the category on the big screen: one pick in a normal or image category, or a ranking.
+ * The voter taps a nomination, then the pinned button that names it. Once the vote is in, they
+ * see so, with a way to change it until voting closes.
+ */
 export function VotingInterface({
   nominations,
   categoryId,
@@ -27,84 +40,27 @@ export function VotingInterface({
   myVotes,
   myVotesKey,
   closed,
+  revealed,
+  described = false,
 }: {
-  nominations: {
-    id: string;
-    name: string;
-    description?: string | null;
-  }[];
+  nominations: Nomination[];
   categoryId: string;
   categoryType: CategoryType;
   rankingTop?: number | null;
+  /** The category has a description under its name, which says enough for a single pick */
+  described?: boolean;
   /** Voting has closed: show the voter's vote without the form */
   closed: boolean;
+  /** The results are on the big screen */
+  revealed: boolean;
 } & MyVotesProps) {
-  const isAggregate = categoryType === "AGGREGATE";
-  const isRanking = categoryType === "RANKING";
-  // Track only the user's explicit selection (null = no manual selection yet)
-  const [userSelectedId, setUserSelectedId] = useState<string | null>(null);
-  const trpc = useTRPC();
-  const currentVote = myVotes?.[0];
-
-  // Drop an unsaved choice once voting closes, so the voter sees what was
-  // counted, and reopening starts from it
-  if (closed && userSelectedId !== null) setUserSelectedId(null);
-
-  // Derive effective selection: user's choice takes precedence, fall back to current vote
-  const selectedNominationId =
-    userSelectedId ?? currentVote?.nominationId ?? null;
-
-  // Get the selected nomination for display
-  const selectedNomination = selectedNominationId
-    ? nominations.find(n => n.id === selectedNominationId)
-    : null;
-
-  // The vote shows as saved straight away. If saving fails, it goes back to the
-  // voter's unsaved choice, so they can try again.
-  const queryClient = useQueryClient();
-  const vote = useMutation(
-    trpc.award.vote.mutationOptions({
-      ...optimistic<{ nominationId: string }, MyVotes, { message: string }>({
-        queryClient,
-        queryKey: myVotesKey,
-        change: (_before, { nominationId }) => [{ nominationId, rank: null }],
-        onError: (error, { nominationId }) => {
-          setUserSelectedId(nominationId);
-          toast.error(error.message || "Error casting vote. Please try again.");
-        },
-      }),
-      onSuccess: () => {
-        toast.success("Vote cast successfully!");
-      },
-    }),
-  );
-  const isVoting = vote.isPending;
-
-  const handleVote = () => {
-    if (!selectedNominationId) {
-      toast.error("Please select a nomination first");
-      return;
-    }
-    vote.mutate({ nominationId: selectedNominationId });
-    setUserSelectedId(null);
-  };
-
-  if (isAggregate) {
-    return (
-      <p>
-        This is an aggregate category that adds up the scores from multiple
-        categories. Voting is not available.
-      </p>
-    );
-  }
-
-  if (isRanking) {
+  if (categoryType === "RANKING") {
+    // A ranking without its number of places can't be voted in (the server refuses it)
     if (!rankingTop) {
       return (
-        <p className="text-destructive">
-          This ranking category is not configured properly. Please contact the
-          organizer.
-        </p>
+        <VoteOutcome title="This ranking isn't ready">
+          The host needs to say how many places to rank. Watch the big screen.
+        </VoteOutcome>
       );
     }
     return (
@@ -115,136 +71,223 @@ export function VotingInterface({
         myVotes={myVotes}
         myVotesKey={myVotesKey}
         closed={closed}
+        revealed={revealed}
       />
     );
   }
+  return (
+    <PickOne
+      nominations={nominations}
+      pictures={categoryType === "IMAGE"}
+      described={described}
+      myVotes={myVotes}
+      myVotesKey={myVotesKey}
+      closed={closed}
+      revealed={revealed}
+    />
+  );
+}
+
+function PickOne({
+  nominations,
+  pictures,
+  described,
+  myVotes,
+  myVotesKey,
+  closed,
+  revealed,
+}: {
+  nominations: Nomination[];
+  pictures: boolean;
+  described: boolean;
+  closed: boolean;
+  revealed: boolean;
+} & MyVotesProps) {
+  const trpc = useTRPC();
+  const queryClient = useQueryClient();
+
+  const savedId = myVotes?.[0]?.nominationId ?? null;
+  const saved = nominations.find(n => n.id === savedId);
+  // The voter picking, before it's sent: null when they're not (the vote in shows instead).
+  // Nothing is picked until they tap a tile.
+  const [draft, setDraft] = useState<{ id: string | null } | null>(null);
+  // Once voting closes, drop anything unsent: the voter sees what was counted
+  if (closed && draft) setDraft(null);
+  const changing = !!draft && !!saved;
+
+  // The vote shows as in straight away. If saving fails, the voter is back on their pick, so
+  // they can try again.
+  const vote = useMutation(
+    trpc.award.vote.mutationOptions(
+      optimistic<{ nominationId: string }, MyVotes, { message: string }>({
+        queryClient,
+        queryKey: myVotesKey,
+        change: (_before, { nominationId }) => [{ nominationId, rank: null }],
+        onError: (error, { nominationId }) => {
+          // Unless they've started picking again meanwhile: that pick stays
+          setDraft(current => current ?? { id: nominationId });
+          toast.error(
+            describeError(error, "Your vote didn't go in. Try again."),
+          );
+        },
+      }),
+    ),
+  );
+
+  // Only a pick different from the vote already in can be sent
+  const choice = nominations.find(n => n.id === draft?.id);
+  const isNew = !!choice && choice.id !== savedId;
+  // One vote on its way at a time, so the last one sent is the one that counts
+  const sending = vote.isPending;
+  const send = () => {
+    if (!choice || !isNew || sending) return;
+    setDraft(null);
+    vote.mutate({ nominationId: choice.id });
+  };
+  // Arrow keys move the pick through the tiles, as in any radio group; one Tab stop for them all
+  const focusable =
+    draft?.id ?? (changing ? savedId : null) ?? nominations[0]?.id;
+  const onArrow = (event: KeyboardEvent<HTMLButtonElement>) => {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
+      event.key
+    ];
+    if (!step) return;
+    event.preventDefault();
+    const tiles = [
+      ...(event.currentTarget
+        .closest("[role=radiogroup]")
+        ?.querySelectorAll<HTMLElement>("[role=radio]") ?? []),
+    ];
+    const from = tiles.indexOf(document.activeElement as HTMLElement);
+    const to = (from + step + tiles.length) % tiles.length;
+    const next = nominations[to];
+    if (!next) return;
+    setDraft({ id: next.id });
+    tiles[to]?.focus();
+  };
+  const label = () => {
+    if (sending) return "Saving your last vote...";
+    if (!choice) return changing ? "Pick a different one" : "Pick a nomination";
+    return isNew ? `Vote for ${choice.name}` : "That's your vote already";
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Instructions */}
-      <p className="text-muted-foreground text-sm">
-        {closed
-          ? "Watch the big screen for the results."
-          : "Select your favorite nomination and cast your vote. You can change your vote at any time before voting closes."}
-      </p>
-
-      {/* Current selection slot */}
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Your Vote:</h3>
-        <div
-          className={cn(
-            "flex items-center gap-3 rounded-lg border-2 border-dashed p-3 transition-all",
-            selectedNomination
-              ? "border-primary bg-primary/10"
-              : "border-muted-foreground/30 bg-muted/30",
-          )}
-        >
-          <span
-            className={cn(
-              "flex h-8 w-8 shrink-0 items-center justify-center rounded-full",
-              selectedNomination
-                ? "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground",
+    <VoteStages
+      noun="vote"
+      summary={
+        saved && (
+          <>
+            {/* In a picture category, the photo voted for, so it's recognised at a glance */}
+            {pictures && saved.description && (
+              <NominationDescription
+                description={saved.description}
+                isImage
+                thumbnail
+                imageClassName="relative mb-3 size-28 [&_img]:size-full [&_img]:rounded-[16px] [&_img]:object-cover"
+              />
             )}
-          >
-            <Check className="h-4 w-4" />
-          </span>
-          {selectedNomination ? (
-            <div className="flex flex-1 items-center justify-between gap-2">
-              <div>
-                <span className="font-medium">{selectedNomination.name}</span>
-                {currentVote?.nominationId === selectedNomination.id && (
-                  <span className="text-primary ml-2 text-xs">(Submitted)</span>
-                )}
-                {/* The description tells apart nominations with the same name */}
-                <NominationDescription
-                  description={selectedNomination.description ?? null}
-                  isImage={categoryType === "IMAGE"}
-                  className="text-muted-foreground line-clamp-1 text-xs"
-                  imageClassName="relative mt-1 h-10 w-16"
-                  thumbnail
-                />
-              </div>
-            </div>
-          ) : (
-            <span className="text-muted-foreground text-sm">
-              {!closed
-                ? "Click a nomination below to select your vote"
-                : myVotes
-                  ? "You didn't vote in this category"
-                  : "Checking your vote..."}
-            </span>
-          )}
-        </div>
-      </div>
-
-      {!closed && (
-        <>
-          {/* Available nominations */}
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Available Nominations:</h3>
-            <div className="space-y-2">
-              {nominations.map(nomination => {
-                const isSelected = selectedNominationId === nomination.id;
-                const isCurrentVote =
-                  currentVote?.nominationId === nomination.id;
-
-                return (
-                  <button
-                    key={nomination.id}
-                    onClick={() => setUserSelectedId(nomination.id)}
-                    className={cn(
-                      "w-full text-left transition-all",
-                      "rounded-lg p-4",
-                      isSelected
-                        ? "bg-primary/20 ring-primary ring-2"
-                        : "cursor-pointer bg-white/10 hover:bg-white/20",
-                      isVoting && "cursor-not-allowed opacity-50",
-                    )}
-                    disabled={isVoting}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="font-semibold">
-                          {nomination.name}
-                          {!isSelected && isCurrentVote && (
-                            <span className="text-muted-foreground ml-2 text-sm">
-                              (Previously voted)
-                            </span>
-                          )}
-                        </div>
-                        {nomination.description && (
-                          <NominationDescription
-                            description={nomination.description}
-                            isImage={categoryType === "IMAGE"}
-                            className="text-muted-foreground text-sm wrap-break-word"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Submit button */}
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={handleVote}
-            disabled={isVoting || !selectedNominationId}
-          >
-            {isVoting
-              ? "Casting Vote..."
-              : currentVote
-                ? "Update Vote"
-                : selectedNominationId
-                  ? "Cast Vote"
-                  : "Select a Nomination"}
-          </Button>
-        </>
+            <p>
+              You voted for{" "}
+              <strong className="text-foreground">{saved.name}</strong>.
+            </p>
+          </>
+        )
+      }
+      loaded={!!myVotes}
+      closed={closed}
+      revealed={revealed}
+      editing={!!draft}
+      onChange={() => setDraft({ id: null })}
+    >
+      {changing ? (
+        <p className="text-muted-foreground mb-5 text-lg leading-snug">
+          Your vote for {saved.name} stays until you pick another.
+        </p>
+      ) : (
+        // The host's description under the heading says enough on its own
+        !described && (
+          <p className="text-muted-foreground mb-5 text-lg leading-snug">
+            Pick one. You can change it until voting closes.
+          </p>
+        )
       )}
-    </div>
+      <div
+        role="radiogroup"
+        aria-label="Nominations"
+        className={cn("grid gap-3", pictures && "grid-cols-2")}
+      >
+        {nominations.map(nomination => {
+          const isPicked = nomination.id === draft?.id;
+          const isYourVote = changing && nomination.id === savedId;
+          return (
+            <button
+              key={nomination.id}
+              type="button"
+              role="radio"
+              aria-checked={isPicked}
+              tabIndex={nomination.id === focusable ? 0 : -1}
+              onKeyDown={onArrow}
+              onClick={() => setDraft({ id: nomination.id })}
+              className={cn(
+                tileClass(isPicked),
+                pictures
+                  ? "flex flex-col gap-2 p-2 pb-3"
+                  : "flex min-h-16 items-center gap-4 px-[18px] py-3",
+              )}
+            >
+              {pictures ? (
+                <>
+                  <span className="relative block">
+                    <NominationDescription
+                      description={nomination.description ?? null}
+                      isImage
+                      imageClassName="relative aspect-square w-full [&_img]:size-full [&_img]:rounded-[14px] [&_img]:object-cover"
+                    />
+                    {/* On the photo's corner, so the name below gets the tile's width */}
+                    <span
+                      className={cn(
+                        "shadow-soft absolute top-2 right-2 rounded-full p-1",
+                        isPicked ? "bg-primary" : "bg-card",
+                      )}
+                    >
+                      <Tick checked={isPicked} />
+                    </span>
+                    {isYourVote && (
+                      <span className="absolute top-2.5 left-2.5">
+                        <YourVote onPicked={isPicked} />
+                      </span>
+                    )}
+                  </span>
+                  {/* Two lines at most, so the photos stay in step (left-aligned, so CSS
+                        clamping draws its "…" in full) */}
+                  <span className="line-clamp-2 px-1 text-lg leading-tight font-semibold break-words">
+                    {nomination.name}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <TileText nomination={nomination} picked={isPicked} />
+                  {isYourVote && <YourVote onPicked={isPicked} />}
+                  <Tick checked={isPicked} />
+                </>
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <PinnedAction
+        disabled={!isNew || sending}
+        onClick={send}
+        below={
+          changing && (
+            <QuietButton onClick={() => setDraft(null)}>
+              Keep my vote
+            </QuietButton>
+          )
+        }
+      >
+        {label()}
+      </PinnedAction>
+    </VoteStages>
   );
 }

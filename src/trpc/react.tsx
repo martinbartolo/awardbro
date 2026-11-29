@@ -38,9 +38,13 @@ export function TRPCReactProvider(props: { children: React.ReactNode }) {
     createTRPCClient<AppRouter>({
       links: [
         loggerLink({
+          // In production only server errors: the client ones (4xx: a room code with no show, a
+          // wrong password, a lost manage cookie, a refused input) are explained by the page
           enabled: op =>
             process.env.NODE_ENV === "development" ||
-            (op.direction === "down" && op.result instanceof Error),
+            (op.direction === "down" &&
+              op.result instanceof Error &&
+              (op.result.data?.httpStatus ?? 500) >= 500),
         }),
 
         httpLinks({ url: getBaseUrl() + "/api/trpc" }),

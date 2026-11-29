@@ -63,6 +63,42 @@ export const STAGE_LABELS: Record<Stage, string> = {
   done: "Done",
 };
 
+/** The stages a category goes through, as the run view's stepper shows them */
+export const VOTING_STAGES: Stage[] = ["ready", "open", "closed", "revealed"];
+export const AGGREGATE_STAGES: Stage[] = ["ready", "revealed"];
+
+/** What each stage means for the host, and what the next step does (the run view's hint) */
+export const STAGE_HINTS: Record<Stage, string> = {
+  ready: "Open voting to put it on the big screen and phones.",
+  open: "Votes are coming in. Close voting when everyone's had their say.",
+  closed:
+    "Voting is closed. Choose how the results show, then reveal the winner.",
+  revealed: "The results are on the big screen.",
+  done: "This one's done. You can show its results again.",
+};
+
+/** A category with what it adds up, if it's an aggregate */
+type WithSources = StageFlags & {
+  type: string;
+  sourceCategories: { revealed: boolean }[];
+};
+
+/** An aggregate that can't be revealed yet: some of the categories it adds up aren't */
+export const isWaiting = (category: WithSources) =>
+  category.type === "AGGREGATE" &&
+  !category.revealed &&
+  category.sourceCategories.some(source => !source.revealed);
+
+/** Where a category is, in words for the host (the running order, the manage page) */
+export function stageLabel(category: WithSources) {
+  if (isWaiting(category)) return "Waiting for its awards";
+  const stage = stageOf(category);
+  // An aggregate has no voting: closed is its results hidden again
+  if (category.type === "AGGREGATE" && stage === "closed")
+    return "Results hidden";
+  return STAGE_LABELS[stage];
+}
+
 /** A button in the run view: its label and the stage it moves the category to */
 export type Step = { label: string; stage: ServerStage; disabled?: boolean };
 
@@ -94,12 +130,14 @@ export function stepsFor({
   primary: Step | null;
   others: Step[];
   notes: string[];
+  /** That the step takes another category off the big screen, shown as a warning */
+  warning: string | null;
   showOptions: boolean;
 } {
   // Only a category off the big screen has another one on it
-  const replaces = onScreen
-    ? [`This takes ${onScreen} off the big screen.`]
-    : [];
+  const warning = onScreen
+    ? `This takes ${onScreen} off the big screen.`
+    : null;
 
   if (stage === "revealed") {
     return {
@@ -111,6 +149,7 @@ export function stepsFor({
           : [{ label: "Take off the big screen", stage: "off" } as Step]),
       ],
       notes: next ? [] : ["That was the last category."],
+      warning: null,
       showOptions: true,
     };
   }
@@ -118,23 +157,26 @@ export function stepsFor({
     return {
       primary: { label: "Show the results again", stage: "revealed" },
       others: [],
-      notes: replaces,
+      notes: [],
+      warning,
       showOptions: false,
     };
   }
   if (isAggregate) {
     const waiting = unrevealedSources.length > 0;
     return {
-      primary: { label: "Reveal", stage: "revealed", disabled: waiting },
+      primary: {
+        label: "Reveal the winner",
+        stage: "revealed",
+        disabled: waiting,
+      },
       others: [],
-      notes: [
-        ...(waiting
-          ? [
-              `Reveal ${listFormat.format(unrevealedSources)} first: this adds up their results.`,
-            ]
-          : []),
-        ...replaces,
-      ],
+      notes: waiting
+        ? [
+            `Reveal ${listFormat.format(unrevealedSources)} first. This adds up ${unrevealedSources.length === 1 ? "its" : "their"} results.`,
+          ]
+        : [],
+      warning,
       showOptions: true,
     };
   }
@@ -142,7 +184,8 @@ export function stepsFor({
     return {
       primary: { label: "Open voting", stage: "open" },
       others: [],
-      notes: replaces,
+      notes: [],
+      warning,
       showOptions: false,
     };
   }
@@ -151,13 +194,15 @@ export function stepsFor({
       primary: { label: "Close voting", stage: "closed" },
       others: [{ label: "Take off the big screen", stage: "off" }],
       notes: [],
+      warning: null,
       showOptions: false,
     };
   }
   return {
     primary: { label: "Reveal the winner", stage: "revealed" },
     others: [{ label: "Reopen voting", stage: "open" }],
-    notes: [...(voters === 0 ? ["Nobody has voted yet."] : []), ...replaces],
+    notes: voters === 0 ? ["Nobody has voted yet."] : [],
+    warning,
     showOptions: true,
   };
 }
@@ -167,17 +212,36 @@ export function stepsFor({
  * flags (`STAGE_FLAGS`), and any other category leaves the big screen when this one goes on it.
  * For showing a step straight away, before the server confirms it.
  */
-export const applyStage = <C extends StageFlags & { id: string }>(
+export const applyStage = <
+  C extends StageFlags & {
+    id: string;
+    sourceCategories?: { id: string; revealed: boolean }[];
+  },
+>(
   categories: C[],
   id: string,
   stage: ServerStage,
 ): C[] => {
   const flags = STAGE_FLAGS[stage];
-  return categories.map(category =>
-    category.id === id
-      ? { ...category, ...flags }
-      : flags.isActive && category.isActive
-        ? { ...category, isActive: false }
-        : category,
-  );
+  return categories.map(category => {
+    const moved: C =
+      category.id === id
+        ? { ...category, ...flags }
+        : flags.isActive && category.isActive
+          ? { ...category, isActive: false }
+          : category;
+    // An aggregate's copy of this category, so it knows straight away whether it's still waiting
+    const { revealed } = flags;
+    if (
+      revealed === undefined ||
+      !moved.sourceCategories?.some(source => source.id === id)
+    )
+      return moved;
+    return {
+      ...moved,
+      sourceCategories: moved.sourceCategories.map(source =>
+        source.id === id ? { ...source, revealed } : source,
+      ),
+    };
+  });
 };

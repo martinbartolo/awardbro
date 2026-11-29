@@ -1,319 +1,153 @@
-"use client";
-
-import { useState } from "react";
-
-import {
-  CirclePlus,
-  Heart,
-  Lock,
-  Presentation,
-  Timer,
-  Users,
-  Vote,
-  Zap,
-} from "lucide-react";
-import { motion } from "motion/react";
+import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
+import { DeviceTheme } from "~/app/components/device-theme";
+import { LandingHeader } from "~/app/components/landing-header";
+import { CategoryKinds, RunDemo } from "~/app/components/landing-parts";
 import { RoomCodeForm } from "~/app/components/room-code-form";
-import { AnimatedCounter } from "~/components/ui/animated-counter";
+import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
+import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
 
-const fadeIn = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
-const stagger = {
-  visible: {
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
+function CreateShowButton() {
+  return (
+    <Button asChild size="pillLg" className="group shadow-lift w-fit">
+      <Link href="/create">
+        Create a show
+        <ArrowRightIcon
+          weight="bold"
+          className="transition-transform duration-200 group-hover:translate-x-1"
+        />
+      </Link>
+    </Button>
+  );
+}
 
 export default function Page() {
-  const [isManaging, setIsManaging] = useState(false);
-
   return (
-    <main className="bg-background text-foreground flex min-h-screen w-full flex-col items-center justify-start">
-      {/* Header */}
-      <header className="bg-background/80 fixed top-0 z-50 w-full border-b backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4">
-          <span className="text-lg font-bold">🎉AwardBro</span>
-          <Button asChild variant="outline" size="sm">
+    <>
+      <DeviceTheme />
+      <div className="bg-background text-foreground min-h-screen overflow-x-clip">
+        <LandingHeader />
+
+        <main>
+          {/* The offer beside the show itself */}
+          <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-0">
+            <div className="flex flex-col">
+              <h1 className="text-5xl leading-[1.02] font-bold tracking-[-0.02em] text-balance sm:text-6xl xl:text-7xl">
+                Your group&apos;s awards night, sorted.
+              </h1>
+              <p className="text-muted-foreground mt-6 max-w-md text-xl leading-snug">
+                Make up the categories, everyone votes on their phone, and the
+                winners are revealed one by one on the big screen.
+              </p>
+              <div className="mt-9">
+                <CreateShowButton />
+              </div>
+              <ul className="text-muted-foreground mt-5 flex flex-wrap gap-x-5 gap-y-1">
+                {["Free", "No accounts", "Nothing to install"].map(
+                  (fact, index) => (
+                    <li key={fact} className="flex items-center gap-2">
+                      <ShapeMark index={index} className="size-3" />
+                      {fact}
+                    </li>
+                  ),
+                )}
+              </ul>
+              {/* Old /join links land here (next.config.js) */}
+              <div id="join" className="mt-12 max-w-md scroll-mt-6">
+                <p className="mb-3 font-semibold">
+                  At a show? Enter the room code from the big screen
+                </p>
+                <RoomCodeForm
+                  page="vote"
+                  label="Room code from the big screen"
+                />
+              </div>
+            </div>
+            <ShowDemo />
+          </section>
+
+          {/* What a show is made of */}
+          <section className="bg-muted">
+            <div className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-28">
+              <div>
+                <h2 className="text-4xl leading-tight font-bold text-balance sm:text-5xl">
+                  Your jokes, your awards.
+                </h2>
+                <p className="text-muted-foreground mt-5 max-w-md text-lg leading-snug">
+                  Every category is one you make up, for the people in the room.
+                  Pick one, pick a picture, rank a top 3, or add up the others
+                  into a grand prize.
+                </p>
+              </div>
+              <CategoryKinds />
+            </div>
+          </section>
+
+          {/* How the night runs */}
+          <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:py-28">
+            <div>
+              <h2 className="text-4xl leading-tight font-bold text-balance sm:text-5xl">
+                Just press next. The room does the rest.
+              </h2>
+              <p className="text-muted-foreground mt-5 max-w-md text-lg leading-snug">
+                Set it up beforehand, then run it from your laptop or phone, one
+                award at a time. Guests join by scanning the QR code on the big
+                screen. At each reveal, show every count, hide the numbers, or
+                crown only the winner.
+              </p>
+            </div>
+            <RunDemo />
+          </section>
+
+          {/* Any size of crowd, and the way in */}
+          <section className="bg-muted">
+            <div className="mx-auto flex w-full max-w-3xl flex-col items-center px-5 py-20 text-center sm:px-8 lg:py-28">
+              <ShapeMarks />
+              <h2 className="mt-6 text-4xl leading-tight font-bold text-balance sm:text-5xl">
+                Room for everyone.
+              </h2>
+              <p className="text-muted-foreground mt-5 max-w-xl text-lg leading-snug text-balance">
+                From a dinner party to a whole company, everyone joins with the
+                room code and votes at once. Free, and nobody signs up.
+              </p>
+              <div className="mt-10">
+                <CreateShowButton />
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* One quiet row: the name, then the links, brighter on hover */}
+        <footer className="text-muted-foreground mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-10 text-sm sm:px-8">
+          <span className="text-foreground font-bold">AwardBro</span>
+          <nav aria-label="Footer" className="flex flex-wrap gap-x-6 gap-y-2">
             <a
               href="https://ko-fi.com/1martin"
               target="_blank"
               rel="noopener noreferrer"
+              className="hover:text-foreground -my-3 inline-block py-3"
             >
-              <Heart className="h-4 w-4" />
               Support
             </a>
-          </Button>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="flex min-h-screen w-full items-center justify-center px-4 pt-14">
-        <motion.div
-          className="mx-auto flex max-w-3xl flex-col items-center justify-center gap-8 text-center"
-          initial="hidden"
-          animate="visible"
-          variants={stagger}
-        >
-          <motion.div
-            className="bg-primary/10 text-primary inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
-            variants={fadeIn}
-          >
-            <span className="relative flex h-2 w-2">
-              <span className="bg-primary absolute inline-flex h-full w-full animate-ping rounded-full opacity-75"></span>
-              <span className="bg-primary relative inline-flex h-2 w-2 rounded-full"></span>
-            </span>
-            <AnimatedCounter target={250} suffix="+" /> award shows hosted
-          </motion.div>
-          <motion.h1
-            className="text-4xl font-extrabold tracking-tight sm:text-5xl md:text-6xl lg:text-7xl"
-            variants={fadeIn}
-          >
-            Let&apos;s Get This Party Started! 🎉
-          </motion.h1>
-          <motion.p
-            className="text-muted-foreground mt-4 px-4 text-lg sm:text-xl"
-            variants={fadeIn}
-          >
-            Create a real-time interactive award show for your team or friends.
-            Add categories, collect votes, and present winners live!
-          </motion.p>
-          <motion.div
-            id="join"
-            className="mx-auto mt-8 w-full max-w-md scroll-mt-24 px-4 text-left"
-            variants={fadeIn}
-          >
-            <p className="mb-2 text-sm font-medium">
-              At a show? Enter the room code from the big screen
-            </p>
-            <RoomCodeForm page="vote" label="Room code from the big screen" />
-          </motion.div>
-          <motion.div
-            className="mx-auto mt-8 flex w-full max-w-md flex-col items-center gap-3 px-4"
-            variants={fadeIn}
-          >
-            <p className="text-muted-foreground text-sm">Hosting a show?</p>
-            <Button asChild size="lg" variant="outline" className="h-12 px-8">
-              <Link href="/create">
-                Create Award Show <CirclePlus className="h-5 w-5" />
-              </Link>
-            </Button>
-            {isManaging ? (
-              <div className="w-full text-left">
-                <p className="text-muted-foreground mb-2 text-sm">
-                  Enter your show&apos;s room code to manage it
-                </p>
-                <RoomCodeForm
-                  page="manage"
-                  label="Your show's room code"
-                  focusOnMount
-                />
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setIsManaging(true)}
-                className="text-muted-foreground hover:text-primary text-sm underline underline-offset-4 transition-colors"
-              >
-                Already hosting? Manage your show
-              </button>
-            )}
-          </motion.div>
-          <motion.p
-            className="text-muted-foreground mt-4 text-sm"
-            variants={fadeIn}
-          >
-            Free to use • No sign-up required
-          </motion.p>
-        </motion.div>
-      </section>
-
-      {/* Features Section */}
-      <section className="bg-muted/50 w-full border-t">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-24">
-          <motion.h2
-            className="text-center text-2xl font-bold sm:text-3xl lg:text-4xl"
-            initial="hidden"
-            whileInView="visible"
-            variants={fadeIn}
-            viewport={{ once: true }}
-          >
-            Simple & Fun Award Shows
-          </motion.h2>
-          <motion.div
-            className="mt-8 grid gap-6 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3"
-            initial="hidden"
-            whileInView="visible"
-            variants={stagger}
-            viewport={{ once: true }}
-          >
-            <FeatureCard
-              icon={Users}
-              title="Perfect for Any Group"
-              description="Host award shows for company events, team celebrations, or social gatherings with unlimited participants."
-            />
-            <FeatureCard
-              icon={Vote}
-              title="Easy Voting"
-              description="Participants vote instantly from any device - no registration required."
-            />
-            <FeatureCard
-              icon={Presentation}
-              title="Live Presentations"
-              description="Dynamic big-screen display with live vote tracking and winner reveals."
-            />
-            <FeatureCard
-              icon={Zap}
-              title="Quick Setup"
-              description="Ready in 2 minutes - just add your categories and start."
-            />
-            <FeatureCard
-              icon={Lock}
-              title="Host Controls"
-              description="Run the show from your own manage page, kept to you with a password."
-            />
-            <FeatureCard
-              icon={Timer}
-              title="Real-time Updates"
-              description="See votes come in live as people make their choice."
-            />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* How It Works Section */}
-      <section className="w-full border-t">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:py-24">
-          <motion.h2
-            className="text-center text-2xl font-bold sm:text-3xl lg:text-4xl"
-            initial="hidden"
-            whileInView="visible"
-            variants={fadeIn}
-            viewport={{ once: true }}
-          >
-            How It Works
-          </motion.h2>
-          <motion.div
-            className="mt-8 grid gap-6 sm:mt-16 sm:grid-cols-2 lg:grid-cols-3"
-            initial="hidden"
-            whileInView="visible"
-            variants={stagger}
-            viewport={{ once: true }}
-          >
-            <StepCard
-              number="1"
-              title="Create Your Event"
-              description="Give your award show a name and a password, and get a room code for your guests."
-            />
-            <StepCard
-              number="2"
-              title="Customize Categories"
-              description="Add your award categories and nominations for people to vote on."
-            />
-            <StepCard
-              number="3"
-              title="Go Live"
-              description="Put the big screen up: guests scan the QR code or enter the room code, and you reveal the winners."
-            />
-          </motion.div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-muted/50 w-full border-t">
-        <div className="mx-auto max-w-7xl px-4 py-16">
-          <div className="flex flex-col items-center justify-center text-center">
-            <h3 className="text-xl font-semibold">AwardBro</h3>
-            <p className="text-muted-foreground mt-4 max-w-md">
-              Create interactive award shows with live voting and real-time
-              results. Perfect for team events, celebrations, and social
-              gatherings.
-            </p>
-            <div className="mt-8 flex flex-wrap justify-center gap-6">
-              <Link
-                href="/create"
-                className="text-muted-foreground hover:text-primary text-sm transition-colors"
-              >
-                Create Show
-              </Link>
-              <a
-                href="https://ko-fi.com/1martin"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground text-sm transition-colors hover:text-pink-500"
-              >
-                Support ❤️
-              </a>
-              <a
-                href="https://github.com/martinbartolo/awardbro/issues"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary text-sm transition-colors"
-              >
-                Report a Bug
-              </a>
-            </div>
-            <div className="mt-8 w-full border-t pt-8 text-center">
-              <p className="text-muted-foreground text-sm">
-                © {new Date().getFullYear()} AwardBro. Created by{" "}
-                <a
-                  href="https://martinbartolo.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline"
-                >
-                  Martin Bartolo
-                </a>
-              </p>
-            </div>
-          </div>
-        </div>
-      </footer>
-    </main>
-  );
-}
-
-function FeatureCard({
-  icon: Icon,
-  title,
-  description,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  title: string;
-  description: string;
-}) {
-  return (
-    <motion.div className="bg-card rounded-lg border p-6" variants={fadeIn}>
-      <Icon className="text-primary h-12 w-12" />
-      <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-      <p className="text-muted-foreground mt-2">{description}</p>
-    </motion.div>
-  );
-}
-
-function StepCard({
-  number,
-  title,
-  description,
-}: {
-  number: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <motion.div className="bg-card rounded-lg border p-6" variants={fadeIn}>
-      <div className="bg-primary text-primary-foreground flex h-12 w-12 items-center justify-center rounded-full text-2xl font-bold">
-        {number}
+            <a
+              href="https://github.com/martinbartolo/awardbro/issues"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-foreground -my-3 inline-block py-3"
+            >
+              Report a bug
+            </a>
+            <a
+              href="https://martinbartolo.com"
+              className="hover:text-foreground -my-3 inline-block py-3"
+            >
+              Made by Martin Bartolo
+            </a>
+          </nav>
+        </footer>
       </div>
-      <h3 className="mt-4 text-xl font-semibold">{title}</h3>
-      <p className="text-muted-foreground mt-2">{description}</p>
-    </motion.div>
+    </>
   );
 }

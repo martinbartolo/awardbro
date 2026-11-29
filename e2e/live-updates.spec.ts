@@ -6,6 +6,7 @@ import {
   createShow,
   expect,
   expectResults,
+  outcome,
   runShow,
   runStep,
   test,
@@ -15,9 +16,10 @@ import {
 
 /**
  * Pages fetch the show anyway every 30 seconds (FALLBACK_REFETCH_MS). Anything they show well
- * before that came from a live event.
+ * before that came from a live event. 10 seconds, not less: with the whole suite running side by
+ * side (the accessibility scans and screenshots too), an event's fetch can take several seconds.
  */
-const LIVE = { timeout: 5_000 };
+const LIVE = { timeout: 10_000 };
 
 /** The live count of votes on the big screen */
 const totalVotes = (screen: Page) =>
@@ -69,7 +71,7 @@ test("the big screen and phones follow the show as it happens", async ({
   await expect(totalVotes(screen)).toHaveText("1", LIVE);
 
   await runStep(host, "Best Film", "Close voting", "Voting closed");
-  await expect(voter.getByText("Voting has closed")).toBeVisible(LIVE);
+  await expect(outcome(voter, "Voting has closed")).toBeVisible(LIVE);
   await runStep(host, "Best Film", "Reveal the winner", "Revealed");
   await expectResults(
     screen,
@@ -100,4 +102,21 @@ test("the big screen catches up with what it missed while it couldn't listen", a
   await screen.unroute("**/api/shows/*/events");
   await waitForCategory(screen, "Best Film", { timeout: 15_000 });
   await expect(totalVotes(screen)).toHaveText("1");
+});
+
+test("the big screen follows the theme the host picks for it", async ({
+  visit,
+}) => {
+  const { host, screen } = await openShow(visit);
+  // Dark by default: the page's own colours, with nothing on <html>
+  const page = screen.locator("html");
+  await expect(page).not.toHaveAttribute("data-theme");
+
+  await host.goBack();
+  await host.getByRole("radio", { name: "Light" }).click();
+  await expect(host.getByRole("radio", { name: "Light" })).toBeChecked();
+  await expect(page).toHaveAttribute("data-theme", "light", LIVE);
+
+  await host.getByRole("radio", { name: "Dark" }).click();
+  await expect(page).not.toHaveAttribute("data-theme", LIVE);
 });

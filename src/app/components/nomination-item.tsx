@@ -3,8 +3,8 @@
 import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -15,7 +15,7 @@ import {
   NominationFields,
   usePicture,
 } from "~/app/components/nomination-fields";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { type CategoryType } from "~/generated/prisma/enums";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import {
@@ -23,7 +23,7 @@ import {
   type NominationFieldValues,
 } from "~/lib/schemas";
 import { isAdding, updateNomination } from "~/lib/show-changes";
-import { cn } from "~/lib/utils";
+import { cn, listFormat } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
 
 type Nomination = { id: string; name: string; description: string | null };
@@ -51,7 +51,7 @@ export function NominationItem({
   const adding = isAdding(nomination);
 
   return (
-    <li className="px-3 py-2">
+    <li className="px-4 py-2 sm:px-5">
       {editing ? (
         <EditNominationForm
           nomination={nomination}
@@ -59,7 +59,11 @@ export function NominationItem({
           onDone={() => setEditing(false)}
         />
       ) : (
-        <div className="flex items-center gap-3">
+        // A picture's row is one line, centred on the picture; otherwise the first line (the name,
+        // its score and the actions) lines up, with any description under it
+        <div
+          className={cn("flex gap-3", isImage ? "items-center" : "items-start")}
+        >
           {isImage && (
             <NominationDescription
               description={nomination.description}
@@ -69,7 +73,15 @@ export function NominationItem({
             />
           )}
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{nomination.name}</div>
+            {/* The name and its score on one baseline, as tall as the action buttons */}
+            <div className="flex items-baseline gap-3 py-1">
+              <div className="min-w-0 flex-1 font-medium break-words">
+                {nomination.name}
+              </div>
+              <span className="text-muted-foreground text-xs whitespace-nowrap">
+                {adding ? "Adding..." : score}
+              </span>
+            </div>
             {!isImage && (
               <NominationDescription
                 description={nomination.description}
@@ -79,24 +91,24 @@ export function NominationItem({
               />
             )}
           </div>
-          <span className="text-muted-foreground text-xs whitespace-nowrap">
-            {adding ? "Adding..." : score}
-          </span>
           {/* Nothing to edit or delete until the server has it */}
           <div
             className={cn("flex shrink-0 gap-1", adding && "invisible")}
             aria-hidden={adding || undefined}
           >
-            {categoryType !== "AGGREGATE" && (
-              <Button
+            {categoryType === "AGGREGATE" ? (
+              // No editing an aggregate's copy, but the same columns as the other categories
+              <span className="size-11 sm:size-8" />
+            ) : (
+              <TooltipButton
                 variant="ghost"
                 size="iconSm"
                 tooltip="Edit nomination"
                 aria-label={`Edit ${nomination.name}`}
                 onClick={() => setEditing(true)}
               >
-                <Pencil className="size-4" />
-              </Button>
+                <PencilSimpleIcon />
+              </TooltipButton>
             )}
             <NominationActions
               nominationId={nomination.id}
@@ -149,7 +161,7 @@ function EditNominationForm({
       onSuccess: ({ nomination: saved, mergedIn }) => {
         if (mergedIn.length) {
           toast.info(
-            `"${saved.name}" now counts together with the other "${saved.name}" in ${mergedIn.join(", ")}`,
+            `"${saved.name}" now counts together with the other "${saved.name}" in ${listFormat.format(mergedIn)}`,
           );
         } else {
           toast.success("Nomination updated");

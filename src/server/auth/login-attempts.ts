@@ -88,7 +88,10 @@ export const countLoginAttempt = async (
     if (result.counted) continue;
     if (!result.unlocksAt) {
       // The show was deleted after it was looked up
-      throw new TRPCError({ code: "NOT_FOUND", message: "Session not found" });
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "This show doesn't exist.",
+      });
     }
     const minutes = Math.max(
       1,
@@ -96,7 +99,7 @@ export const countLoginAttempt = async (
     );
     throw new TRPCError({
       code: "TOO_MANY_REQUESTS",
-      message: `Too many attempts. Please try again in ${minutes} minute${minutes === 1 ? "" : "s"}`,
+      message: `Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}.`,
     });
   }
 };

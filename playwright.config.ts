@@ -22,7 +22,13 @@ export default defineConfig({
   reporter: [[process.env.CI ? "github" : "list"], ["html", { open: "never" }]],
   timeout: 120_000,
   // Pages update from live events, within a second or two
-  expect: { timeout: 15_000 },
+  expect: {
+    timeout: 15_000,
+    // Screenshot comparisons (screenshots.spec.ts) allow for anti-aliasing, nothing more
+    toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: "disabled" },
+  },
+  // One reference per screenshot, made on Linux as in CI (no platform suffix)
+  snapshotPathTemplate: "{testDir}/screenshots/{arg}{ext}",
   use: {
     baseURL: `http://localhost:${port}`,
     trace: "retain-on-failure",

@@ -33,7 +33,7 @@ export default async function ManagePage({
   });
 
   if (!(await hasManageAccess(code))) {
-    return <PasswordPage code={code} name={name} />;
+    return <PasswordPage code={code} name={name} page="manage" />;
   }
 
   return (

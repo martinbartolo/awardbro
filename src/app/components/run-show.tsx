@@ -1,27 +1,41 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import {
+  ArrowLeftIcon,
+  ArrowSquareOutIcon,
+  CrownSimpleIcon,
+  WarningCircleIcon,
+} from "@phosphor-icons/react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink } from "lucide-react";
 import Link from "next/link";
 
 import { CategoryTypeBadge } from "~/app/components/category-fields";
+import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
+import { StageStepper } from "~/app/components/stage-stepper";
+import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
 import { Label } from "~/components/ui/label";
+import { useWakeLock } from "~/lib/hooks/useBigScreen";
 import { useHostShow } from "~/lib/hooks/useHostShow";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { showPaths } from "~/lib/join";
+import { getScoreLabel, revealOptions, visibleScores } from "~/lib/scoring";
 import { updateCategory } from "~/lib/show-changes";
 import {
+  AGGREGATE_STAGES,
   applyStage,
+  isWaiting,
   type ServerStage,
-  STAGE_LABELS,
+  STAGE_HINTS,
+  stageLabel,
   stageOf,
   stepsFor,
+  VOTING_STAGES,
 } from "~/lib/stages";
-import { cn } from "~/lib/utils";
+import { cn, getOrdinal } from "~/lib/utils";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
 
 type Session = RouterOutputs["award"]["getSession"];
@@ -30,8 +44,9 @@ type RevealOptions = { hideVoteCounts?: boolean; winnerOnly?: boolean };
 
 /**
  * The host's controls during the show, one category at a time in the running order: open voting,
- * close it, reveal the winner, then on to the next. One primary button does the next step. Made
- * for a phone, so the host can run the show from beside the big screen.
+ * close it, reveal the winner, then on to the next. One main button takes the next step. Two
+ * columns on a laptop (the category, and the running order beside it), one on a phone, so the
+ * host can run the show from beside the big screen.
  */
 export function RunShow({
   code,
@@ -48,10 +63,15 @@ export function RunShow({
   // The category the host picked from the running order, if any
   const [selectedId, setSelectedId] = useState<string | null>(null);
   // Otherwise the one on the big screen, or the next one to reveal
+  const onScreen = categories.find(c => c.isActive);
   const current =
     categories.find(c => c.id === selectedId) ??
-    categories.find(c => c.isActive) ??
+    onScreen ??
     nextToReveal(categories);
+  // A step took the focused button away (it changed, or Next moved on): focus the next one
+  const refocusRef = useRef(false);
+  // The host's phone stays awake between awards
+  useWakeLock();
 
   const showChange = useShowChange();
   const setStage = useMutation(
@@ -72,106 +92,148 @@ export function RunShow({
   );
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 px-4 py-6">
-      <header className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">{session.name}</h1>
+    <div className="mx-auto w-full max-w-6xl px-4 py-5 sm:px-6 lg:py-8">
+      {/* On a phone the links go under the show's name, so the name is never cut short */}
+      <header className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-xl font-bold text-balance">{session.name}</h1>
           <p className="text-muted-foreground text-sm">
-            Room code{" "}
-            <span className="text-foreground font-mono font-bold tracking-wide">
+            Running the show · Room{" "}
+            <span className="text-foreground font-bold tracking-wide">
               {code}
             </span>
           </p>
         </div>
-        <nav className="flex shrink-0 flex-col items-end gap-1">
-          <Button asChild variant="ghost" size="sm">
-            <Link href={showPaths.present(code)} target="_blank">
-              Big screen
-              <ExternalLink className="size-4" />
-            </Link>
-          </Button>
+        <nav className="-ml-3 flex flex-wrap items-center gap-1 sm:ml-0">
           <Button asChild variant="ghost" size="sm">
             <Link href={showPaths.manage(code)}>
-              <ArrowLeft className="size-4" />
+              <ArrowLeftIcon />
               Setup
             </Link>
           </Button>
+          <Button asChild variant="ghost" size="sm">
+            <Link href={showPaths.present(code)} target="_blank">
+              Big screen
+              <ArrowSquareOutIcon />
+            </Link>
+          </Button>
+          <ThemeToggle />
         </nav>
       </header>
 
-      {categories.length === 0 ? (
-        <p className="text-muted-foreground">
-          This show has no categories yet. Add them on the setup page.
-        </p>
-      ) : current ? (
-        <CurrentCategory
-          key={current.id}
-          category={current}
-          categories={categories}
-          isBusy={setStage.isPending || setOptions.isPending}
-          onStage={stage => {
-            // On to whatever is on the big screen next (or the next to reveal), or back to the
-            // category the host picked if the step fails
-            const picked = selectedId;
-            setSelectedId(null);
-            setStage.mutate(
-              {
-                id: current.id,
-                stage,
-                // So a step from an out-of-date page is refused, not undone
-                from: stageOf(current),
-              },
-              { onError: () => setSelectedId(picked) },
-            );
-          }}
-          onOptions={options =>
-            setOptions.mutate({ id: current.id, ...options })
-          }
-        />
-      ) : (
-        <section className="bg-card rounded-xl border p-5 text-center">
-          <h2 className="text-xl font-semibold">That&apos;s the show!</h2>
-          <p className="text-muted-foreground mt-1">
-            Every category has been revealed.
-          </p>
-        </section>
-      )}
+      {/* Where the show is, said when it changes (the card itself is replaced on Next) */}
+      <p className="sr-only" aria-live="polite">
+        {current ? `${current.name}: ${stageLabel(current)}` : ""}
+      </p>
 
-      {categories.length > 0 && (
-        <section aria-labelledby="running-order" className="space-y-2">
-          <h2 id="running-order" className="text-lg font-semibold">
-            Running order
-          </h2>
-          <ol className="divide-border divide-y rounded-xl border">
-            {categories.map((category, index) => {
-              const isCurrent = category.id === current?.id;
-              return (
-                <li key={category.id}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedId(category.id)}
-                    aria-current={isCurrent ? "step" : undefined}
-                    className={cn(
-                      "hover:bg-accent/50 flex w-full items-center gap-3 px-4 py-3 text-left",
-                      isCurrent && "bg-primary/10",
-                    )}
-                  >
-                    <span className="text-muted-foreground w-5 text-sm">
-                      {index + 1}
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-medium">
-                      {category.name}
-                    </span>
-                    <span className="text-muted-foreground text-xs">
-                      {STAGE_LABELS[stageOf(category)]}
-                    </span>
-                  </button>
-                </li>
+      {/* On a phone the main button is pinned to the bottom: room under the running order */}
+      <div className="mt-5 grid gap-5 pb-28 lg:mt-6 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 lg:pb-0">
+        {categories.length === 0 ? (
+          <QuietPanel title="No awards yet" className="lg:col-span-2">
+            Add the show&apos;s categories on the setup page.
+          </QuietPanel>
+        ) : current ? (
+          <CurrentCategory
+            key={current.id}
+            category={current}
+            categories={categories}
+            isBusy={setStage.isPending || setOptions.isPending}
+            refocusRef={refocusRef}
+            onScreen={onScreen}
+            // Picked from the running order while another award is still being voted on: the
+            // way back to it comes first, so the big button can't end that vote by mistake
+            liveElsewhere={
+              onScreen &&
+              onScreen.id !== current.id &&
+              (stageOf(onScreen) === "open" || stageOf(onScreen) === "closed")
+                ? onScreen
+                : undefined
+            }
+            onBack={() => {
+              refocusRef.current = true;
+              setSelectedId(null);
+            }}
+            onStage={stage => {
+              refocusRef.current = true;
+              // On to whatever is on the big screen next (or the next to reveal), or back to the
+              // category the host picked if the step fails
+              const picked = selectedId;
+              setSelectedId(null);
+              setStage.mutate(
+                {
+                  id: current.id,
+                  stage,
+                  // So a step from an out-of-date page is refused, not undone
+                  from: stageOf(current),
+                },
+                { onError: () => setSelectedId(picked) },
               );
-            })}
-          </ol>
-        </section>
-      )}
+            }}
+            onOptions={options =>
+              setOptions.mutate({ id: current.id, ...options })
+            }
+          />
+        ) : (
+          <QuietPanel title="That's the show!">
+            Every category has been revealed.
+          </QuietPanel>
+        )}
+
+        {categories.length > 0 && (
+          <aside
+            aria-labelledby="running-order"
+            className="bg-muted rounded-panel self-start p-3 sm:p-4"
+          >
+            <h2
+              id="running-order"
+              className="text-muted-foreground px-2 pt-1 pb-2 text-sm font-semibold"
+            >
+              Running order
+            </h2>
+            <ol className="space-y-1">
+              {categories.map((category, index) => {
+                const isCurrent = category.id === current?.id;
+                return (
+                  <li key={category.id}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(category.id)}
+                      aria-current={isCurrent ? "step" : undefined}
+                      className={cn(
+                        "focus-visible:ring-ring rounded-inner flex w-full items-baseline gap-3 px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                        isCurrent ? "bg-card shadow-soft" : "hover:bg-card/60",
+                      )}
+                    >
+                      {/* Centred on the name's first line (h-6, its line height) */}
+                      <span className="flex h-6 shrink-0 items-center self-start">
+                        <ShapeMark index={index} />
+                      </span>
+                      <span
+                        className={cn(
+                          "min-w-0 flex-1 leading-snug",
+                          isCurrent ? "font-semibold" : "font-medium",
+                        )}
+                      >
+                        {category.name}
+                      </span>
+                      <span
+                        className={cn(
+                          "shrink-0 text-xs",
+                          isCurrent
+                            ? "text-primary font-semibold"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {stageLabel(category)}
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          </aside>
+        )}
+      </div>
     </div>
   );
 }
@@ -181,12 +243,23 @@ function CurrentCategory({
   category,
   categories,
   isBusy,
+  refocusRef,
+  onScreen,
+  liveElsewhere,
+  onBack,
   onStage,
   onOptions,
 }: {
   category: Category;
   categories: Category[];
   isBusy: boolean;
+  /** Set when a step was taken, so the next step's button takes the focus */
+  refocusRef: React.RefObject<boolean>;
+  /** The category on the big screen, if any */
+  onScreen?: Category;
+  /** Another category on the big screen that's being voted on, or waiting for its reveal */
+  liveElsewhere?: Category;
+  onBack: () => void;
   onStage: (stage: ServerStage) => void;
   onOptions: (options: RevealOptions) => void;
 }) {
@@ -194,7 +267,7 @@ function CurrentCategory({
   const isAggregate = category.type === "AGGREGATE";
   const isVoting = !isAggregate && (stage === "open" || stage === "closed");
   const voters = useLiveVoters(category, stage === "open");
-  const { primary, others, notes, showOptions } = stepsFor({
+  const steps = stepsFor({
     stage,
     isAggregate,
     voters,
@@ -202,93 +275,287 @@ function CurrentCategory({
     unrevealedSources: category.sourceCategories
       .filter(source => !source.revealed)
       .map(source => source.name),
-    onScreen: categories.find(c => c.isActive && c.id !== category.id)?.name,
+    onScreen: onScreen?.id === category.id ? undefined : onScreen?.name,
   });
+  // With an award live on the big screen, this one's step is the quiet one: it would end that
+  const primary = liveElsewhere ? null : steps.primary;
+  const others =
+    liveElsewhere && steps.primary
+      ? [steps.primary, ...steps.others]
+      : steps.others;
+  // A category that's done shows as revealed in the stepper, and an aggregate's hidden results
+  // (it has no voting to close) as not revealed yet
+  const shownStage =
+    stage === "done"
+      ? "revealed"
+      : isAggregate && stage === "closed"
+        ? "ready"
+        : stage;
+  const stages = isAggregate ? AGGREGATE_STAGES : VOTING_STAGES;
+
+  // After a step, the focus goes to the next one (or the heading) rather than the page's start
+  const heading = useRef<HTMLHeadingElement>(null);
+  const firstAction = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!refocusRef.current) return;
+    refocusRef.current = false;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body) return;
+    (firstAction.current ?? heading.current)?.focus();
+  }, [refocusRef, category.id, stage]);
+
+  // While a step is saving, its buttons wait: aria-disabled rather than disabled, so the focused
+  // one keeps the focus
+  const take = (next: ServerStage) => {
+    if (!isBusy) onStage(next);
+  };
+  const setOption = (options: RevealOptions) => {
+    if (!isBusy) onOptions(options);
+  };
+  // The main button: back to the award that's live, or this one's next step
+  const main = liveElsewhere
+    ? {
+        label: (
+          <>
+            <ArrowLeftIcon weight="bold" />
+            Back to {liveElsewhere.name}
+          </>
+        ),
+        onClick: onBack,
+        disabled: false,
+      }
+    : primary && {
+        label: primary.label,
+        onClick: () => take(primary.stage),
+        disabled: primary.disabled,
+      };
 
   return (
     <section
       aria-labelledby="current-category"
-      className="bg-card space-y-4 rounded-xl border p-5"
+      className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:p-9"
     >
-      <div className="space-y-1">
-        <p className="text-muted-foreground text-sm">
-          Category {categories.indexOf(category) + 1} of {categories.length} ·{" "}
-          <span className="text-foreground font-medium">
-            {STAGE_LABELS[stage]}
-          </span>
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 id="current-category" className="text-2xl font-semibold">
-            {category.name}
-          </h2>
-          <CategoryTypeBadge
-            type={category.type}
-            rankingTop={category.rankingTop}
-          />
-        </div>
+      {/* The type badge centred on the title: a pill on its baseline looks low */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h2
+          ref={heading}
+          id="current-category"
+          tabIndex={-1}
+          className="text-3xl leading-tight font-bold text-balance outline-none lg:text-4xl"
+        >
+          {category.name}
+        </h2>
+        <CategoryTypeBadge
+          type={category.type}
+          rankingTop={category.rankingTop}
+        />
       </div>
+      <p className="text-muted-foreground mt-2 font-medium">
+        Award {categories.indexOf(category) + 1} of {categories.length}
+      </p>
+
+      {/* Where the category is, along the track of its stages */}
+      <StageStepper stages={stages} current={shownStage} className="mt-6" />
 
       {isVoting && (
-        <p className="text-lg" aria-live="polite">
-          {voters === 1 ? "1 person has" : `${voters} people have`} voted
-        </p>
+        <div
+          className="bg-muted rounded-inner mt-6 flex flex-wrap items-baseline gap-x-3 px-6 py-5"
+          aria-live="polite"
+          aria-atomic
+        >
+          <span className="text-6xl leading-none font-bold tabular-nums">
+            {voters}
+          </span>
+          <span className="text-muted-foreground text-lg">
+            {voters === 1 ? "person has" : "people have"} voted
+          </span>
+        </div>
       )}
 
-      {showOptions && (
-        <fieldset className="space-y-3">
-          <legend className="mb-2 text-sm font-medium">The reveal shows</legend>
+      {(stage === "revealed" || stage === "done") && (
+        <Results category={category} />
+      )}
+
+      <p className="text-muted-foreground mt-5 max-w-prose text-lg leading-snug">
+        {isAggregate && stage === "ready"
+          ? "No voting here. This adds up earlier awards."
+          : isAggregate && stage === "closed"
+            ? "Results hidden. Reveal them again when you're ready."
+            : STAGE_HINTS[stage]}
+      </p>
+      {liveElsewhere ? (
+        <Warning>
+          {liveElsewhere.name} is on the big screen
+          {stageOf(liveElsewhere) === "open"
+            ? " with voting open"
+            : ", waiting for its reveal"}
+          . {others[0]?.label ?? "A step here"} takes it off.
+        </Warning>
+      ) : (
+        <>
+          {steps.notes.map(note => (
+            <p key={note} className="text-foreground mt-2 max-w-prose">
+              {note}
+            </p>
+          ))}
+          {steps.warning && <Warning>{steps.warning}</Warning>}
+        </>
+      )}
+
+      {steps.showOptions && !liveElsewhere && (
+        <fieldset className="mt-5 space-y-3">
+          <legend className="mb-3 font-semibold">The reveal shows</legend>
           <RevealOption
             id="hide-vote-counts"
             label="Hide vote counts"
             description="The order without numbers."
             checked={category.hideVoteCounts}
-            disabled={isBusy}
-            onChange={hideVoteCounts => onOptions({ hideVoteCounts })}
+            onChange={hideVoteCounts => setOption({ hideVoteCounts })}
           />
           <RevealOption
             id="winner-only"
             label="Winner only"
             description="Only first place."
             checked={category.winnerOnly}
-            disabled={isBusy}
-            onChange={winnerOnly => onOptions({ winnerOnly })}
+            onChange={winnerOnly => setOption({ winnerOnly })}
           />
           {isAggregate && (
-            <p className="text-muted-foreground text-xs">
+            <p className="text-muted-foreground text-sm">
               The options of the categories it adds up apply too.
+            </p>
+          )}
+          {stage === "revealed" && (
+            <p className="text-muted-foreground text-sm">
+              Changes show on the big screen straight away.
             </p>
           )}
         </fieldset>
       )}
 
-      {notes.map(note => (
-        <p key={note} className="text-muted-foreground text-sm">
-          {note}
-        </p>
-      ))}
-
-      {primary && (
-        <Button
-          size="lg"
-          className="w-full"
-          disabled={isBusy || primary.disabled}
-          onClick={() => onStage(primary.stage)}
-        >
-          {primary.label}
-        </Button>
+      {/* The quieter steps (back, or off the screen), well clear of the main button */}
+      {others.length > 0 && (
+        <div className="mt-6 flex flex-wrap gap-3 lg:order-last lg:mt-4">
+          {others.map((step, index) => (
+            <Button
+              key={step.label}
+              ref={!main && index === 0 ? firstAction : undefined}
+              variant="quiet"
+              size="pill"
+              className="h-auto min-h-12 py-2 whitespace-normal"
+              disabled={step.disabled}
+              aria-disabled={isBusy || undefined}
+              onClick={() => take(step.stage)}
+            >
+              {step.label}
+            </Button>
+          ))}
+        </div>
       )}
-      {others.map(step => (
-        <Button
-          key={step.label}
-          variant="ghost"
-          className="w-full"
-          disabled={isBusy}
-          onClick={() => onStage(step.stage)}
-        >
-          {step.label}
-        </Button>
-      ))}
+
+      {/* The main step: pinned to the bottom of a phone, so it's always in the same place under
+          the thumb, and at the foot of the card on a laptop */}
+      {main && (
+        <div className="bg-background/95 border-secondary fixed inset-x-0 bottom-0 z-20 border-t-2 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:static lg:z-auto lg:mt-auto lg:border-0 lg:bg-transparent lg:p-0 lg:pt-8 lg:backdrop-blur-none">
+          <Button
+            ref={firstAction}
+            size="pillLg"
+            className="shadow-lift h-auto min-h-14 w-full py-3 whitespace-normal lg:w-auto"
+            disabled={main.disabled}
+            aria-disabled={(!liveElsewhere && isBusy) || undefined}
+            onClick={main.onClick}
+          >
+            {main.label}
+          </Button>
+        </div>
+      )}
     </section>
+  );
+}
+
+/** A note that a step changes what the room is watching */
+function Warning({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="border-warning/60 bg-warning/10 rounded-inner text-foreground mt-4 flex max-w-prose items-start gap-2.5 border-2 px-4 py-3 font-medium">
+      <WarningCircleIcon
+        weight="bold"
+        aria-hidden
+        className="text-warning mt-0.5 size-5 shrink-0"
+      />
+      <span>{children}</span>
+    </p>
+  );
+}
+
+/**
+ * The results as the big screen shows them (winner only and hidden counts too), so the host
+ * can read out the winner without turning round to the screen
+ */
+function Results({ category }: { category: Category }) {
+  // What the audience sees, from the category's own options (and its sources'), so a change
+  // shows before the server answers
+  const shown = visibleScores(
+    { ...revealOptions(category), revealed: true },
+    category.nominations.map(n => n.score ?? 0),
+  );
+  const placed = category.nominations
+    .map((nomination, i) => ({ ...nomination, ...shown[i]! }))
+    .filter(n => n.place !== null)
+    .sort((a, b) => a.place! - b.place!);
+  const winners = placed.filter(n => n.place === 1);
+  const rest = placed.filter(n => n.place !== 1);
+  const unit = (score: number) => `${score} ${getScoreLabel(category, score)}`;
+
+  if (winners.length === 0) {
+    return (
+      <p className="bg-muted rounded-inner mt-6 px-6 py-5 text-lg font-semibold">
+        Nobody voted, so there&apos;s no winner.
+      </p>
+    );
+  }
+  return (
+    <div className="bg-muted rounded-inner mt-6 px-6 py-5">
+      <ul className="space-y-1">
+        {winners.map(winner => (
+          <li
+            key={winner.id}
+            className="flex flex-wrap items-baseline gap-x-3 text-3xl leading-tight font-bold text-balance"
+          >
+            <span className="flex items-baseline gap-2.5">
+              <CrownSimpleIcon
+                weight="fill"
+                aria-label={winners.length > 1 ? "Tied winner" : "Winner"}
+                className="text-winner size-6 shrink-0 translate-y-0.5"
+              />
+              {winner.name}
+            </span>
+            {winner.score !== null && (
+              <span className="text-muted-foreground text-lg font-semibold tabular-nums">
+                {unit(winner.score)}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {rest.length > 0 && (
+        <ol className="border-border mt-4 space-y-1.5 border-t-2 pt-4">
+          {rest.map(nomination => (
+            <li key={nomination.id} className="flex items-baseline gap-3">
+              <span className="text-muted-foreground w-9 shrink-0 text-sm font-semibold tabular-nums">
+                {getOrdinal(nomination.place!)}
+              </span>
+              <span className="min-w-0 flex-1 font-medium">
+                {nomination.name}
+              </span>
+              {nomination.score !== null && (
+                <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
+                  {unit(nomination.score)}
+                </span>
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
   );
 }
 
@@ -298,13 +565,7 @@ function CurrentCategory({
  */
 const nextToReveal = (categories: Category[]) => {
   const unrevealed = categories.filter(c => !c.revealed);
-  return (
-    unrevealed.find(
-      c =>
-        c.type !== "AGGREGATE" ||
-        c.sourceCategories.every(source => source.revealed),
-    ) ?? unrevealed[0]
-  );
+  return unrevealed.find(c => !isWaiting(c)) ?? unrevealed[0];
 };
 
 /**
@@ -327,31 +588,55 @@ function RevealOption({
   label,
   description,
   checked,
-  disabled,
   onChange,
 }: {
   id: string;
   label: string;
   description: string;
   checked: boolean;
-  disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
   return (
-    <div className="flex items-start gap-3">
+    <div className="bg-muted rounded-inner flex items-start gap-3 px-4 py-3">
       <Checkbox
         id={id}
         checked={checked}
-        disabled={disabled}
         onCheckedChange={value => onChange(value === true)}
         aria-describedby={`${id}-description`}
+        className="border-input mt-0.5 size-5 rounded-md border-2"
       />
       <div className="space-y-1 leading-none">
-        <Label htmlFor={id}>{label}</Label>
+        <Label htmlFor={id} className="text-base">
+          {label}
+        </Label>
         <p id={`${id}-description`} className="text-muted-foreground text-sm">
           {description}
         </p>
       </div>
     </div>
+  );
+}
+
+/** A card with the shape set, for the run view's start and end: no awards yet, or the show done */
+function QuietPanel({
+  title,
+  className,
+  children,
+}: {
+  title: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      className={cn(
+        "bg-card rounded-panel flex flex-col items-center px-6 py-16 text-center",
+        className,
+      )}
+    >
+      <ShapeMarks className="mb-5" />
+      <h2 className="text-3xl font-bold">{title}</h2>
+      <p className="text-muted-foreground mt-2">{children}</p>
+    </section>
   );
 }

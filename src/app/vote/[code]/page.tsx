@@ -1,5 +1,6 @@
 import { type Metadata } from "next";
 
+import { DeviceTheme } from "~/app/components/device-theme";
 import { LiveVotingSession } from "~/app/components/live-voting-session";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
@@ -73,12 +74,13 @@ export default async function VotePage({
       : undefined;
 
   return (
-    <main className="bg-background text-foreground flex min-h-screen flex-col items-center justify-center">
+    <>
+      <DeviceTheme />
       <LiveVotingSession
         initialShow={show}
         initialMyVotes={initialMyVotes}
         code={code}
       />
-    </main>
+    </>
   );
 }

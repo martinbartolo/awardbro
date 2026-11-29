@@ -1,6 +1,12 @@
 "use client";
 
-import { ImageIcon, Layers, ListOrdered, Vote } from "lucide-react";
+import {
+  CheckSquareOffsetIcon,
+  type Icon,
+  ImageIcon,
+  ListNumbersIcon,
+  StackIcon,
+} from "@phosphor-icons/react";
 import { type Control } from "react-hook-form";
 
 import { SourceCategoryCheckboxes } from "~/app/components/source-category-checkboxes";
@@ -16,7 +22,7 @@ import {
 import { Input } from "~/components/ui/input";
 import { Textarea } from "~/components/ui/textarea";
 import { type CategoryType } from "~/generated/prisma/enums";
-import { STAGE_LABELS, stageOf } from "~/lib/stages";
+import { isWaiting, stageLabel, stageOf } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 
 /** The category types, in the order they're offered, each with what it means for voters */
@@ -25,35 +31,35 @@ export const CATEGORY_TYPES: Record<
   {
     label: string;
     description: string;
-    icon: typeof Vote;
-    /** Its badge's colours on the manage page (a normal category has no badge) */
-    badgeClassName?: string;
+    icon: Icon;
+    /** Its icon's colour in its badge (a mark colour); a normal category has no badge */
+    iconClassName?: string;
   }
 > = {
   NORMAL: {
     label: "Normal",
     description: "Voters pick one nomination.",
-    icon: Vote,
+    icon: CheckSquareOffsetIcon,
   },
   IMAGE: {
     label: "Image",
     description: "Voters pick one picture. Each nomination is a picture link.",
     icon: ImageIcon,
-    badgeClassName: "bg-blue-500/15 text-blue-600",
+    iconClassName: "text-mark-2",
   },
   RANKING: {
     label: "Ranking",
     description:
       "Voters rank their favourites. Higher places score more points.",
-    icon: ListOrdered,
-    badgeClassName: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+    icon: ListNumbersIcon,
+    iconClassName: "text-mark-3",
   },
   AGGREGATE: {
     label: "Aggregate",
     description:
       "Adds up the results of other categories. No voting of its own.",
-    icon: Layers,
-    badgeClassName: "bg-purple-500/15 text-purple-600 dark:text-purple-400",
+    icon: StackIcon,
+    iconClassName: "text-mark-1",
   },
 };
 
@@ -65,29 +71,32 @@ export function CategoryTypeBadge({
   type: CategoryType;
   rankingTop: number | null;
 }) {
-  const { label, icon: Icon, badgeClassName } = CATEGORY_TYPES[type];
-  if (!badgeClassName) return null;
+  const { label, icon: Icon, iconClassName } = CATEGORY_TYPES[type];
+  if (!iconClassName) return null;
   return (
+    // The type in the foreground colour, its icon in a mark colour (readable in both themes)
     <Badge
       variant="secondary"
-      className={cn("gap-1 px-2.5 py-1", badgeClassName)}
+      className="bg-muted text-foreground gap-1.5 rounded-full px-2.5 py-1 whitespace-nowrap"
     >
-      <Icon className="h-3.5 w-3.5" />
+      <Icon weight="duotone" className={cn("size-3.5", iconClassName)} />
       {label}
       {type === "RANKING" && ` (Top ${rankingTop})`}
     </Badge>
   );
 }
 
-/** Where a category is in the show, next to its name on the manage page, once it has started */
+/**
+ * Where a category is in the show, next to its name on the manage page: once it has started, or
+ * while an aggregate waits for its awards
+ */
 export function CategoryStageBadge({
   category,
 }: {
-  category: Parameters<typeof stageOf>[0];
+  category: Parameters<typeof stageLabel>[0];
 }) {
-  const stage = stageOf(category);
-  if (stage === "ready") return null;
-  return <Badge variant="outline">{STAGE_LABELS[stage]}</Badge>;
+  if (stageOf(category) === "ready" && !isWaiting(category)) return null;
+  return <Badge variant="outline">{stageLabel(category)}</Badge>;
 }
 
 /** The fields the add and edit category forms have in common */

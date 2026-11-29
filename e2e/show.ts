@@ -56,7 +56,7 @@ export async function createShow(
   await host.goto("/create");
   await host.getByLabel("Name", { exact: true }).fill(name);
   await host.getByLabel("Password", { exact: true }).fill(password);
-  await host.getByRole("button", { name: "Create Award Show" }).click();
+  await host.getByRole("button", { name: "Create the show" }).click();
   await host.waitForURL(/\/manage\/[A-Z0-9]{4}$/);
   await expect(host.getByRole("heading", { name, level: 1 })).toBeVisible();
   return host.url().split("/").pop()!;
@@ -140,7 +140,7 @@ export async function addNomination(
 
 /** The host opens the run view from the manage page */
 export async function runShow(host: Page) {
-  await host.getByRole("link", { name: "Run the Show" }).click();
+  await host.getByRole("link", { name: "Run the show" }).click();
   await expect(
     host.getByRole("heading", { name: "Running order" }),
   ).toBeVisible();
@@ -152,7 +152,8 @@ export const currentCategory = (host: Page, category: string) =>
 
 /**
  * The host takes a step of the show in the run view, for the category it's on: the button's name,
- * and the stage the category is in afterwards ("Voting", "Voting closed", "Revealed")
+ * and the stage the category is in afterwards ("Voting", "Voting closed", "Revealed"), the step
+ * its stepper marks as current
  */
 export async function runStep(
   host: Page,
@@ -163,7 +164,10 @@ export async function runStep(
 ) {
   const current = currentCategory(host, category);
   await current.getByRole("button", { name: button, exact: true }).click();
-  await expect(current.getByText(stage, { exact: true })).toBeVisible(options);
+  await expect(current.locator('[aria-current="step"]')).toHaveText(
+    stage,
+    options,
+  );
 }
 
 /** The host moves on from a revealed category to the next one */
@@ -209,26 +213,39 @@ export async function waitForCategory(
 /** Text as a regular expression that matches it literally */
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/** A nomination to choose on the vote page, by its name (its description or "(Ranked 1st)" may follow) */
-const nominationButton = (voter: Page, name: string) =>
-  voter.getByRole("button", {
-    name: new RegExp(`^${literal(name)}(?=$|\\s|\\()`),
+/** A nomination tile on the vote page, by its name (its description or its place may follow) */
+const nominationTile = (voter: Page, role: "radio" | "button", name: string) =>
+  voter.getByRole(role, {
+    name: new RegExp(`^${literal(name)}(?=$|\\s)`),
   });
 
+/** What the vote page says in place of the tiles, by its heading: "Your vote is in", "Voting has closed" */
+export const outcome = (voter: Page, heading: string) =>
+  voter.getByRole("status").filter({
+    has: voter.getByRole("heading", { name: heading }),
+  });
+
+/** The voter's vote as the page shows it once it's in: "You voted for …" */
+export const voteIsIn = (voter: Page) => outcome(voter, "Your vote is in");
+
 /**
- * A voter votes (or changes their vote) in a normal or image category, and waits until the
- * server has saved it. With `waitForServer: false`, only until the page shows it.
+ * A voter votes in a normal or image category, or with `change`, changes the vote they have, and
+ * waits until the server has saved it. With `waitForServer: false`, only until the page shows it.
  */
 export async function vote(
   voter: Page,
   nomination: string,
   {
+    change = false,
     waitForServer = true,
     ...options
-  }: { timeout?: number; waitForServer?: boolean } = {},
+  }: { change?: boolean; timeout?: number; waitForServer?: boolean } = {},
 ) {
-  await nominationButton(voter, nomination).click();
-  // The page shows the vote as cast before the server answers, so wait for the call itself:
+  if (change) {
+    await voter.getByRole("button", { name: "Change my vote" }).click();
+  }
+  await nominationTile(voter, "radio", nomination).click();
+  // The page shows the vote as in before the server answers, so wait for the call itself:
   // a host action straight after it could otherwise reach the server first (tRPC batches
   // calls, so it's found by name in the address)
   const saved = waitForServer
@@ -236,33 +253,38 @@ export async function vote(
         response => response.url().includes("award.vote") && response.ok(),
       )
     : undefined;
-  await voter.getByRole("button", { name: /^(Cast|Update) Vote$/ }).click();
-  await expect(voter.getByText("(Submitted)").locator("..")).toContainText(
-    nomination,
+  await voter.getByRole("button", { name: `Vote for ${nomination}` }).click();
+  await expect(voteIsIn(voter)).toContainText(
+    `You voted for ${nomination}.`,
     options,
   );
   await saved;
 }
 
-/** A voter ranks nominations, best first, replacing any ranking they had */
-export async function rank(voter: Page, nominations: string[]) {
-  const remove = voter.getByRole("button", { name: /^Remove / });
-  while ((await remove.count()) > 0) await remove.first().click();
-  for (const nomination of nominations) {
-    await nominationButton(voter, nomination).click();
+/** A voter ranks nominations, best first, or with `change`, replaces the ranking they have */
+export async function rank(
+  voter: Page,
+  nominations: string[],
+  { change = false } = {},
+) {
+  // A change starts from the ranking in: start again for a new one
+  if (change) {
+    await voter.getByRole("button", { name: "Change my ranking" }).click();
+    await voter.getByRole("button", { name: "Start again" }).click();
   }
-  // The page shows nothing new once a changed ranking is saved, so wait for the call itself
+  for (const nomination of nominations) {
+    await nominationTile(voter, "button", nomination).click();
+  }
+  // The page shows the ranking as in before the server answers, so wait for the call itself
   // (tRPC batches calls, so it's found by name in the address)
   const saved = voter.waitForResponse(
     response => response.url().includes("award.submitRanking") && response.ok(),
   );
   await voter
-    .getByRole("button", { name: /^(Submit|Update) Rankings$/ })
+    .getByRole("button", { name: `Submit my top ${nominations.length}` })
     .click();
   await saved;
-  await expect(
-    voter.getByRole("button", { name: "Update Rankings" }),
-  ).toBeEnabled();
+  await expect(outcome(voter, "Your ranking is in")).toBeVisible();
 }
 
 /**
@@ -278,10 +300,17 @@ export async function expectResults(
   const list = screen.getByRole("list", { name: `${category} results` });
   await expect(list.getByRole("listitem")).toHaveText(
     results.map(([name, score], index) => {
-      const winner = index === 0 ? "🏆 Winner\\s*" : "";
+      const winner = index === 0 ? "Winner\\s*" : "";
       const shown = score ? `\\s*${score.replace(" ", "\\s*")}` : "";
       return new RegExp(`^${winner}${literal(name)}${shown}$`);
     }),
     options,
   );
+}
+
+/** Opens a page and waits until it has settled: fonts loaded, its scene faded in */
+export async function settled(page: Page, path: string) {
+  await page.goto(path);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(800);
 }

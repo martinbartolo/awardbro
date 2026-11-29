@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { normalizeRoomCode } from "./join";
+import { EXAMPLE_CODE, normalizeRoomCode, ROOM_CODE } from "./join";
 
 describe("normalizeRoomCode", () => {
   it("ignores case and spaces", () => {
@@ -13,5 +13,11 @@ describe("normalizeRoomCode", () => {
     "https://awardbro.com/vote/G34R?x=1#top",
   ])("reads the code from the link %s", link => {
     expect(normalizeRoomCode(link)).toBe("G34R");
+  });
+});
+
+describe("EXAMPLE_CODE", () => {
+  it("can never be a real show's code", () => {
+    expect(EXAMPLE_CODE).not.toMatch(ROOM_CODE);
   });
 });

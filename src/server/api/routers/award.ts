@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 
 import { type CategoryType, Prisma } from "~/generated/prisma/client";
+import { ScreenTheme } from "~/generated/prisma/enums";
 import { imageAddress, parseImageLink } from "~/lib/images";
 import { normalizeRoomCode } from "~/lib/join";
 import {
@@ -19,6 +20,7 @@ import {
   estimateVoters,
   NO_RANKED_VOTES,
   type RankedVotes,
+  revealOptions,
   type RevealOptions,
   type ScoredCategory,
   type ScoredNomination,
@@ -55,35 +57,6 @@ const scoringFields = { _count: { select: { votes: true } } } as const;
 type LoadedNomination = Omit<ScoredNomination, "ranked"> & { id: string };
 
 /**
- * What a category reveals to someone who can't manage the show. An aggregate is made of its
- * sources' scores, so it reveals no more than they do: nothing until every source is revealed,
- * only the order if any source hides its counts or shows only its winner, and only its winners
- * if any source shows only its winner. Otherwise its own
- * totals minus one source's would give another source's hidden scores.
- */
-const revealOptions = (
-  category: RevealOptions & {
-    type: CategoryType;
-    sourceCategories: RevealOptions[];
-  },
-): RevealOptions =>
-  category.type !== "AGGREGATE"
-    ? category
-    : {
-        revealed:
-          category.revealed &&
-          category.sourceCategories.every(source => source.revealed),
-        winnerOnly:
-          category.winnerOnly ||
-          category.sourceCategories.some(source => source.winnerOnly),
-        hideVoteCounts:
-          category.hideVoteCounts ||
-          category.sourceCategories.some(
-            source => source.hideVoteCounts || source.winnerOnly,
-          ),
-      };
-
-/**
  * Categories in the show's running order. Positions only tie if code from before them added a
  * category: while the release that added them was building, or after a rollback. Age then keeps
  * the order stable, and the next move renumbers them.
@@ -93,6 +66,19 @@ const runningOrder = [
   { createdAt: "asc" },
   { id: "asc" },
 ] satisfies Prisma.CategoryOrderByWithRelationInput[];
+
+/** What getSession loads with each category: its nominations for scoring, and its links */
+const scoredCategoryInclude = {
+  nominations: {
+    orderBy: { createdAt: "asc" },
+    include: scoringFields,
+  },
+  sourceCategories: { orderBy: runningOrder },
+  aggregateOf: {
+    orderBy: runningOrder,
+    select: { id: true, name: true },
+  },
+} satisfies Prisma.CategoryInclude;
 
 /** A category as loaded for scoring, with its sources when it's an aggregate */
 type ScorableCategory = ScoredCategory &
@@ -247,7 +233,7 @@ const isBusy = (error: unknown) =>
 const hostBusy = () =>
   new TRPCError({
     code: "TOO_MANY_REQUESTS",
-    message: "Couldn't save that change just now. Please try again.",
+    message: "Couldn't save that change just now. Try again.",
   });
 
 /** Turns an error from a host's transaction into one for the client */
@@ -359,8 +345,7 @@ const assertValidSources = async (
   if (validSources !== sourceIds.length) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message:
-        "Source categories must be non-aggregate categories in this show",
+      message: "An aggregate can't add up another aggregate.",
     });
   }
 };
@@ -473,13 +458,13 @@ const assertVotingOpen = (
   if (!category?.isActive) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "Voting is not currently active for this category",
+      message: "Voting isn't open for this category.",
     });
   }
   if (votingHasClosed(category)) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "Voting has closed for this category",
+      message: "Voting has closed for this category.",
     });
   }
 };
@@ -531,7 +516,7 @@ const saveVote = async <T>(
           throw new TRPCError({
             code: "BAD_REQUEST",
             message:
-              "The number of places to rank has changed. Please reload the page.",
+              "The number of places to rank has changed. Reload the page.",
           });
         }
         const found = await tx.nomination.count({
@@ -540,7 +525,7 @@ const saveVote = async <T>(
         if (found !== nominationIds.length) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "A nomination was removed. Please reload the page.",
+            message: "A nomination was removed. Reload the page.",
           });
         }
         await tx.vote.deleteMany({
@@ -554,7 +539,7 @@ const saveVote = async <T>(
     if (isBusy(error)) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: "Couldn't save your vote just now. Please try again.",
+        message: "Couldn't save your vote just now. Try again.",
       });
     }
     throw error;
@@ -582,7 +567,7 @@ export const awardRouter = createTRPCRouter({
         if (isBusy(error)) throw hostBusy();
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to create session",
+          message: "Couldn't create your show. Try again.",
           cause: error,
         });
       }
@@ -602,7 +587,7 @@ export const awardRouter = createTRPCRouter({
       if (!show) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "No show has that code",
+          message: "No show has that room code",
         });
       }
       return show;
@@ -633,6 +618,7 @@ export const awardRouter = createTRPCRouter({
               isActive: true,
               votingClosed: true,
               revealed: true,
+              sourceCategories: { select: { revealed: true } },
               aggregateOf: {
                 orderBy: runningOrder,
                 select: { id: true, name: true },
@@ -648,10 +634,23 @@ export const awardRouter = createTRPCRouter({
       if (!show) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "Session not found",
+          message: "This show doesn't exist.",
         });
       }
-      return { name: show.name, category: show.categories[0] ?? null };
+      const onScreen = show.categories[0];
+      if (!onScreen) return { name: show.name, category: null };
+      const { sourceCategories, ...category } = onScreen;
+      return {
+        name: show.name,
+        category: {
+          ...category,
+          // An aggregate's results are up only once every category it adds up is revealed, as
+          // the big screen shows them
+          revealed:
+            category.revealed &&
+            sourceCategories.every(source => source.revealed),
+        },
+      };
     }),
 
   getSession: publicProcedure
@@ -675,37 +674,76 @@ export const awardRouter = createTRPCRouter({
             categories: {
               where: input.bigScreen ? { isActive: true } : undefined,
               orderBy: runningOrder,
-              include: {
-                nominations: {
-                  orderBy: { createdAt: "asc" },
-                  include: scoringFields,
-                },
-                sourceCategories: { orderBy: runningOrder },
-                aggregateOf: {
-                  orderBy: runningOrder,
-                  select: { id: true, name: true },
-                },
-              },
+              include: scoredCategoryInclude,
             },
           },
         }),
-        // Only to check access; never sent to the client
+        // Only to check access (never sent to the client), and for the big screen, the running
+        // order, so it can say which award of the show is on it
         ctx.db.session.findUnique({
           where: { code: input.code },
-          select: { id: true, password: true },
+          select: {
+            id: true,
+            password: true,
+            categories: {
+              orderBy: runningOrder,
+              select: { id: true, revealed: true },
+              take: input.bigScreen ? undefined : 0,
+            },
+          },
         }),
       ]);
 
       if (!session || !access) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "Session not found",
+          message: "This show doesn't exist.",
         });
       }
 
       const canManage = isHost(ctx, access);
+      const onScreen = access.categories.findIndex(
+        ({ id }) => id === session.categories[0]?.id,
+      );
+      // After the last award (every one revealed, none on the screen), the big screen ends the
+      // show with each award's winners, as the audience saw them
+      const isOver =
+        input.bigScreen &&
+        onScreen === -1 &&
+        access.categories.length > 0 &&
+        access.categories.every(category => category.revealed);
+      const finale = isOver
+        ? (
+            await withScores(
+              ctx.db,
+              await ctx.db.category.findMany({
+                where: { sessionId: session.id },
+                orderBy: runningOrder,
+                include: {
+                  nominations: scoredCategoryInclude.nominations,
+                  sourceCategories: scoredCategoryInclude.sourceCategories,
+                },
+              }),
+              false,
+            )
+          ).map(category => ({
+            id: category.id,
+            name: category.name,
+            winners: category.nominations
+              .filter(nomination => nomination.place === 1)
+              .map(nomination => nomination.name),
+            hasNominations: category.nominations.length > 0,
+          }))
+        : null;
       return {
         ...session,
+        /** The category on the big screen's place in the running order (big screen only) */
+        progress:
+          onScreen === -1
+            ? null
+            : { award: onScreen + 1, of: access.categories.length },
+        /** Once the show is over, each award and its winners (big screen only) */
+        finale,
         categories: await withScores(
           ctx.db,
           session.categories,
@@ -729,7 +767,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         input.sessionId,
         { type: "show" },
-        "Failed to create category",
+        "Couldn't add the category. Try again.",
         async tx => {
           if (sourceIds.length) {
             await assertValidSources(tx, input.sessionId, sourceIds);
@@ -779,7 +817,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to update category",
+        "Couldn't save the category. Try again.",
         async tx => {
           const category = await tx.category.findUnique({
             where: { id: input.id },
@@ -792,7 +830,7 @@ export const awardRouter = createTRPCRouter({
           if (!category) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "Category not found",
+              message: "This category was deleted. Reload the page.",
             });
           }
 
@@ -806,7 +844,7 @@ export const awardRouter = createTRPCRouter({
               throw new TRPCError({
                 code: "BAD_REQUEST",
                 message:
-                  "People have already voted in this category. Reset its votes to change how many places they rank.",
+                  "People have already voted. Reset the votes to change the number of places.",
               });
             }
           }
@@ -855,7 +893,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to move category",
+        "Couldn't move the category. Try again.",
         async tx => {
           const order = await tx.category.findMany({
             where: { sessionId: session.id },
@@ -867,7 +905,7 @@ export const awardRouter = createTRPCRouter({
           if (from === -1) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "Category not found",
+              message: "This category was deleted. Reload the page.",
             });
           }
           if (to >= 0 && to < order.length) {
@@ -908,7 +946,7 @@ export const awardRouter = createTRPCRouter({
       if (!found) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "Category not found",
+          message: "This category was deleted. Reload the page.",
         });
       }
 
@@ -933,7 +971,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to create nomination",
+        "Couldn't add the nomination. Try again.",
         async tx => {
           const category = await tx.category.findUnique({
             where: { id: input.categoryId },
@@ -942,14 +980,14 @@ export const awardRouter = createTRPCRouter({
           if (!category) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "Category not found",
+              message: "This category was deleted. Reload the page.",
             });
           }
           if (category.type === "AGGREGATE") {
             // Its nominations are copied from its sources
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message: "Add nominations to the source categories instead",
+              message: "Add nominations to the categories this one adds up.",
             });
           }
 
@@ -992,7 +1030,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to update nomination",
+        "Couldn't save the nomination. Try again.",
         async tx => {
           const before = await tx.nomination.findUnique({
             where: { id: input.id },
@@ -1006,14 +1044,14 @@ export const awardRouter = createTRPCRouter({
           if (!before) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "Nomination not found",
+              message: "This nomination was deleted. Reload the page.",
             });
           }
           if (before.category.type === "AGGREGATE") {
             // Its nominations are copies matched to its sources by name
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message: "Edit nominations in the source categories instead",
+              message: "Edit nominations in the categories this one adds up.",
             });
           }
 
@@ -1096,7 +1134,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to update the category",
+        "Couldn't update the category. Try again.",
         async tx => {
           const category = await tx.category.findUnique({
             where: { id: input.id },
@@ -1111,7 +1149,7 @@ export const awardRouter = createTRPCRouter({
           if (!category) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "Category not found",
+              message: "This category was deleted. Reload the page.",
             });
           }
           if (category.type === "AGGREGATE" && input.stage === "open") {
@@ -1125,7 +1163,7 @@ export const awardRouter = createTRPCRouter({
             throw new TRPCError({
               code: "CONFLICT",
               message:
-                "This category has moved on since your page last updated. Check where it is, then try again.",
+                "Someone else moved this category on. Check where it is now.",
             });
           }
           // At most one category is on the big screen. Pages show the step straight away the
@@ -1162,7 +1200,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to update the category",
+        "Couldn't update the category. Try again.",
         async tx => {
           const { count } = await tx.category.updateMany({
             where: { id },
@@ -1172,7 +1210,7 @@ export const awardRouter = createTRPCRouter({
           if (!count) {
             throw new TRPCError({
               code: "NOT_FOUND",
-              message: "Category not found",
+              message: "This category was deleted. Reload the page.",
             });
           }
           return { id, ...options };
@@ -1193,7 +1231,8 @@ export const awardRouter = createTRPCRouter({
         if (!deviceId) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "No device ID found - please enable cookies",
+            message:
+              "Allow cookies for this site to vote, then reload the page.",
           });
         }
 
@@ -1216,21 +1255,22 @@ export const awardRouter = createTRPCRouter({
         if (!nomination) {
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: "Nomination not found",
+            message: "This nomination was deleted. Reload the page.",
           });
         }
 
         if (nomination.category.type === "AGGREGATE") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Cannot vote in aggregate categories",
+            message: "There's nothing to vote for in this category.",
           });
         }
 
         if (nomination.category.type === "RANKING") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Use submitRanking for ranking categories",
+            message:
+              "This category is a ranking. Reload the page to rank your picks.",
           });
         }
 
@@ -1254,7 +1294,7 @@ export const awardRouter = createTRPCRouter({
         if (error instanceof TRPCError) throw error;
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to cast vote",
+          message: "Couldn't save your vote. Try again.",
         });
       }
     }),
@@ -1268,7 +1308,8 @@ export const awardRouter = createTRPCRouter({
         if (!deviceId) {
           throw new TRPCError({
             code: "UNAUTHORIZED",
-            message: "No device ID found - please enable cookies",
+            message:
+              "Allow cookies for this site to vote, then reload the page.",
           });
         }
 
@@ -1289,14 +1330,14 @@ export const awardRouter = createTRPCRouter({
         if (!category) {
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: "Category not found",
+            message: "This category was deleted. Reload the page.",
           });
         }
 
         if (category.type !== "RANKING") {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "This is not a ranking category",
+            message: "This category isn't a ranking. Reload the page.",
           });
         }
 
@@ -1307,7 +1348,7 @@ export const awardRouter = createTRPCRouter({
         if (!category.rankingTop) {
           throw new TRPCError({
             code: "INTERNAL_SERVER_ERROR",
-            message: "Ranking category is missing rankingTop configuration",
+            message: "This ranking isn't set up yet.",
           });
         }
 
@@ -1315,7 +1356,7 @@ export const awardRouter = createTRPCRouter({
         if (input.rankings.length !== category.rankingTop) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `You must rank exactly ${category.rankingTop} nominations`,
+            message: `Rank exactly ${category.rankingTop} nominations.`,
           });
         }
 
@@ -1325,7 +1366,7 @@ export const awardRouter = createTRPCRouter({
           if (!nominationIds.has(ranking.nominationId)) {
             throw new TRPCError({
               code: "BAD_REQUEST",
-              message: "Invalid nomination in ranking",
+              message: "One of your picks was removed. Reload the page.",
             });
           }
         }
@@ -1340,7 +1381,7 @@ export const awardRouter = createTRPCRouter({
         if (JSON.stringify(sortedRanks) !== JSON.stringify(expectedRanks)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Ranks must be unique values from 1 to ${category.rankingTop}`,
+            message: `Give each pick a different place, from 1 to ${category.rankingTop}.`,
           });
         }
 
@@ -1351,7 +1392,7 @@ export const awardRouter = createTRPCRouter({
         if (uniqueNominations.size !== input.rankings.length) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "Cannot rank the same nomination multiple times",
+            message: "You can't rank the same nomination twice.",
           });
         }
 
@@ -1377,7 +1418,7 @@ export const awardRouter = createTRPCRouter({
         if (error instanceof TRPCError) throw error;
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
-          message: "Failed to submit ranking",
+          message: "Couldn't save your ranking. Try again.",
         });
       }
     }),
@@ -1415,7 +1456,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to delete nomination",
+        "Couldn't delete the nomination. Try again.",
         async tx => {
           // Votes are removed by the onDelete: Cascade relation
           const nomination = await tx.nomination.delete({
@@ -1440,7 +1481,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to delete category",
+        "Couldn't delete the category. Try again.",
         async tx => {
           const [aggregates, nominations] = await Promise.all([
             aggregatesOf(tx, input.id),
@@ -1481,7 +1522,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         input.id,
         { type: "show" },
-        "Failed to delete session",
+        "Couldn't delete the show. Try again.",
         async tx => {
           // Categories, nominations and votes are removed by the onDelete: Cascade relations
           await tx.session.delete({ where: { id: input.id } });
@@ -1500,7 +1541,7 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         session.id,
         { type: "show" },
-        "Failed to reset category votes",
+        "Couldn't reset this category's votes. Try again.",
         tx =>
           tx.vote.deleteMany({
             where: { nomination: { categoryId: input.categoryId } },
@@ -1516,11 +1557,31 @@ export const awardRouter = createTRPCRouter({
         ctx.db,
         input.sessionId,
         { type: "show" },
-        "Failed to reset all votes",
+        "Couldn't reset the votes. Try again.",
         tx =>
           tx.vote.deleteMany({
             where: { nomination: { category: { sessionId: input.sessionId } } },
           }),
+      );
+    }),
+
+  /** How the big screen looks: dark (NIGHT) or light (PAPER). It follows straight away. */
+  setScreenTheme: publicProcedure
+    .input(z.object({ sessionId: z.string(), theme: z.enum(ScreenTheme) }))
+    .mutation(async ({ ctx, input }) => {
+      await assertCanManage(ctx, { sessionId: input.sessionId });
+      return hostWrite(
+        ctx.db,
+        input.sessionId,
+        { type: "show" },
+        "Couldn't change the big screen's theme. Try again.",
+        async tx => {
+          await tx.session.update({
+            where: { id: input.sessionId },
+            data: { screenTheme: input.theme },
+          });
+          return { theme: input.theme };
+        },
       );
     }),
 
@@ -1538,7 +1599,7 @@ export const awardRouter = createTRPCRouter({
     } catch (error) {
       throw new TRPCError({
         code: "INTERNAL_SERVER_ERROR",
-        message: "Failed to fetch public sessions",
+        message: "Couldn't load the shows. Try again.",
         cause: error,
       });
     }
@@ -1549,7 +1610,7 @@ export const awardRouter = createTRPCRouter({
       z.object({
         code: z.string(),
         // Shows created before BAR-49 allowed up to 100 characters; this only stops huge inputs
-        password: z.string().max(1000, "Invalid password"),
+        password: z.string().max(1000, "That password is too long"),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -1561,7 +1622,7 @@ export const awardRouter = createTRPCRouter({
       if (!session) {
         throw new TRPCError({
           code: "NOT_FOUND",
-          message: "Session not found",
+          message: "This show doesn't exist.",
         });
       }
 
@@ -1588,7 +1649,7 @@ export const awardRouter = createTRPCRouter({
       if (!isValid) {
         throw new TRPCError({
           code: "UNAUTHORIZED",
-          message: "Invalid password",
+          message: "Wrong password. Try again.",
         });
       }
 

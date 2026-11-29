@@ -1,0 +1,887 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T14:22:10+00:00",
+  "title": "Design System: AwardBro",
+  "extensions": {
+    "colorMeta": {
+      "night-stage": {
+        "role": "neutral",
+        "displayName": "Night Stage",
+        "canonical": "#16153a",
+        "tonalRamp": [
+          "#0e0d24",
+          "#10102b",
+          "#131232",
+          "#16153a",
+          "#5c5b75",
+          "#8a8a9c",
+          "#b9b9c4",
+          "#e3e3e7"
+        ]
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#2e2c66",
+        "tonalRamp": [
+          "#14122e",
+          "#1c1b41",
+          "#252454",
+          "#2e2c66",
+          "#6d6b94",
+          "#9696b2",
+          "#c0c0d1",
+          "#e6e6ed"
+        ]
+      },
+      "night-surface-low": {
+        "role": "neutral",
+        "displayName": "Night Surface Low",
+        "canonical": "#1f1e4a",
+        "tonalRamp": [
+          "#100f28",
+          "#151433",
+          "#1a193e",
+          "#1f1e4a",
+          "#626280",
+          "#8f8ea4",
+          "#bcbcc9",
+          "#e4e4e9"
+        ]
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "Night Line",
+        "canonical": "#33316a",
+        "tonalRamp": [
+          "#151430",
+          "#1f1e43",
+          "#292756",
+          "#33316a",
+          "#706f97",
+          "#9998b4",
+          "#c2c1d2",
+          "#e7e6ed"
+        ]
+      },
+      "night-chip": {
+        "role": "neutral",
+        "displayName": "Night Chip",
+        "canonical": "#45438a",
+        "tonalRamp": [
+          "#1a1838",
+          "#282653",
+          "#36356e",
+          "#45438a",
+          "#7d7bad",
+          "#a2a1c4",
+          "#c7c7dc",
+          "#e9e8f1"
+        ]
+      },
+      "night-hover": {
+        "role": "neutral",
+        "displayName": "Night Hover",
+        "canonical": "#4a4892",
+        "tonalRamp": [
+          "#1b1a3a",
+          "#2a2957",
+          "#3a3874",
+          "#4a4892",
+          "#807fb3",
+          "#a4a4c8",
+          "#c9c8de",
+          "#e9e9f2"
+        ]
+      },
+      "night-field": {
+        "role": "neutral",
+        "displayName": "Night Field",
+        "canonical": "#5a58a0",
+        "tonalRamp": [
+          "#1f1e3d",
+          "#32315e",
+          "#46447f",
+          "#5a58a0",
+          "#8c8abc",
+          "#acacd0",
+          "#cecde2",
+          "#ebebf4"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#484755",
+          "#85848e",
+          "#c2c2c6",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "night-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted",
+        "canonical": "#bab8e6",
+        "tonalRamp": [
+          "#37364e",
+          "#626181",
+          "#8e8cb4",
+          "#bab8e6",
+          "#cfcdee",
+          "#dcdcf2",
+          "#eaeaf8",
+          "#f7f6fc"
+        ]
+      },
+      "night-coral": {
+        "role": "primary",
+        "displayName": "Ember Coral",
+        "canonical": "#ff7a5c",
+        "tonalRamp": [
+          "#48262c",
+          "#85423c",
+          "#c25e4c",
+          "#ff7a5c",
+          "#ffa28d",
+          "#ffbcae",
+          "#ffd7ce",
+          "#ffefeb"
+        ]
+      },
+      "night-gold": {
+        "role": "secondary",
+        "displayName": "Trophy Gold",
+        "canonical": "#ffc93c",
+        "tonalRamp": [
+          "#483a24",
+          "#856a2c",
+          "#c29934",
+          "#ffc93c",
+          "#ffd976",
+          "#ffe49e",
+          "#ffefc4",
+          "#fff9e8"
+        ]
+      },
+      "night-rose": {
+        "role": "neutral",
+        "displayName": "Night Rose",
+        "canonical": "#ff6b8a",
+        "tonalRamp": [
+          "#482238",
+          "#853a53",
+          "#c2536e",
+          "#ff6b8a",
+          "#ff97ad",
+          "#ffb5c4",
+          "#ffd3dc",
+          "#ffedf1"
+        ]
+      },
+      "night-track": {
+        "role": "neutral",
+        "displayName": "Night Track",
+        "canonical": "#23224f",
+        "tonalRamp": [
+          "#111029",
+          "#171636",
+          "#1d1c42",
+          "#23224f",
+          "#656484",
+          "#9190a7",
+          "#bdbdca",
+          "#e5e4ea"
+        ]
+      },
+      "paper-stage": {
+        "role": "neutral",
+        "displayName": "Paper Stage",
+        "canonical": "#fff8ee",
+        "tonalRamp": [
+          "#484650",
+          "#858185",
+          "#c2bcba",
+          "#fff8ee",
+          "#fffaf3",
+          "#fffcf6",
+          "#fffdfa",
+          "#fffefd"
+        ]
+      },
+      "paper-surface": {
+        "role": "neutral",
+        "displayName": "Paper Surface",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#484755",
+          "#85848e",
+          "#c2c2c6",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "paper-surface-low": {
+        "role": "neutral",
+        "displayName": "Paper Surface Low",
+        "canonical": "#f6ecdd",
+        "tonalRamp": [
+          "#46424c",
+          "#807b7c",
+          "#bbb4ad",
+          "#f6ecdd",
+          "#f9f2e7",
+          "#faf6ee",
+          "#fcf9f5",
+          "#fefdfb"
+        ]
+      },
+      "paper-line": {
+        "role": "neutral",
+        "displayName": "Paper Line",
+        "canonical": "#ebddc9",
+        "tonalRamp": [
+          "#433f47",
+          "#7b7472",
+          "#b3a89e",
+          "#ebddc9",
+          "#f1e7d9",
+          "#f5eee4",
+          "#f9f5ef",
+          "#fdfbf9"
+        ]
+      },
+      "paper-field": {
+        "role": "neutral",
+        "displayName": "Paper Field",
+        "canonical": "#d4c0a3",
+        "tonalRamp": [
+          "#3d383e",
+          "#706560",
+          "#a29281",
+          "#d4c0a3",
+          "#e1d3bf",
+          "#eae0d1",
+          "#f2ece3",
+          "#faf7f4"
+        ]
+      },
+      "paper-ink": {
+        "role": "neutral",
+        "displayName": "Paper Ink",
+        "canonical": "#1c1b33",
+        "tonalRamp": [
+          "#0f0e22",
+          "#141228",
+          "#18172d",
+          "#1c1b33",
+          "#605f70",
+          "#8e8d99",
+          "#bbbbc2",
+          "#e4e4e7"
+        ]
+      },
+      "paper-muted": {
+        "role": "neutral",
+        "displayName": "Paper Muted",
+        "canonical": "#6b6052",
+        "tonalRamp": [
+          "#23202a",
+          "#3b3537",
+          "#534a44",
+          "#6b6052",
+          "#979086",
+          "#b5b0a8",
+          "#d3cfcb",
+          "#edecea"
+        ]
+      },
+      "paper-blue": {
+        "role": "primary",
+        "displayName": "Paper Blue",
+        "canonical": "#3b5bdb",
+        "tonalRamp": [
+          "#171e4c",
+          "#23327c",
+          "#2f47ab",
+          "#3b5bdb",
+          "#768ce6",
+          "#9daded",
+          "#c4cef4",
+          "#e7ebfb"
+        ]
+      },
+      "paper-coral": {
+        "role": "secondary",
+        "displayName": "Podium Coral",
+        "canonical": "#e8553a",
+        "tonalRamp": [
+          "#421d24",
+          "#7a302b",
+          "#b14232",
+          "#e8553a",
+          "#ef8875",
+          "#f4aa9c",
+          "#f8ccc4",
+          "#fcebe7"
+        ]
+      },
+      "paper-red": {
+        "role": "neutral",
+        "displayName": "Paper Red",
+        "canonical": "#c62f3a",
+        "tonalRamp": [
+          "#3a1324",
+          "#681c2b",
+          "#972632",
+          "#c62f3a",
+          "#d76d75",
+          "#e2979c",
+          "#eec1c4",
+          "#f8e6e7"
+        ]
+      },
+      "paper-track": {
+        "role": "neutral",
+        "displayName": "Paper Track",
+        "canonical": "#f1e6d6",
+        "tonalRamp": [
+          "#44414a",
+          "#7e7879",
+          "#b8afa8",
+          "#f1e6d6",
+          "#f5eee2",
+          "#f8f2ea",
+          "#fbf8f3",
+          "#fdfcfa"
+        ]
+      },
+      "paper-fill": {
+        "role": "neutral",
+        "displayName": "Paper Fill",
+        "canonical": "#d6ddf8",
+        "tonalRamp": [
+          "#3e3f53",
+          "#70748a",
+          "#a3a8c1",
+          "#d6ddf8",
+          "#e2e7fa",
+          "#eaeefc",
+          "#f3f5fd",
+          "#fafbfe"
+        ]
+      },
+      "shape-mint": {
+        "role": "tertiary",
+        "displayName": "Mint",
+        "canonical": "#2ec4a6",
+        "tonalRamp": [
+          "#14383e",
+          "#1c6761",
+          "#259684",
+          "#2ec4a6",
+          "#6dd6c1",
+          "#96e2d2",
+          "#c0ede4",
+          "#e6f8f4"
+        ]
+      },
+      "shape-periwinkle": {
+        "role": "tertiary",
+        "displayName": "Periwinkle",
+        "canonical": "#7c8cff",
+        "tonalRamp": [
+          "#272a55",
+          "#444b8e",
+          "#606cc6",
+          "#7c8cff",
+          "#a3aeff",
+          "#bec6ff",
+          "#d8dcff",
+          "#eff1ff"
+        ]
+      },
+      "night-pink": {
+        "role": "tertiary",
+        "displayName": "Night Pink",
+        "canonical": "#ff8fc6",
+        "tonalRamp": [
+          "#482b46",
+          "#854c71",
+          "#c26e9c",
+          "#ff8fc6",
+          "#ffb1d7",
+          "#ffc7e2",
+          "#ffddee",
+          "#fff2f8"
+        ]
+      },
+      "night-lime": {
+        "role": "tertiary",
+        "displayName": "Night Lime",
+        "canonical": "#b4e05a",
+        "tonalRamp": [
+          "#35402c",
+          "#60753b",
+          "#8aaa4a",
+          "#b4e05a",
+          "#cae98c",
+          "#daf0ac",
+          "#e8f6ce",
+          "#f6fbeb"
+        ]
+      },
+      "night-cyan": {
+        "role": "tertiary",
+        "displayName": "Night Cyan",
+        "canonical": "#5fd0f0",
+        "tonalRamp": [
+          "#203c51",
+          "#356d86",
+          "#4a9ebb",
+          "#5fd0f0",
+          "#8fdef4",
+          "#afe8f8",
+          "#cff1fa",
+          "#ecf9fd"
+        ]
+      },
+      "night-lilac": {
+        "role": "tertiary",
+        "displayName": "Night Lilac",
+        "canonical": "#c9a7ff",
+        "tonalRamp": [
+          "#3a3155",
+          "#6a588e",
+          "#9a80c6",
+          "#c9a7ff",
+          "#d9c1ff",
+          "#e4d3ff",
+          "#efe5ff",
+          "#f9f4ff"
+        ]
+      },
+      "paper-mint": {
+        "role": "tertiary",
+        "displayName": "Paper Mint",
+        "canonical": "#5fd6be",
+        "tonalRamp": [
+          "#203d44",
+          "#35706d",
+          "#4aa396",
+          "#5fd6be",
+          "#8fe2d2",
+          "#afeade",
+          "#cff3ec",
+          "#ecfaf7"
+        ]
+      },
+      "paper-sky": {
+        "role": "tertiary",
+        "displayName": "Paper Sky",
+        "canonical": "#7fb8f5",
+        "tonalRamp": [
+          "#283652",
+          "#456188",
+          "#628cbf",
+          "#7fb8f5",
+          "#a5cdf8",
+          "#bfdcfa",
+          "#d9eafc",
+          "#f0f6fe"
+        ]
+      },
+      "paper-pink": {
+        "role": "tertiary",
+        "displayName": "Paper Pink",
+        "canonical": "#f59cc4",
+        "tonalRamp": [
+          "#462e46",
+          "#805370",
+          "#ba789a",
+          "#f59cc4",
+          "#f8bad6",
+          "#facee2",
+          "#fce1ed",
+          "#fef3f8"
+        ]
+      },
+      "paper-lilac": {
+        "role": "tertiary",
+        "displayName": "Paper Lilac",
+        "canonical": "#b9a4f5",
+        "tonalRamp": [
+          "#363052",
+          "#625788",
+          "#8e7ebf",
+          "#b9a4f5",
+          "#cebff8",
+          "#dcd2fa",
+          "#eae4fc",
+          "#f7f4fe"
+        ]
+      },
+      "paper-lime": {
+        "role": "tertiary",
+        "displayName": "Paper Lime",
+        "canonical": "#bfe07a",
+        "tonalRamp": [
+          "#384034",
+          "#65754b",
+          "#92aa62",
+          "#bfe07a",
+          "#d2e9a2",
+          "#dff0bc",
+          "#ecf6d7",
+          "#f7fbef"
+        ]
+      },
+      "paper-cornflower": {
+        "role": "tertiary",
+        "displayName": "Paper Cornflower",
+        "canonical": "#9db0f2",
+        "tonalRamp": [
+          "#303452",
+          "#545d87",
+          "#7886bc",
+          "#9db0f2",
+          "#bac8f6",
+          "#ced8f8",
+          "#e2e7fb",
+          "#f3f6fd"
+        ]
+      },
+      "paper-success": {
+        "role": "neutral",
+        "displayName": "Paper Success",
+        "canonical": "#0f7d67",
+        "tonalRamp": [
+          "#06302a",
+          "#0a4f43",
+          "#0d6655",
+          "#0f7d67",
+          "#4f9e8d",
+          "#86bfb2",
+          "#bcdfd7",
+          "#e7f3f0"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The winner's name and the reveal's headlines on the big screen (stage display, 10.4u; the beat is 11.4u)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "A longer winner's name on the big screen (stage headline, 8u)."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "The category name: on the big screen (stage title, 6.4u), in the run view, and on phones (30px), where the outcome headings take the same size."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Hints and explanations."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, stage labels, nomination names (20px on a phone tile, 18px under a photo)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-soft",
+        "value": "0 6px 20px var(--shadow-color)",
+        "purpose": "Tiles, cards, the room code chip; in the host views the room-code card, the category cards, the Run the Show pill and the running order's current row. The create page's form card."
+      },
+      {
+        "name": "shadow-lift",
+        "value": "0 18px 44px var(--shadow-color)",
+        "purpose": "The QR code, the live count, the main button (the run view's next-step pill), the phone's vote-in badge. On the homepage and the create page: the Create pill, the show demo's screen and phone, the run view picture, the Manage your show card."
+      },
+      {
+        "name": "shadow-bar-lift",
+        "value": "0 -14px 28px -10px var(--shadow-color)",
+        "purpose": "The phone's pinned action bar, with a 2px secondary-coloured top edge, only while tiles run on under it; flat at the end of the list. Fades in and out over 0.3s."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out-soft",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Columns rising at the reveal (1.2s each, one every 0.9s), the crown's widening and the name landing (0.7s)."
+      },
+      {
+        "name": "ease-spring",
+        "value": "cubic-bezier(0.2, 1.6, 0.4, 1)",
+        "purpose": "Small bounces: the vote-in badge, the live count's hop with each vote."
+      },
+      {
+        "name": "podium-tense",
+        "value": "@keyframes podium-tense { 50% { transform: translateX(calc(var(--u) * 0.3)) } } 0.18s linear infinite",
+        "purpose": "The leader's shiver just under second place, for 1.6s before the beat. Not with reduced motion."
+      },
+      {
+        "name": "count-hop",
+        "value": "scale 1 to 1.06 (at 40%) to 1, 0.5s cubic-bezier(0.2, 1.6, 0.4, 1), Web Animations on the count circle",
+        "purpose": "The live count's hop with each new vote. Not with reduced motion."
+      },
+      {
+        "name": "shape-bob",
+        "value": "@keyframes shape-bob { 50% { transform: translateY(-6px) } } 2.6s ease-in-out infinite",
+        "purpose": "The quiet screens' shape marks bobbing, each a beat behind the last (0, -0.9s, -1.7s). Only with motion allowed."
+      },
+      {
+        "name": "vote-in",
+        "value": "zoom in from 50%, 0.5s var(--ease-spring)",
+        "purpose": "The phone's vote-in badge arriving. No zoom with reduced motion."
+      },
+      {
+        "name": "phone-scene",
+        "value": "opacity 0 to 1, translateY 16px to 0, 0.3s",
+        "purpose": "A new category arriving on the phone; its stages change in place. A fade only with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one next step on a screen: vote, open or close voting, reveal. In the host views the Button sizes `pillLg` (56px, the run view's next step, Lift) and `pill` (48px, Run the Show, Soft); one solid pill per host screen (The One Pill Rule). The homepage's Create a show and the create page's full-width Create the show are `pillLg` with Lift and a Bold arrow that nudges right on hover.",
+      "html": "<button class=\"ds-btn-primary\">Close voting</button>",
+      "css": ".ds-btn-primary{height:56px;padding:0 32px;border:0;border-radius:9999px;background:var(--primary,#ff7a5c);color:var(--primary-foreground,#16153a);font:700 1.125rem Fredoka,ui-rounded,system-ui,sans-serif;box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4));cursor:pointer;transition:transform .15s,filter .2s}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "The `quiet` Button variant, a bordered ghost: secondary steps such as taking an award off the big screen, Open Big Screen, the dashed Add category, the danger zone's buttons.",
+      "html": "<button class=\"ds-btn-quiet\">Take off the big screen</button>",
+      "css": ".ds-btn-quiet{height:48px;padding:0 24px;border:2px solid var(--border,#33316a);border-radius:9999px;background:transparent;color:var(--muted-foreground,#bab8e6);font:600 1rem Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}.ds-btn-quiet:hover{background:var(--accent,#33316a);color:var(--foreground,#fff)}.ds-btn-quiet:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "A surface on the stage for forms and grouped content.",
+      "html": "<div class=\"ds-card\"><strong>Best Dance Move</strong><p>Voting is open.</p></div>",
+      "css": ".ds-card{padding:24px;border-radius:24px;background:var(--card,#2e2c66);color:var(--card-foreground,#fff);box-shadow:0 6px 20px var(--shadow-color,rgb(0 0 0/.4));font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-card p{margin:6px 0 0;color:var(--muted-foreground,#bab8e6)}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Quiet everywhere, never the action colour: header links, icon actions; a delete icon turns destructive on hover.",
+      "html": "<div class=\"ds-ghosts\"><button class=\"ds-ghost\">&larr; Setup</button><button class=\"ds-ghost ds-ghost-icon ds-ghost-del\" aria-label=\"Delete nomination\"><svg viewBox=\"0 0 256 256\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M200 56 56 200M200 200 56 56\" stroke=\"currentColor\" stroke-width=\"24\" stroke-linecap=\"round\"/></svg></button></div>",
+      "css": ".ds-ghosts{display:flex;gap:4px;align-items:center}.ds-ghost{height:36px;padding:0 12px;border:0;border-radius:9999px;background:transparent;color:var(--muted-foreground,#bab8e6);font:600 .875rem Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}.ds-ghost:hover{background:var(--accent,#4a4892);color:var(--accent-foreground,#fff)}.ds-ghost-icon{width:32px;height:32px;padding:0;display:grid;place-items:center}.ds-ghost-del:hover{color:var(--destructive,#ff6b8a)}.ds-ghost:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
+    },
+    {
+      "name": "Quiet Danger Button",
+      "kind": "button",
+      "description": "The danger zone's Reset and Delete: the `quiet` variant whose border and text turn destructive on hover; the confirm dialog keeps the solid red.",
+      "html": "<div class=\"ds-danger\"><button class=\"ds-danger-btn\">Reset All Votes</button><button class=\"ds-danger-btn\">Delete Award Show</button></div>",
+      "css": ".ds-danger{display:flex;gap:8px;padding:24px;border:2px solid color-mix(in srgb,var(--destructive,#ff6b8a) 40%,transparent);border-radius:24px}.ds-danger-btn{height:40px;padding:0 16px;border:2px solid var(--border,#33316a);border-radius:9999px;background:transparent;color:var(--muted-foreground,#bab8e6);font:600 .875rem Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;transition:border-color .2s,color .2s,background .2s}.ds-danger-btn:hover{border-color:var(--destructive,#ff6b8a);color:var(--destructive,#ff6b8a);background:var(--accent,#4a4892)}.ds-danger-btn:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
+    },
+    {
+      "name": "Category Type Badge",
+      "kind": "chip",
+      "description": "A neutral pill (muted fill, foreground text) naming the category's type; only its Duotone icon takes a mark colour (Image mark-2, Ranking mark-3, Aggregate mark-1).",
+      "html": "<span class=\"ds-type\"><svg viewBox=\"0 0 256 256\" width=\"14\" height=\"14\" aria-hidden=\"true\"><circle cx=\"52\" cy=\"128\" r=\"28\" fill=\"currentColor\" opacity=\".2\"/><path d=\"M104 64h112M104 128h112M104 192h112\" stroke=\"currentColor\" stroke-width=\"20\" stroke-linecap=\"round\"/></svg>Ranking (Top 3)</span>",
+      "css": ".ds-type{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:9999px;background:var(--muted,#1f1e4a);color:var(--foreground,#fff);font:600 .75rem Fredoka,ui-rounded,system-ui,sans-serif}.ds-type svg{color:var(--mark-3,#2ec4a6)}"
+    },
+    {
+      "name": "Stage Stepper",
+      "kind": "nav",
+      "description": "The run view's stages for the award on its card: done steps in the muted fill, the current one a 15% action-colour tint with an inset ring (never a fill), steps to come quieter.",
+      "html": "<ol class=\"ds-steps\"><li class=\"done\">Not started</li><li aria-current=\"step\">Voting</li><li>Voting closed</li><li>Revealed</li></ol>",
+      "css": ".ds-steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:520px;margin:0;padding:0;list-style:none;font:600 .875rem Fredoka,ui-rounded,system-ui,sans-serif}.ds-steps li{padding:10px 12px;border-radius:14px;text-align:center;background:color-mix(in srgb,var(--muted,#1f1e4a) 60%,transparent);color:var(--muted-foreground,#bab8e6)}.ds-steps li.done{background:var(--muted,#1f1e4a);color:var(--foreground,#fff)}.ds-steps li[aria-current]{background:color-mix(in srgb,var(--primary,#ff7a5c) 15%,transparent);color:var(--primary,#ff7a5c);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--primary,#ff7a5c) 50%,transparent)}"
+    },
+    {
+      "name": "Running Order",
+      "kind": "nav",
+      "refersTo": "running-order",
+      "description": "The run view's muted aside (panel corners, 24px): each award in a 14px inner row with its mark-coloured shape marker and stage; the current row lifted onto the card colour with the Soft shadow, its stage in the action colour; an aggregate waiting on its sources says \"Waits for its awards\".",
+      "html": "<aside class=\"ds-order\"><h3>Running order</h3><ol><li><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"var(--mark-1,#ff7a5c)\"/></svg><span>Best Desk Snack</span><em>Done</em></li><li aria-current=\"step\"><svg viewBox=\"0 0 24 24\" width=\"14\" height=\"14\"><path d=\"M12 2 23 22H1Z\" fill=\"var(--mark-2,#7c8cff)\"/></svg><span>Best Dance Move</span><em>Voting</em></li><li><svg viewBox=\"0 0 44 18\" width=\"14\" height=\"14\"><path d=\"M3 9q6-8 12 0t12 0t12 0\" fill=\"none\" stroke=\"var(--mark-3,#2ec4a6)\" stroke-width=\"6\" stroke-linecap=\"round\"/></svg><span>Champion of Champions</span><em>Waits for its awards</em></li></ol></aside>",
+      "css": ".ds-order{width:340px;padding:16px;border-radius:24px;background:var(--muted,#1f1e4a);color:var(--foreground,#fff);font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-order h3{margin:0;padding:4px 8px 8px;color:var(--muted-foreground,#bab8e6);font-size:.875rem;font-weight:600}.ds-order ol{display:grid;gap:4px;margin:0;padding:0;list-style:none}.ds-order li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;font-weight:500;cursor:pointer;transition:background .2s}.ds-order li:hover{background:color-mix(in srgb,var(--card,#2e2c66) 60%,transparent)}.ds-order li span{flex:1}.ds-order em{font-style:normal;font-size:.75rem;color:var(--muted-foreground,#bab8e6)}.ds-order li[aria-current]{background:var(--card,#2e2c66);box-shadow:0 6px 20px var(--shadow-color,rgb(0 0 0/.4));font-weight:600}.ds-order li[aria-current] em{color:var(--primary,#ff7a5c);font-weight:600}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text fields such as the room code and show name.",
+      "html": "<input class=\"ds-input\" placeholder=\"Room code, e.g. K7QF\">",
+      "css": ".ds-input{height:44px;padding:0 14px;border:1px solid var(--input,#5a58a0);border-radius:14px;background:var(--background,#16153a);color:var(--foreground,#fff);font:400 1rem Fredoka,ui-rounded,system-ui,sans-serif}.ds-input::placeholder{color:var(--muted-foreground,#bab8e6)}.ds-input:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:2px}"
+    },
+    {
+      "name": "Nomination Tile",
+      "kind": "custom",
+      "refersTo": "nomination-tile",
+      "description": "One choice in the voter's radio group: card-coloured, 20px corners, a round tick ring; the pick takes the action colour, never the winner colour. A ranking tile shows its place; a vote already in wears a \"Your vote\" chip while changing.",
+      "html": "<div role=\"radiogroup\" class=\"ds-noms\"><button role=\"radio\" aria-checked=\"true\" class=\"ds-nom\">The Robot<i></i></button><button role=\"radio\" aria-checked=\"false\" class=\"ds-nom\">The Worm<span class=\"ds-nom-yours\">Your vote</span><i></i></button><button class=\"ds-nom\" aria-pressed=\"true\">Mo's Soup<b>2nd</b></button></div>",
+      "css": ".ds-noms{display:grid;gap:12px;width:340px}.ds-nom{display:flex;align-items:center;gap:16px;min-height:64px;padding:12px 18px;border:0;border-radius:20px;background:var(--card,#2e2c66);color:var(--card-foreground,#fff);font:600 1.25rem/1.25 Fredoka,ui-rounded,system-ui,sans-serif;text-align:left;box-shadow:0 6px 20px var(--shadow-color,rgb(0 0 0/.4));cursor:pointer;transition:transform .2s,background-color .2s,color .2s}.ds-nom i{margin-left:auto;flex:none;display:grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border-radius:50%;border:3px solid color-mix(in srgb,var(--muted-foreground,#bab8e6) 70%,transparent)}.ds-nom[aria-checked=true],.ds-nom[aria-pressed=true]{background:var(--primary,#ff7a5c);color:var(--primary-foreground,#16153a)}.ds-nom[aria-checked=true] i{border-color:var(--primary-foreground,#16153a);background:var(--primary-foreground,#16153a)}.ds-nom[aria-checked=true] i::after{content:\"\";width:10px;height:10px;border-radius:50%;background:var(--primary,#ff7a5c)}.ds-nom b{margin-left:auto;display:grid;place-items:center;width:52px;height:36px;border-radius:9999px;background:var(--primary-foreground,#16153a);color:var(--primary,#ff7a5c);font-size:1rem;font-weight:700}.ds-nom-yours{margin-left:auto;padding:2px 10px;border-radius:9999px;background:var(--muted,#1f1e4a);color:var(--muted-foreground,#bab8e6);font-size:.875rem}.ds-nom-yours+i{margin-left:0}.ds-nom:active{transform:scale(.98)}.ds-nom:focus-visible{outline:2px solid var(--ring,#ff7a5c);outline-offset:2px}"
+    },
+    {
+      "name": "Pinned Action",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The phone's one action: full width, 60px, at the bottom in thumb reach, naming the pick; quiet while it can't send, saying what's missing.",
+      "html": "<div class=\"ds-pin\"><button class=\"ds-pin-btn\">Vote for The Worm</button><button class=\"ds-pin-btn\" disabled>Pick 2 more</button><button class=\"ds-pin-quiet\">Keep my vote</button></div>",
+      "css": ".ds-pin{display:grid;gap:12px;width:340px;padding:16px 20px 20px;background:var(--background,#16153a);border-top:2px solid var(--secondary,#45438a);box-shadow:0 -14px 28px -10px var(--shadow-color,rgb(0 0 0/.4))}.ds-pin-btn{height:60px;width:100%;border:0;border-radius:9999px;background:var(--primary,#ff7a5c);color:var(--primary-foreground,#16153a);font:700 1.25rem Fredoka,ui-rounded,system-ui,sans-serif;box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:transform .15s}.ds-pin-btn:active{transform:scale(.98)}.ds-pin-btn:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}.ds-pin-btn:disabled{background:var(--muted,#1f1e4a);color:var(--muted-foreground,#bab8e6);box-shadow:none;cursor:default}.ds-pin-quiet{justify-self:center;padding:8px;border:0;background:none;color:var(--primary,#ff7a5c);font:600 1.125rem Fredoka,ui-rounded,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ds-pin-quiet:focus-visible{outline:2px solid var(--ring,#ff7a5c);border-radius:6px}"
+    },
+    {
+      "name": "Vote Outcome",
+      "kind": "custom",
+      "description": "\"Your vote is in\": a 128px action-colour badge with a Bold check, the vote named, and a quiet way to change it. Quiet screens carry the shape marks instead, in the mark colours (mark-1 to mark-3), never the winner colour.",
+      "html": "<div class=\"ds-out\" role=\"status\"><div class=\"ds-out-badge\"><svg viewBox=\"0 0 256 256\" width=\"64\" height=\"64\" aria-hidden=\"true\"><polyline points=\"40 144 96 200 224 72\" fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"24\"/></svg></div><h2>Your vote is in</h2><p>You voted for <strong>The Worm</strong>. Watch the big screen for the results.</p><button class=\"ds-out-quiet\">Change my vote</button><div class=\"ds-marks\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\" width=\"28\" height=\"28\"><circle cx=\"12\" cy=\"12\" r=\"11\" fill=\"var(--mark-1,#ff7a5c)\"/></svg><svg viewBox=\"0 0 26 24\" width=\"32\" height=\"32\" style=\"margin-bottom:8px\"><path d=\"M13 1 25 23H1Z\" fill=\"var(--mark-2,#7c8cff)\"/></svg><svg viewBox=\"0 0 44 18\" width=\"48\" height=\"20\"><path d=\"M3 9q6-8 12 0t12 0t12 0\" fill=\"none\" stroke=\"var(--mark-3,#2ec4a6)\" stroke-width=\"5\" stroke-linecap=\"round\"/></svg></div></div>",
+      "css": ".ds-out{display:flex;flex-direction:column;align-items:center;width:340px;text-align:center;font-family:Fredoka,ui-rounded,system-ui,sans-serif;color:var(--foreground,#fff)}.ds-out-badge{display:grid;place-items:center;width:128px;height:128px;margin-bottom:28px;border-radius:50%;background:var(--primary,#ff7a5c);color:var(--primary-foreground,#16153a);box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4))}.ds-out h2{margin:0;font-size:1.875rem;font-weight:700;line-height:1.25}.ds-out p{max-width:20rem;margin:12px 0 0;color:var(--muted-foreground,#bab8e6);font-size:1.125rem;line-height:1.375}.ds-out strong{color:var(--foreground,#fff)}.ds-out-quiet{margin-top:24px;padding:8px;border:0;background:none;color:var(--primary,#ff7a5c);font:600 1.125rem Fredoka,ui-rounded,system-ui,sans-serif;text-decoration:underline;text-underline-offset:4px;cursor:pointer}.ds-out-quiet:focus-visible{outline:2px solid var(--ring,#ff7a5c);border-radius:6px}.ds-marks{display:flex;align-items:flex-end;gap:12px;margin-top:40px}@keyframes ds-bob{50%{transform:translateY(-6px)}}@media (prefers-reduced-motion:no-preference){.ds-marks svg{animation:ds-bob 2.6s ease-in-out infinite}.ds-marks svg:nth-child(2){animation-delay:-.9s}.ds-marks svg:nth-child(3){animation-delay:-1.7s}}"
+    },
+    {
+      "name": "Podium",
+      "kind": "custom",
+      "refersTo": "podium-column-winner",
+      "description": "Revealed results: rounded-top columns in podium order (3rd, 2nd, 1st, 4th, 5th), each in its own seeded colour, heights a 24u floor plus their share of the room; the crowned winner 1.7 times wider in the winner colour, its name above.",
+      "html": "<div class=\"ds-podium\"><div style=\"height:96px;background:var(--column-1,#ff7a5c)\"><b>7</b>Dad Shuffle</div><div style=\"height:150px;background:var(--column-2,#2ec4a6)\"><b>12</b>The Worm</div><div class=\"ds-win\" style=\"height:176px\"><b>14</b>The Robot</div><div style=\"height:70px;background:var(--column-3,#7c8cff)\"><b>4</b>Moonwalk</div></div>",
+      "css": ".ds-podium{display:flex;align-items:flex-end;gap:10px;width:420px;height:190px;font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-podium>div{flex:1;padding-top:12px;border-radius:20px 20px 0 0;color:var(--column-foreground,#16153a);text-align:center;font-size:12px;font-weight:600}.ds-podium b{display:block;font-size:24px}.ds-podium .ds-win{flex:1.7;background:var(--winner,#ffc93c);color:var(--winner-foreground,#16153a)}.ds-podium .ds-win b{font-size:36px}"
+    },
+    {
+      "name": "Live Count",
+      "kind": "custom",
+      "description": "The big screen's vote count during voting: a circle in the action colour (never gold), hopping with each vote.",
+      "html": "<div class=\"ds-count\"><b>27</b><span>votes in</span></div>",
+      "css": ".ds-count{display:grid;place-content:center;width:164px;height:164px;border-radius:50%;background:var(--primary,#ff7a5c);color:var(--primary-foreground,#16153a);text-align:center;font-family:Fredoka,ui-rounded,system-ui,sans-serif;box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4))}.ds-count b{font-size:68px;line-height:1;font-variant-numeric:tabular-nums}.ds-count span{font-size:17px;font-weight:500}.ds-count:hover{animation:ds-bump .5s cubic-bezier(.2,1.6,.4,1)}@keyframes ds-bump{40%{transform:scale(1.06)}}"
+    },
+    {
+      "name": "Room Code Chip",
+      "kind": "chip",
+      "description": "The site's address and the room code, small in the big screen's top right once an award is on.",
+      "html": "<p class=\"ds-code\"><span>awardbro.com</span><b>K7QF</b></p>",
+      "css": ".ds-code{display:inline-flex;align-items:baseline;gap:12px;margin:0;padding:8px 20px;border-radius:16px;background:var(--card,#2e2c66);box-shadow:0 6px 20px var(--shadow-color,rgb(0 0 0/.4));font:500 23px Fredoka,ui-rounded,system-ui,sans-serif}.ds-code span{color:var(--muted-foreground,#bab8e6)}.ds-code b{color:var(--card-foreground,#fff);font-size:29px;letter-spacing:.08em}"
+    },
+    {
+      "name": "Progress Dots",
+      "kind": "nav",
+      "description": "Which award of the show is on the big screen: a dot for each (up to twelve), the current one a pill in the action colour, and \"Award N of M\".",
+      "html": "<div class=\"ds-progress\"><ol><li class=\"done\"></li><li class=\"done\"></li><li class=\"done\"></li><li class=\"now\"></li><li></li><li></li></ol><span>Award 4 of 6</span></div>",
+      "css": ".ds-progress{display:flex;align-items:center;gap:20px;color:var(--muted-foreground,#bab8e6);font:500 23px Fredoka,ui-rounded,system-ui,sans-serif}.ds-progress ol{display:flex;gap:10px;margin:0;padding:0;list-style:none}.ds-progress li{width:12px;height:12px;border-radius:9999px;background:var(--border,#33316a)}.ds-progress li.done{background:var(--muted-foreground,#bab8e6)}.ds-progress li.now{width:36px;background:var(--primary,#ff7a5c)}"
+    },
+    {
+      "name": "Room-Code Box",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Homepage and header: a pill field in Fredoka (18px semibold, uppercase, tracking 0.08em once typed) beside a quiet pill button (Join, or Manage). The placeholder's example code K7LQ has an L, which no real code has.",
+      "html": "<form class=\"ds-room\"><input class=\"ds-room-input\" placeholder=\"Room code, e.g. K7LQ\"><button type=\"button\" class=\"ds-room-btn\">Join</button></form>",
+      "css": ".ds-room{display:flex;gap:8px;font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-room-input{flex:1;height:48px;padding:0 20px;border:1px solid var(--input,#5a58a0);border-radius:9999px;background:var(--background,#16153a);color:var(--foreground,#fff);font:600 1.125rem Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.ds-room-input::placeholder{color:var(--muted-foreground,#bab8e6);font-weight:400;letter-spacing:0;text-transform:none}.ds-room-input:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:2px}.ds-room-btn{height:48px;padding:0 24px;border:2px solid var(--border,#33316a);border-radius:9999px;background:transparent;color:var(--muted-foreground,#bab8e6);font:600 1rem Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}.ds-room-btn:hover{background:var(--accent,#4a4892);color:var(--foreground,#fff)}.ds-room-btn:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
+    },
+    {
+      "name": "Show Demo",
+      "kind": "custom",
+      "description": "The homepage's proof: a 16:9 big screen in a card bezel with a guest's phone overlapping its lower left (from sm up), looping voting, the vote in, voting closed, the drumroll, the runners-up rising, the leader's stall and the crown with confetti. Holds the result with reduced motion; pauses off screen.",
+      "html": "<figure class=\"ds-demo\"><div class=\"ds-demo-screen\"><div class=\"ds-demo-stage\"><p class=\"ds-demo-meta\"><span>Award 3 of 6</span><span>Room <b>K7LQ</b></span></p><p class=\"ds-demo-title\">Best Dance Move</p><div class=\"ds-demo-podium\"><i style=\"height:40%;background:var(--column-5,#b4e05a)\"></i><i style=\"height:70%;background:var(--column-4,#ff8fc6)\"></i><i class=\"ds-demo-win\" style=\"height:90%\"></i><i style=\"height:30%;background:var(--column-3,#7c8cff)\"></i></div></div></div></figure>",
+      "css": ".ds-demo{margin:0;max-width:520px;font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-demo-screen{padding:8px;border-radius:22px;background:var(--card,#2e2c66);box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4))}.ds-demo-stage{aspect-ratio:16/9;border-radius:16px;background:var(--background,#16153a);color:var(--foreground,#fff);padding:4% 5% 0;display:flex;flex-direction:column;overflow:hidden}.ds-demo-meta{display:flex;justify-content:space-between;margin:0;font-size:11px;color:var(--muted-foreground,#bab8e6)}.ds-demo-meta b{color:var(--foreground,#fff)}.ds-demo-title{margin:4px 0 0;text-align:center;font-weight:700;font-size:26px}.ds-demo-podium{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2.4%}.ds-demo-podium i{width:21%;border-radius:10px 10px 0 0}.ds-demo-win{background:var(--winner,#ffc93c)}.ds-demo figcaption{margin-top:8px;text-align:right;font-size:14px;color:var(--muted-foreground,#bab8e6)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Podium Night",
+    "overview": "An awards night run from a laptop, voted on from phones and revealed on whatever screen the room has. The fun lives in how the results arrive, in the timing and the words, and in a light touch everywhere else: rounded, friendly and clear from across the room, polished the way Nintendo, NYT Games or a Kahoot round is. It is built to be fun on the ninth award of the night, not just the first, so nothing is a gimmick that wears thin: no costume theme, no novelty textures, no mascot.\n\nOne system at three volumes. The big screen is loudest: display type, the podium race and confetti. The voter's phone is medium: big tap targets and one moment of delight when a vote is in. Host views are quiet: the same colours and type, with nothing playful in the controls. The show screens carry no AwardBro branding; they belong to the people in the room.\n\nThe homepage and the create page are the front door, at the host views' volume with the product as their picture: the homepage shows a show running (the big screen and a guest's phone, drawn in their own parts and colours, playing the real reveal) instead of describing it, and the create page is one short card. They are the only pages that carry the AwardBro wordmark.\n\nThere are two themes from one set of roles. **Night** (dark) is the default, because most shows happen in the evening in a dim room. **Paper** (light) is the same system on warm paper for daytime rooms and bright projectors. The big screen's theme is set by the host per show (Night by default, Paper with the manage page's switch, labelled Dark and Light), and the screen follows it live; phones and host views follow the device setting, with an override. On the vote page, the run view and the manage page (and their password form) that override is the theme toggle in the header, remembered on the device (`localStorage`); until the person picks one, the page follows `prefers-color-scheme` live, and an inline script (`<DeviceTheme />`, rendered by the vote page, the manage layout for every host view, the homepage and the create page) sets the theme before the first paint so a light device never flashes dark. The homepage and the create page have no toggle of their own; they follow the device, or a choice already made on another page. It is the device's theme, separate from the big screen's per-show one. A page puts its theme on `<html>` (`data-theme=\"light\"` for Paper, nothing for Night), so dialogs, tooltips and toasts, which render outside the page, follow it too.",
+    "keyCharacteristics": [
+      "Rounded everything: Fredoka type, pill buttons, rounded-top podium columns.",
+      "Solid, saturated colour that survives a washed-out projector; no glows or gradients.",
+      "Results as a podium race: columns rise, each nomination in its own colour, the leader stalls, the winner turns gold and lands.",
+      "A small shape set (circle, triangle, squiggle) as markers, the quiet screens' mark and confetti, nothing more.",
+      "Soft coloured shadows; never hard offset shadows."
+    ],
+    "rules": [
+      {
+        "name": "The Gold Is Earned Rule",
+        "body": "The winner colour belongs to the winner alone: never a button, never a runner-up's column. Nothing else on the reveal is gold (or Podium Coral on Paper), so the moment it appears, the room knows. Off the reveal it doesn't appear at all: no shape mark, badge or host control takes the theme's winner colour (confetti, which falls only at a win, is the one exception). A picture of a reveal follows the same rule: on the homepage and the link previews only the depicted winner (its column, its crown) and its confetti are the winner colour.",
+        "section": "colors"
+      },
+      {
+        "name": "The Seeded Colour Rule",
+        "body": "Column colours look random but aren't: they are shuffled with the award as the seed, so the big screen, the host's laptop and every reload show the same colours. Up to seven nominations never repeat a colour; beyond seven, colours repeat but never side by side.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Pill Rule",
+        "body": "A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a 15% tint with an inset ring, not a fill. The homepage has one live action-colour control, Create a show, offered twice: in the hero and again at the close, never twice in one view; Join and Manage beside it are `quiet`. The create page's one is Create the show. The homepage's pictures of the product (the demo phone's pick and vote button, the run view's main button) keep the colours the real screens use; they are pictures, not controls.",
+        "section": "colors"
+      },
+      {
+        "name": "The Projector Rule",
+        "body": "Colour is solid and saturated. No tints below 20% contrast, no gradients and no glow: a cheap projector washes out the subtle and keeps the bold.",
+        "section": "colors"
+      },
+      {
+        "name": "The Stage Unit Rule",
+        "body": "Everything on the big screen is sized in stage units: type from the `text-stage-*` scale, spacing from Tailwind's scale (which counts in half-units there), anything else as a multiple of `u`. Never a fixed pixel or rem size on the big screen, or it breaks on the next screen size.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Kicker Rule",
+        "body": "No small uppercase label above a heading. Context such as \"Award 4 of 9\" sits beside the progress dots; \"And the winner is\u2026\" is a timed beat of its own, not a label.",
+        "section": "typography"
+      },
+      {
+        "name": "The Overscan Rule",
+        "body": "Some TVs crop the outer 5% of the picture, so nothing that has to be read sits there: the margins clear it, and a column can run off the bottom edge only because its count and name sit at its top, above the floor (24u).",
+        "section": "layout"
+      },
+      {
+        "name": "The Thumb Reach Rule",
+        "body": "A phone screen has one action, pinned full width at the bottom within thumb reach, and it names what it sends (\"Vote for The Worm\", \"Submit my top 3\"). Every other way out (\"Change my vote\", \"Keep my vote\", \"Start again\") is a quiet text button.",
+        "section": "layout"
+      },
+      {
+        "name": "The No Hard Offset Rule",
+        "body": "Never a solid offset shadow (the sticker or Memphis look). Shadows blur.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Duotone Moment Rule",
+        "body": "Bold for controls; Duotone (`weight=\"duotone\"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Its second layer is the text colour at 20%, so it works in both themes without a token of its own. Never Duotone on a button. Fill (`weight=\"fill\"`) only for the crown over a depicted winner, in the winner colour, on the homepage's pictures and the link previews; the real big screen crowns with colour and width, not an icon.",
+        "section": "icons"
+      }
+    ],
+    "dos": [
+      "**Do** keep the action colour for actions and the winner colour for the winner alone.",
+      "**Do** write copy that says what happens next (\"Watch the big screen for the results.\").",
+      "**Do** respect `prefers-reduced-motion`: show the end state at once.",
+      "**Do** check every text pair against both themes; body text stays at 4.5:1 or more.",
+      "**Do** size everything on the big screen in stage units, and keep what must be read clear of the outer 5%.",
+      "**Do** give each host screen one solid action-colour pill; tint, don't fill, any other state that needs the action colour.",
+      "**Do** show the product on the homepage in its own parts and colours, as it really runs, rather than describing it."
+    ],
+    "donts": [
+      "**Don't** put AwardBro branding on the big screen or the vote page.",
+      "**Don't** state figures as proof: no user counts or usage stats (none are invented, and the homepage shows none). The promise and the example show carry the page.",
+      "**Don't** use hard offset shadows, gradients or glows.",
+      "**Don't** add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.",
+      "**Don't** put a small uppercase label above a heading.",
+      "**Don't** show a destructive action solid red at rest: it turns red on hover, and only its confirm dialog's button is solid."
+    ]
+  }
+}

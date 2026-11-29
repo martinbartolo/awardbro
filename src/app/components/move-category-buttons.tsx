@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 
+import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp } from "lucide-react";
 
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { moveInOrder } from "~/lib/show-changes";
 import { useTRPC } from "~/trpc/react";
@@ -41,7 +41,7 @@ export function MoveCategoryButtons({
           categories,
           { id, direction }: { id: string; direction: "up" | "down" },
         ) => moveInOrder(categories, id, direction),
-        "Failed to move category",
+        "Couldn't move the category. Try again.",
       ),
     ),
   );
@@ -79,22 +79,22 @@ export function MoveCategoryButtons({
     <div ref={ref} className="flex flex-col">
       {(
         [
-          ["up", ChevronUp],
-          ["down", ChevronDown],
+          ["up", CaretUpIcon],
+          ["down", CaretDownIcon],
         ] as const
       ).map(([direction, Icon]) => (
-        <Button
+        <TooltipButton
           key={direction}
           data-direction={direction}
           variant="ghost"
           size="icon"
-          className="h-6 w-8 aria-disabled:cursor-default aria-disabled:opacity-40"
+          className="h-9 w-10 aria-disabled:cursor-default aria-disabled:opacity-40 sm:h-6 sm:w-8"
           tooltip={`Move ${direction}`}
           aria-label={`Move ${categoryName} ${direction}`}
           {...moveButton(direction)}
         >
-          <Icon className="size-4" />
-        </Button>
+          <Icon />
+        </TooltipButton>
       ))}
     </div>
   );

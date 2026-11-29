@@ -3,8 +3,8 @@
 import { createContext, use, useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
 import { type Control, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -13,7 +13,7 @@ import {
   type CategoryFieldValues,
 } from "~/app/components/category-fields";
 import { InlineEditForm } from "~/app/components/inline-edit-form";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { type CategoryType } from "~/generated/prisma/enums";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { categoryUpdateSchema, type CategoryUpdateValues } from "~/lib/schemas";
@@ -67,15 +67,15 @@ export function EditCategoryButton() {
   const startEditing = use(EditingContext);
   if (!startEditing) return null;
   return (
-    <Button
+    <TooltipButton
       variant="ghost"
       size="iconSm"
       tooltip="Edit category"
       aria-label="Edit category"
       onClick={startEditing}
     >
-      <Pencil className="size-4" />
-    </Button>
+      <PencilSimpleIcon />
+    </TooltipButton>
   );
 }
 

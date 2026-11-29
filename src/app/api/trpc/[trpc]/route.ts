@@ -35,7 +35,7 @@ const handler = (req: NextRequest) =>
       if (info.type === "mutation") {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "This page is out of date. Please reload it and try again.",
+          message: "This page is out of date. Reload it and try again.",
         });
       }
       return createContext(req, new UnwritableResponseHeaders());

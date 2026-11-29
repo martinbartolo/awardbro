@@ -8,7 +8,7 @@ import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
 export const metadata: Metadata = {
-  title: "Run the Show",
+  title: "Run the show",
   robots: { index: false, follow: false, nocache: true },
 };
 
@@ -24,7 +24,7 @@ export default async function RunShowPage({
   const { code, name } = await showPage("run", (await params).code);
 
   if (!(await hasManageAccess(code))) {
-    return <PasswordPage code={code} name={name} />;
+    return <PasswordPage code={code} name={name} page="run" />;
   }
 
   const session = await api.award.getSession({ code });

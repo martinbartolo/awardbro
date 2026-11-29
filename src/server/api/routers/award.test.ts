@@ -97,7 +97,7 @@ beforeEach(() => {
   tx.vote.createManyAndReturn.mockResolvedValue("new-ranking");
 });
 
-const VOTING_CLOSED = { message: "Voting has closed for this category" };
+const VOTING_CLOSED = { message: "Voting has closed for this category." };
 
 const callOrder = (...fns: { mock: { invocationCallOrder: number[] } }[]) =>
   fns.map(fn => fn.mock.invocationCallOrder[0]);
@@ -159,7 +159,7 @@ describe("vote", () => {
       caller.award.vote({ nominationId: "nom-a" }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "Voting is not currently active for this category",
+      message: "Voting isn't open for this category.",
     });
     expect(tx.vote.deleteMany).not.toHaveBeenCalled();
     expect(tx.vote.create).not.toHaveBeenCalled();
@@ -204,7 +204,7 @@ describe("vote", () => {
       caller.award.vote({ nominationId: "nom-a" }),
     ).rejects.toMatchObject({
       code: "BAD_REQUEST",
-      message: "A nomination was removed. Please reload the page.",
+      message: "A nomination was removed. Reload the page.",
     });
     expect(tx.vote.deleteMany).not.toHaveBeenCalled();
   });
@@ -218,7 +218,7 @@ describe("vote", () => {
         caller.award.vote({ nominationId: "nom-a" }),
       ).rejects.toMatchObject({
         code: "TOO_MANY_REQUESTS",
-        message: "Couldn't save your vote just now. Please try again.",
+        message: "Couldn't save your vote just now. Try again.",
       });
     },
   );
@@ -304,7 +304,7 @@ describe("submitRanking", () => {
     await expect(
       caller.award.submitRanking({ categoryId: "cat", rankings }),
     ).rejects.toMatchObject({
-      message: "Voting is not currently active for this category",
+      message: "Voting isn't open for this category.",
     });
   });
 });
@@ -397,7 +397,7 @@ describe("setCategoryStage", () => {
       caller.award.setCategoryStage({ id: "b", stage: "open" }),
     ).rejects.toMatchObject({
       code: "NOT_FOUND",
-      message: "Category not found",
+      message: "This category was deleted. Reload the page.",
     });
   });
 });
@@ -468,7 +468,7 @@ describe("host actions that take the show's lock", () => {
 
       await expect(run()).rejects.toMatchObject({
         code: "TOO_MANY_REQUESTS",
-        message: "Couldn't save that change just now. Please try again.",
+        message: "Couldn't save that change just now. Try again.",
       });
     },
   );

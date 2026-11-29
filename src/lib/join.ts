@@ -6,6 +6,19 @@ export const showPaths = {
   present: (code: string) => `/present/${code}`,
 };
 
+/**
+ * What a room code looks like: 4 of the characters generate_room_code() draws from, without the
+ * easily confused 0/O, 1/I/L and U (checked against the database by shows.integration.test.ts)
+ */
+export const ROOM_CODE = /^[2-9A-HJKMNP-TV-Z]{4}$/;
+
+/**
+ * The room code in examples: the homepage's demo and the room-code box's placeholder. It looks
+ * like any code but has an L, which real codes never do, so nobody who types it lands in a
+ * stranger's show.
+ */
+export const EXAMPLE_CODE = "K7LQ";
+
 /** A show's vote page, where voters join it */
 export const voteUrl = (origin: string, code: string) =>
   `${origin}${showPaths.vote(code)}`;

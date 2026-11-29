@@ -80,8 +80,7 @@ export function NominationFields({
             {isImageCategory && (
               <FormDescription className="max-w-(--breakpoint-md)">
                 Right-click the picture and choose &quot;Copy image
-                address&quot;. Share links from Google Drive, Dropbox and imgur
-                work too.
+                address&quot;, or paste a share link.
               </FormDescription>
             )}
             <FormMessage />

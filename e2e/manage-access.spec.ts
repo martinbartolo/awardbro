@@ -16,17 +16,25 @@ test("the manage page asks anyone but the host for the password", async ({
 
   const guest = await visit();
   await guest.goto(`/manage/${code}`);
-  await expect(guest.getByText("Password Required")).toBeVisible();
+  // The password page names the show, and shows nothing of it
+  const password = guest.getByLabel("Enter the show's password to set it up");
+  await expect(password).toBeVisible();
   await expect(
-    guest.getByRole("heading", { name: "Office Awards" }),
-  ).toHaveCount(0);
+    guest.getByRole("heading", { name: "Office Awards", level: 1 }),
+  ).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Add category" })).toHaveCount(
+    0,
+  );
 
-  const password = guest.getByLabel("Password");
-  const submit = guest.getByRole("button", { name: "Access Management" });
+  const submit = guest.getByRole("button", { name: "Open the show" });
   await password.fill("wrong");
   await submit.click();
-  await expect(guest.getByText("Invalid password")).toBeVisible();
-  await expect(guest.getByText("Password Required")).toBeVisible();
+  // Next to the field, which keeps what was typed to correct it
+  await expect(
+    guest.getByRole("alert").filter({ hasText: "Wrong password. Try again." }),
+  ).toBeVisible();
+  await expect(password).toHaveValue("wrong");
+  await expect(password).toHaveAttribute("aria-invalid", "true");
 
   await password.fill("stapler");
   await submit.click();
@@ -54,5 +62,7 @@ test("a show without a password opens straight to the manage page", async ({
   await expect(
     guest.getByRole("heading", { name: "Old Awards", level: 1 }),
   ).toBeVisible();
-  await expect(guest.getByText("Password Required")).toHaveCount(0);
+  await expect(
+    guest.getByLabel("Enter the show's password to set it up"),
+  ).toHaveCount(0);
 });

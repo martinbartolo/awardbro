@@ -219,7 +219,7 @@ describe("editing a nomination", () => {
         name: "Sunset",
         description: "https://photos.app.goo.gl/AbC123",
       }),
-    ).rejects.toThrow(/^Google Photos links only open/);
+    ).rejects.toThrow(/^Google Photos links are private/);
   });
 
   it("merges with another source's nomination of the new name, and says so", async () => {

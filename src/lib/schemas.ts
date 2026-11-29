@@ -1,13 +1,11 @@
 import { z } from "zod";
 
 import { CategoryType } from "~/generated/prisma/enums";
+import { MAX_DESCRIPTION } from "~/lib/limits";
 
 // Derive Zod enum from Prisma-generated enum to ensure they stay in sync
 const categoryTypeValues = Object.values(CategoryType) as [string, ...string[]];
 export const categoryTypeEnum = z.enum(categoryTypeValues);
-
-/** The longest description a category or nomination can have, a picture link included */
-export const MAX_DESCRIPTION = 500;
 
 /** bcrypt ignores everything after the first 72 bytes of a password */
 const MAX_PASSWORD_BYTES = 72;
@@ -21,7 +19,12 @@ export const normalizePassword = (password: string) =>
 
 // Reuse the exact schemas from award.ts
 export const sessionFormSchema = z.object({
-  name: z.string().min(1, "Name is required").max(100, "Name is too long"),
+  // Trimmed, so a name of only spaces is no name
+  name: z
+    .string()
+    .trim()
+    .min(1, "Name is required")
+    .max(100, "Use 100 characters or fewer"),
   // Required: the room code is on the big screen, so the password is what keeps the audience out
   // of the manage page. (Shows from before it was required may have none, and are open.)
   password: z
@@ -41,7 +44,7 @@ export const sessionFormSchema = z.object({
       password =>
         new TextEncoder().encode(normalizePassword(password)).length <=
         MAX_PASSWORD_BYTES,
-      `Password is too long: use at most ${MAX_PASSWORD_BYTES} characters (fewer with accents or emoji)`,
+      `Password is too long. Use at most ${MAX_PASSWORD_BYTES} characters (fewer with accents or emoji)`,
     ),
 });
 
@@ -52,7 +55,7 @@ const categoryFields = {
     .string()
     .trim()
     .min(1, "Name is required")
-    .max(100, "Name is too long"),
+    .max(100, "Use 100 characters or fewer"),
   description: z
     .string()
     .trim()
@@ -63,7 +66,7 @@ const categoryFields = {
     .number()
     .int()
     .min(2, "Must rank at least 2 options")
-    .max(10, "Cannot rank more than 10 options")
+    .max(10, "Voters can rank 10 places at most")
     .optional(),
 };
 
@@ -82,7 +85,7 @@ export const categoryFormSchema = z
     data => data.type !== "AGGREGATE" || data.sourceCategories.length > 0,
     {
       path: ["sourceCategories"],
-      message: "Aggregate categories must have at least one source category",
+      message: "Pick at least one category to add up",
     },
   )
   .refine(
@@ -91,7 +94,7 @@ export const categoryFormSchema = z
       (data.rankingTop !== undefined && data.rankingTop >= 2),
     {
       path: ["rankingTop"],
-      message: "Ranking categories must specify how many options to rank",
+      message: "Choose how many places voters rank",
     },
   );
 
@@ -101,7 +104,7 @@ export const categoryUpdateSchema = z.object({
   ...categoryFields,
   /** Aggregate categories only */
   sourceCategories: sourceCategoriesField
-    .min(1, "Aggregate categories must have at least one source category")
+    .min(1, "Pick at least one category to add up")
     .optional(),
 });
 
@@ -111,7 +114,7 @@ const nominationFields = {
     .string()
     .trim()
     .min(1, "Name is required")
-    .max(100, "Name is too long"),
+    .max(100, "Use 100 characters or fewer"),
   description: z
     .string()
     .trim()

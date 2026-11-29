@@ -1,11 +1,11 @@
 "use client";
 
+import { ArrowCounterClockwiseIcon, TrashIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { RotateCcw, Trash } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "~/app/components/confirm-button";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import {
   updateCategory,
@@ -28,10 +28,10 @@ export function ResetCategoryVotesButton({
       ...showChange(
         (categories, { categoryId: id }: { categoryId: string }) =>
           updateCategory(categories, id, withoutVotes),
-        "Failed to reset category votes",
+        "Couldn't reset this category's votes. Try again.",
       ),
       onSuccess: () => {
-        toast.success("Category votes have been reset");
+        toast.success("Votes reset for this category");
       },
     }),
   );
@@ -39,18 +39,18 @@ export function ResetCategoryVotesButton({
   return (
     <ConfirmButton
       title="Reset category votes?"
-      description="This will remove all votes from this category. This action cannot be undone."
+      description="This removes every vote in this category. It can't be undone."
       confirmLabel="Reset Votes"
       onConfirm={() => resetCategoryVotes.mutate({ categoryId })}
     >
-      <Button
+      <TooltipButton
         variant="ghost"
         size="iconSm"
         tooltip="Reset category votes"
         aria-label="Reset category votes"
       >
-        <RotateCcw className="size-4" />
-      </Button>
+        <ArrowCounterClockwiseIcon />
+      </TooltipButton>
     </ConfirmButton>
   );
 }
@@ -65,7 +65,7 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
     trpc.award.deleteCategory.mutationOptions(
       showChange(
         (categories, { id }: { id: string }) => withoutCategory(categories, id),
-        "Failed to delete category",
+        "Couldn't delete the category. Try again.",
       ),
     ),
   );
@@ -73,18 +73,19 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
   return (
     <ConfirmButton
       title="Delete category?"
-      description="This will permanently delete this category and all its nominations. This action cannot be undone."
+      description="This deletes the category and its votes. It can't be undone."
       confirmLabel="Delete Category"
       onConfirm={() => deleteCategory.mutate({ id: categoryId })}
     >
-      <Button
+      <TooltipButton
         variant="ghost"
         size="iconSm"
         tooltip="Delete category"
         aria-label="Delete category"
+        className="hover:text-destructive"
       >
-        <Trash className="size-4" />
-      </Button>
+        <TrashIcon />
+      </TooltipButton>
     </ConfirmButton>
   );
 }

@@ -1,10 +1,10 @@
 "use client";
 
+import { XIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { XIcon } from "lucide-react";
 
 import { ConfirmButton } from "~/app/components/confirm-button";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { isImageUrl } from "~/lib/images";
 import { withoutNomination } from "~/lib/show-changes";
@@ -33,7 +33,7 @@ export function NominationActions({
       showChange(
         (categories, { id }: { id: string }) =>
           withoutNomination(categories, id),
-        "Failed to delete nomination",
+        "Couldn't delete the nomination. Try again.",
       ),
     ),
   );
@@ -43,28 +43,27 @@ export function NominationActions({
       title="Delete nomination?"
       description={
         <>
-          Are you sure you want to delete &quot;{nominationName}&quot;
+          &quot;{nominationName}&quot;
           {nominationDescription &&
           !isImage &&
           !isImageUrl(nominationDescription)
             ? ` (${nominationDescription})`
-            : ""}
-          ? This will permanently remove this nomination and all its votes. This
-          action cannot be undone.
+            : ""}{" "}
+          and its votes will be deleted. It can&apos;t be undone.
         </>
       }
       confirmLabel="Delete Nomination"
       onConfirm={() => deleteNomination.mutate({ id: nominationId })}
     >
-      <Button
+      <TooltipButton
         variant="ghost"
         size="icon"
         tooltip="Delete nomination"
-        className="h-8 w-8"
+        className="hover:text-destructive h-8 w-8"
         aria-label="Delete nomination"
       >
-        <XIcon className="size-4" />
-      </Button>
+        <XIcon />
+      </TooltipButton>
     </ConfirmButton>
   );
 }

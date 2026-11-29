@@ -1,22 +1,14 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowRightIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
-import { TRPCClientError } from "@trpc/client";
-import { CircleExclamationPoint } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { ShowUsername } from "~/app/components/password-verification";
 import { Button } from "~/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "~/components/ui/card";
 import {
   Form,
   FormControl,
@@ -26,6 +18,8 @@ import {
   FormMessage,
 } from "~/components/ui/form";
 import { Input } from "~/components/ui/input";
+import { PasswordInput } from "~/components/ui/password-input";
+import { describeError } from "~/lib/manage-error";
 import { sessionFormSchema, type SessionFormValues } from "~/lib/schemas";
 import { useTRPC } from "~/trpc/react";
 
@@ -49,11 +43,9 @@ export function CreateSessionForm() {
         router.push(`/manage/${data.code}`);
       },
       onError: error => {
-        if (error instanceof TRPCClientError) {
-          toast.error(error.message);
-        } else {
-          toast.error("Failed to create award show. Please try again.");
-        }
+        toast.error(
+          describeError(error, "Couldn't create your show. Try again."),
+        );
       },
     }),
   );
@@ -63,71 +55,74 @@ export function CreateSessionForm() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create Award Show</CardTitle>
-        <CardDescription>
-          Give your show a name. It gets a room code that your guests enter to
-          vote.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Name</FormLabel>
-                  <FormControl>
-                    <Input {...field} placeholder="e.g., Movie Awards 2024" />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+    <div className="bg-card shadow-soft rounded-panel p-6 sm:p-8">
+      <Form {...form}>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+          <FormField
+            control={form.control}
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Name</FormLabel>
+                <FormControl>
+                  <Input
+                    {...field}
+                    // Said as an example, so it doesn't read as a name already filled in
+                    placeholder="e.g. The Office Awards 2026"
+                    className="h-12 rounded-full px-5 text-lg"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <ShowUsername value={name} />
-            <FormField
-              control={form.control}
-              name="password"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Password</FormLabel>
-                  <FormControl>
-                    <Input
-                      {...field}
-                      type="password"
-                      placeholder="At least 4 characters"
-                      autoCapitalize="off"
-                      autoComplete="new-password"
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <ShowUsername value={name} />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Password</FormLabel>
+                <FormControl>
+                  <PasswordInput
+                    {...field}
+                    placeholder="At least 4 characters"
+                    autoCapitalize="off"
+                    autoComplete="new-password"
+                    className="h-12 rounded-full px-5 text-lg"
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
 
-            <div className="bg-muted flex items-start gap-2 rounded-md p-3">
-              <CircleExclamationPoint className="text-muted-foreground mt-0.5 h-5 w-5 shrink-0" />
-              <p className="text-muted-foreground text-sm">
-                The room code is on the big screen, so the password is what
-                keeps your show to you. You&apos;ll need it to manage the show
-                from another device.
-              </p>
-            </div>
+          <p className="text-muted-foreground flex items-start gap-2 leading-snug">
+            <LockSimpleIcon className="mt-1 size-4 shrink-0" />
+            <span>
+              Only people with this password can change your show. There&apos;s
+              no way to reset it, so pick one you&apos;ll remember, or let your
+              password manager save it.
+            </span>
+          </p>
 
-            <Button
-              type="submit"
-              className="w-full"
-              disabled={createSession.isPending}
-            >
-              {createSession.isPending ? "Creating..." : "Create Award Show"}
-            </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+          <Button
+            type="submit"
+            size="pillLg"
+            className="shadow-lift group w-full"
+            disabled={createSession.isPending}
+          >
+            {createSession.isPending ? "Creating..." : "Create the show"}
+            {!createSession.isPending && (
+              <ArrowRightIcon
+                weight="bold"
+                className="transition-transform duration-200 group-hover:translate-x-1"
+              />
+            )}
+          </Button>
+        </form>
+      </Form>
+    </div>
   );
 }

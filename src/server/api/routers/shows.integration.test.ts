@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ROOM_CODE } from "~/lib/join";
 import { findShowByUrl } from "~/server/shows";
 import { testDb } from "~/test/integration/db";
 import {
@@ -8,6 +9,8 @@ import {
   FILMS,
   open,
   procedureNames,
+  reveal,
+  setStage,
   type Show,
   showState,
   votedShow,
@@ -74,7 +77,7 @@ describe("a room code", () => {
     const shows = await Promise.all(Array.from({ length: 20 }, create));
     for (const { code } of shows) {
       // Four characters, without 0/O, 1/I/L or U
-      expect(code).toMatch(/^[2-9A-HJKMNP-TV-Z]{4}$/);
+      expect(code).toMatch(ROOM_CODE);
     }
     expect(new Set(shows.map(show => show.code)).size).toBe(shows.length);
 
@@ -271,6 +274,91 @@ describe("a nomination with the same name as another in its category", () => {
     expect(
       aggregate.nominations.filter(n => n.name === "Dune").map(n => n.score),
     ).toEqual([2]);
+  });
+});
+
+describe("the big screen", () => {
+  it("says which award of the show is on it, and nothing when none is", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const screen = visitor().api;
+    const bigScreen = { code: show.show.code, bigScreen: true };
+    expect((await screen.getSession(bigScreen)).progress).toBeNull();
+
+    // The two categories added at once may come in either order
+    const order = (await host.api.getSession({ code: show.show.code }))
+      .categories;
+    await open(host, show.ranking.id);
+    expect((await screen.getSession(bigScreen)).progress).toEqual({
+      award: order.findIndex(c => c.id === show.ranking.id) + 1,
+      of: 3,
+    });
+    // Host pages see the whole show, so they don't need it
+    expect(
+      (await host.api.getSession({ code: show.show.code })).progress,
+    ).toBeNull();
+  });
+
+  it("ends the show with every award's winners, once all are revealed and none is on it", async () => {
+    const { host, voter, show } = await votedShow();
+    // Hosts' own pages and the screen during the show get none
+    const finale = async () =>
+      (await voter.api.getSession({ code: show.show.code, bigScreen: true }))
+        .finale;
+    expect(await finale()).toBeNull();
+
+    for (const id of [show.normal.id, show.ranking.id, show.aggregate.id]) {
+      await setStage(host, id, "closed");
+      await reveal(host, id);
+    }
+    // The last award still on the screen
+    expect(await finale()).toBeNull();
+    await setStage(host, show.aggregate.id, "off");
+
+    const awards = await finale();
+    expect(awards?.map(a => a.name).sort()).toEqual(
+      ["Best Film", "Overall", "Top Films"].sort(),
+    );
+    const byName = Object.fromEntries(awards!.map(a => [a.name, a]));
+    expect(byName["Best Film"]?.winners).toEqual(["Dune"]);
+    expect(byName["Top Films"]?.winners).toEqual(["Dune"]);
+    expect(byName.Overall?.hasNominations).toBe(true);
+    expect(
+      (await host.api.getSession({ code: show.show.code })).finale,
+    ).toBeNull();
+  });
+
+  it("sends what a category reveals as its three options, never the votes behind them", async () => {
+    const { voter, show } = await votedShow();
+    const { categories } = await voter.api.getSession({ code: show.show.code });
+    for (const category of categories) {
+      expect(Object.keys(category.reveals).sort()).toEqual([
+        "hideVoteCounts",
+        "revealed",
+        "winnerOnly",
+      ]);
+    }
+  });
+
+  it("follows the theme the host sets: dark by default, or light", async () => {
+    const host = visitor();
+    const show = await createShow(host, { password: "secret1" });
+    const getTheme = async () =>
+      (
+        await visitor().api.getSession({
+          code: show.show.code,
+          bigScreen: true,
+        })
+      ).screenTheme;
+    expect(await getTheme()).toBe("NIGHT");
+
+    await host.api.setScreenTheme({ sessionId: show.show.id, theme: "PAPER" });
+    expect(await getTheme()).toBe("PAPER");
+    await expectError(
+      visitor().api.setScreenTheme({ sessionId: show.show.id, theme: "NIGHT" }),
+      "UNAUTHORIZED",
+    );
+    expect(await getTheme()).toBe("PAPER");
   });
 });
 

@@ -45,13 +45,16 @@ export const assertCanManage = async (
   });
 
   if (!session) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "Award show not found" });
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "This show doesn't exist.",
+    });
   }
 
   if (!isHost(ctx, session)) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
-      message: "Enter the management password to make changes",
+      message: "Enter the show's password again to make changes.",
     });
   }
 

@@ -17,6 +17,18 @@ const errorPaths = (result: {
     ...new Set(result.error.issues.map(issue => issue.path.join("."))),
   ];
 
+describe("sessionFormSchema name", () => {
+  it("trims the name, so one of only spaces is no name", () => {
+    const password = { password: "secret" };
+    expect(
+      sessionFormSchema.safeParse({ name: "   ", ...password }).success,
+    ).toBe(false);
+    expect(
+      sessionFormSchema.parse({ name: " Movie Awards ", ...password }).name,
+    ).toBe("Movie Awards");
+  });
+});
+
 describe("sessionFormSchema password", () => {
   it.each([
     ["left out", {}],
@@ -47,7 +59,7 @@ describe("sessionFormSchema password", () => {
   const tooShort = "Password must be at least 4 characters";
   const untrimmed = "Password can't start or end with a space or line break";
   const tooLong =
-    "Password is too long: use at most 72 characters (fewer with accents or emoji)";
+    "Password is too long. Use at most 72 characters (fewer with accents or emoji)";
 
   it.each([
     ["3 characters", "abc", tooShort],

@@ -1,12 +1,18 @@
 import "~/styles/globals.css";
 
-import { GeistSans } from "geist/font/sans";
 import { type Metadata } from "next";
-import { Toaster } from "sonner";
+import { Fredoka } from "next/font/google";
 
+import { IconProvider } from "~/components/icon-provider";
+import { Toaster } from "~/components/ui/sonner";
 import { TRPCReactProvider } from "~/trpc/react";
 
 import ogImage from "./opengraph-image.png";
+
+const fredoka = Fredoka({
+  subsets: ["latin"],
+  variable: "--font-fredoka",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://awardbro.com"),
@@ -71,9 +77,17 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${GeistSans.variable}`} dir="ltr">
+    // Pages put their theme on <html> (data-theme), the vote page before React starts
+    <html
+      lang="en"
+      className={fredoka.variable}
+      dir="ltr"
+      suppressHydrationWarning
+    >
       <body>
-        <TRPCReactProvider>{children}</TRPCReactProvider>
+        <IconProvider>
+          <TRPCReactProvider>{children}</TRPCReactProvider>
+        </IconProvider>
         <Toaster />
       </body>
     </html>

@@ -1,296 +1,228 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
-import {
-  type QueryKey,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { Button } from "~/components/ui/button";
+import { describeError } from "~/lib/manage-error";
 import { optimistic } from "~/lib/optimistic";
 import { cn, getOrdinal } from "~/lib/utils";
-import { type RouterOutputs, useTRPC } from "~/trpc/react";
+import { useTRPC } from "~/trpc/react";
 
-import { NominationDescription } from "./nomination-description";
+import {
+  type MyVotes,
+  type MyVotesProps,
+  type Nomination,
+  PinnedAction,
+  PlacePill,
+  QuietButton,
+  Tick,
+  tileClass,
+  TileText,
+  VoteStages,
+} from "./vote-parts";
 
 type Ranking = {
   nominationId: string;
   rank: number;
 };
 
-export type MyVotes = RouterOutputs["award"]["getMyVotes"];
-
-/** The voter's saved vote or ranking, owned by `LiveVotingSession` */
-export type MyVotesProps = {
-  myVotes: MyVotes | undefined;
-  /** Its query, which a vote updates straight away, before the server answers (optimistic.ts) */
-  myVotesKey: QueryKey;
-};
-
-type Nomination = {
-  id: string;
-  name: string;
-  description?: string | null;
-};
-
+/**
+ * Ranking the top N: the voter taps nominations in order, each tapped tile showing its place,
+ * and taps one again to take it out. The pinned button sends the ranking once it's complete.
+ */
 export function RankingInterface({
   nominations,
   categoryId,
   rankingTop,
-  myVotes: currentRankings,
+  myVotes,
   myVotesKey,
   closed,
+  revealed,
 }: {
   nominations: Nomination[];
   categoryId: string;
   rankingTop: number;
   /** Voting has closed: show the voter's ranking without the form */
   closed: boolean;
+  /** The results are on the big screen */
+  revealed: boolean;
 } & MyVotesProps) {
-  // Track user modifications separately - null means use server data
-  const [userRankings, setUserRankings] = useState<Ranking[] | null>(null);
   const trpc = useTRPC();
-
-  // Derive rankings from server data or user modifications
-  const rankings = useMemo(() => {
-    // If user has made modifications, use those
-    if (userRankings !== null) {
-      return userRankings;
-    }
-    // Otherwise derive from server data
-    return (currentRankings ?? [])
-      .filter(v => v.rank !== null)
-      .map(v => ({
-        nominationId: v.nominationId,
-        rank: v.rank!,
-      }))
-      .sort((a, b) => a.rank - b.rank);
-  }, [currentRankings, userRankings]);
-
-  // Drop an unsaved ranking once voting closes, so the voter sees what was
-  // counted, and reopening starts from it
-  if (closed && userRankings !== null) setUserRankings(null);
-
-  const setRankings = (newRankings: Ranking[]) => {
-    setUserRankings(newRankings);
-  };
-
-  // The ranking shows as saved straight away. If saving fails, it goes back to
-  // the voter's unsaved ranking, so they can try again.
   const queryClient = useQueryClient();
+
+  // The ranking that counts, best first, each with its place as it was sent (a nomination the
+  // host has deleted since is gone from it, and the others keep their places)
+  const ranked = (myVotes ?? [])
+    .filter((v): v is Ranking => v.rank !== null)
+    .sort((a, b) => a.rank - b.rank);
+  const placed = ranked.flatMap(({ nominationId, rank }) => {
+    const nomination = nominations.find(n => n.id === nominationId);
+    return nomination ? [{ nomination, rank }] : [];
+  });
+  // As it counts: a pick the host has deleted since is out of it, so a change starts without it
+  const saved = placed.map(p => p.nomination.id);
+
+  // The ranking being made, before it's sent: null when the voter isn't making one (the ranking
+  // in shows instead). A change starts from the ranking in, so swapping two places is two taps
+  // out and two in, not the whole ranking again.
+  const [order, setOrder] = useState<string[] | null>(null);
+  // Once voting closes, drop anything unsent: the voter sees what was counted
+  if (closed && order) setOrder(null);
+  const changing = !!order && saved.length > 0;
+
+  // The ranking shows as in straight away. If saving fails, the voter is back on their
+  // ranking, so they can try again.
   const submitRanking = useMutation(
-    trpc.award.submitRanking.mutationOptions({
-      ...optimistic<{ rankings: Ranking[] }, MyVotes, { message: string }>({
+    trpc.award.submitRanking.mutationOptions(
+      optimistic<{ rankings: Ranking[] }, MyVotes, { message: string }>({
         queryClient,
         queryKey: myVotesKey,
-        change: (_before, { rankings: submitted }) =>
-          [...submitted].sort((a, b) => a.rank - b.rank),
-        onError: (error, { rankings: submitted }) => {
-          setUserRankings(submitted);
+        change: (_before, { rankings }) =>
+          [...rankings].sort((a, b) => a.rank - b.rank),
+        onError: (error, { rankings }) => {
+          // Unless they've started a new ranking meanwhile: that one stays
+          setOrder(
+            current =>
+              current ??
+              [...rankings]
+                .sort((a, b) => a.rank - b.rank)
+                .map(r => r.nominationId),
+          );
           toast.error(
-            error.message || "Error submitting rankings. Please try again.",
+            describeError(error, "Your ranking didn't go in. Try again."),
           );
         },
       }),
-      onSuccess: () => {
-        toast.success("Rankings submitted successfully!");
-      },
-    }),
+    ),
   );
-  const isSubmitting = submitRanking.isPending;
 
-  const handleAddRanking = (nominationId: string) => {
-    if (rankings.length >= rankingTop) return;
-    if (rankings.some(r => r.nominationId === nominationId)) return;
-
-    const nextRank = rankings.length + 1;
-    setRankings([...rankings, { nominationId, rank: nextRank }]);
-  };
-
-  const handleRemoveRanking = (nominationId: string) => {
-    const filtered = rankings.filter(r => r.nominationId !== nominationId);
-    // Re-number ranks
-    const renumbered = filtered.map((r, idx) => ({
-      ...r,
-      rank: idx + 1,
-    }));
-    setRankings(renumbered);
-  };
-
-  const handleSubmit = () => {
-    if (rankings.length !== rankingTop) {
-      toast.error(`Please rank exactly ${rankingTop} nominations`);
+  const current = order ?? [];
+  const complete = current.length === rankingTop;
+  // The same ranking as the one in changes nothing
+  const unchanged = current.join() === saved.join();
+  const toggle = (id: string) => {
+    if (!current.includes(id) && complete) {
+      // Said rather than ignored: the tile still answers the tap
+      toast(
+        `Your top ${rankingTop} is full. Tap a placed one to take it out.`,
+        {
+          id: "ranking-full",
+        },
+      );
       return;
     }
-    submitRanking.mutate({ categoryId, rankings });
-    setUserRankings(null);
+    setOrder(
+      current.includes(id)
+        ? current.filter(other => other !== id)
+        : [...current, id],
+    );
+  };
+  // One ranking on its way at a time, so the last one sent is the one that counts
+  const sending = submitRanking.isPending;
+  const send = () => {
+    if (!complete || unchanged || sending) return;
+    setOrder(null);
+    submitRanking.mutate({
+      categoryId,
+      rankings: current.map((nominationId, i) => ({
+        nominationId,
+        rank: i + 1,
+      })),
+    });
+  };
+  const label = () => {
+    if (sending) return "Saving your last ranking...";
+    if (!complete) return `Pick ${rankingTop - current.length} more`;
+    return unchanged
+      ? "That's your ranking already"
+      : `Submit my top ${rankingTop}`;
   };
 
-  const isComplete = rankings.length === rankingTop;
-  const rankedNominationIds = new Set(rankings.map(r => r.nominationId));
-
-  // Create slots for visual display
-  const slots = Array.from({ length: rankingTop }, (_, i) => {
-    const ranking = rankings.find(r => r.rank === i + 1);
-    const nomination = ranking
-      ? nominations.find(n => n.id === ranking.nominationId)
-      : null;
-    return { rank: i + 1, nomination };
-  });
-
-  const hasExistingRankings = !!currentRankings?.length;
-
   return (
-    <div className="space-y-6">
-      {/* Instructions */}
-      <p className="text-muted-foreground text-sm">
-        {closed ? (
-          "Watch the big screen for the results."
-        ) : (
-          <>
-            Rank your top {rankingTop} choices. {getOrdinal(1)} place gets{" "}
-            {rankingTop} points, {getOrdinal(2)} place gets {rankingTop - 1}{" "}
-            points, etc.
-          </>
-        )}
+    <VoteStages
+      noun="ranking"
+      summary={
+        placed.length > 0 && (
+          // The ranking as it counts: small tiles with their places, as on the ranking screen
+          <ol className="w-full space-y-2 text-left">
+            {placed.map(({ nomination, rank }) => (
+              <li
+                key={nomination.id}
+                className="bg-card text-card-foreground shadow-soft flex items-center gap-3 rounded-[16px] px-3 py-2.5"
+              >
+                <PlacePill place={rank} />
+                <span className="min-w-0 font-semibold break-words">
+                  {nomination.name}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )
+      }
+      loaded={!!myVotes}
+      closed={closed}
+      revealed={revealed}
+      editing={!!order}
+      onChange={() => setOrder(saved)}
+    >
+      <p className="text-muted-foreground mb-5 text-lg leading-snug">
+        Tap your top {rankingTop} in order. {getOrdinal(1)} place gets{" "}
+        {rankingTop} points.
+        {changing &&
+          " Tap a place to take it out. Your ranking stays until you send a new one."}
       </p>
-
-      {/* Ranking slots */}
-      <div className="space-y-2">
-        <h3 className="text-sm font-semibold">Your Rankings:</h3>
-        <div className="grid gap-2">
-          {slots.map(slot => (
-            <div
-              key={slot.rank}
+      <div className="grid gap-3">
+        {nominations.map(nomination => {
+          const place = current.indexOf(nomination.id) + 1;
+          return (
+            <button
+              key={nomination.id}
+              type="button"
+              aria-pressed={place > 0}
+              onClick={() => toggle(nomination.id)}
               className={cn(
-                "flex items-center gap-3 rounded-lg border-2 border-dashed p-3 transition-all",
-                slot.nomination
-                  ? "border-primary bg-primary/10"
-                  : "border-muted-foreground/30 bg-muted/30",
+                tileClass(place > 0),
+                "flex min-h-16 items-center gap-4 px-[18px] py-3",
               )}
             >
-              <span
-                className={cn(
-                  "flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-bold",
-                  slot.nomination
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground",
-                )}
-              >
-                {slot.rank}
-              </span>
-              {slot.nomination ? (
-                <div className="flex flex-1 items-center justify-between gap-2">
-                  {/* The description tells apart nominations with the same name */}
-                  <div className="min-w-0">
-                    <span className="font-medium">{slot.nomination.name}</span>
-                    <NominationDescription
-                      description={slot.nomination.description ?? null}
-                      className="text-muted-foreground line-clamp-1 text-xs"
-                      imageClassName="relative mt-1 h-10 w-16"
-                      thumbnail
-                    />
-                  </div>
-                  {!closed && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleRemoveRanking(slot.nomination!.id)}
-                      aria-label={`Remove ${slot.nomination.name} from ${getOrdinal(slot.rank)} place`}
-                      disabled={isSubmitting}
-                      className="h-8 w-8 p-0"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  )}
-                </div>
-              ) : (
-                <span className="text-muted-foreground text-sm">
-                  {!closed
-                    ? `Click a nomination below to assign ${getOrdinal(slot.rank)} place`
-                    : currentRankings
-                      ? "Not ranked"
-                      : "Checking your ranking..."}
+              <TileText nomination={nomination} picked={place > 0} />
+              {place ? (
+                // One width for every place, so the badges line up
+                <span className="bg-primary-foreground text-primary grid h-9 w-13 shrink-0 place-items-center rounded-full text-base font-bold">
+                  {getOrdinal(place)}
                 </span>
+              ) : (
+                // Not placed yet: the same ring as a single pick's tiles
+                <Tick checked={false} />
+              )}
+            </button>
+          );
+        })}
+      </div>
+      <PinnedAction
+        disabled={!complete || unchanged || sending}
+        onClick={send}
+        below={
+          (current.length > 0 || changing) && (
+            <div className="flex flex-wrap justify-center gap-x-6">
+              {current.length > 0 && (
+                <QuietButton onClick={() => setOrder([])}>
+                  Start again
+                </QuietButton>
+              )}
+              {changing && (
+                <QuietButton onClick={() => setOrder(null)}>
+                  Keep my ranking
+                </QuietButton>
               )}
             </div>
-          ))}
-        </div>
-      </div>
-
-      {!closed && (
-        <>
-          {/* Available nominations */}
-          <div className="space-y-2">
-            <h3 className="text-sm font-semibold">Available Nominations:</h3>
-            <div className="space-y-2">
-              {nominations.map(nomination => {
-                const isRanked = rankedNominationIds.has(nomination.id);
-                const currentRank = rankings.find(
-                  r => r.nominationId === nomination.id,
-                )?.rank;
-
-                return (
-                  <button
-                    key={nomination.id}
-                    onClick={() => !isRanked && handleAddRanking(nomination.id)}
-                    disabled={isSubmitting || (isComplete && !isRanked)}
-                    className={cn(
-                      "w-full text-left transition-all",
-                      "rounded-lg p-4",
-                      isRanked
-                        ? "bg-primary/20 ring-primary opacity-60 ring-2"
-                        : isComplete
-                          ? "cursor-not-allowed bg-white/5 opacity-40"
-                          : "cursor-pointer bg-white/10 hover:bg-white/20",
-                      isSubmitting && "cursor-not-allowed opacity-50",
-                    )}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <div className="font-semibold">
-                          {nomination.name}
-                          {isRanked && (
-                            <span className="text-primary ml-2 text-sm">
-                              (Ranked {getOrdinal(currentRank!)})
-                            </span>
-                          )}
-                        </div>
-                        {nomination.description && (
-                          <NominationDescription
-                            description={nomination.description}
-                            className="text-muted-foreground text-sm"
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Submit button */}
-          <Button
-            className="w-full"
-            size="lg"
-            onClick={handleSubmit}
-            disabled={isSubmitting || !isComplete}
-          >
-            {isSubmitting
-              ? "Submitting Rankings..."
-              : hasExistingRankings
-                ? "Update Rankings"
-                : isComplete
-                  ? "Submit Rankings"
-                  : `Select ${rankingTop - rankings.length} more`}
-          </Button>
-        </>
-      )}
-    </div>
+          )
+        }
+      >
+        {label()}
+      </PinnedAction>
+    </VoteStages>
   );
 }

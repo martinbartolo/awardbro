@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyStage, stageOf, stepsFor } from "./stages";
+import { applyStage, isWaiting, stageLabel, stageOf, stepsFor } from "./stages";
 
 describe("stageOf", () => {
   it.each([
@@ -79,26 +79,35 @@ describe("stepsFor", () => {
       unrevealedSources: ["Best Film", "Top Films"],
     });
     expect(waiting.primary).toEqual({
-      label: "Reveal",
+      label: "Reveal the winner",
       stage: "revealed",
       disabled: true,
     });
     expect(waiting.notes).toEqual([
-      "Reveal Best Film and Top Films first: this adds up their results.",
+      "Reveal Best Film and Top Films first. This adds up their results.",
     ]);
+    expect(
+      stepsFor({
+        ...base,
+        stage: "ready",
+        isAggregate: true,
+        unrevealedSources: ["Best Film"],
+      }).notes,
+    ).toEqual(["Reveal Best Film first. This adds up its results."]);
 
     const ready = stepsFor({ ...base, stage: "ready", isAggregate: true });
     expect(ready.primary).toEqual({
-      label: "Reveal",
+      label: "Reveal the winner",
       stage: "revealed",
       disabled: false,
     });
   });
 
   it("warns that opening a category takes another off the big screen", () => {
-    expect(
-      stepsFor({ ...base, stage: "ready", onScreen: "Best Film" }).notes,
-    ).toEqual(["This takes Best Film off the big screen."]);
+    const steps = stepsFor({ ...base, stage: "ready", onScreen: "Best Film" });
+    expect(steps.warning).toBe("This takes Best Film off the big screen.");
+    expect(steps.notes).toEqual([]);
+    expect(stepsFor({ ...base, stage: "ready" }).warning).toBeNull();
   });
 });
 
@@ -145,5 +154,64 @@ describe("applyStage", () => {
     applyStage(categories, "b", "open");
 
     expect(categories.map(stageOf)).toEqual(["revealed", "ready", "ready"]);
+  });
+});
+
+describe("stageLabel", () => {
+  const flags = { isActive: false, votingClosed: false, revealed: false };
+  const aggregate = (...sources: boolean[]) => ({
+    ...flags,
+    type: "AGGREGATE",
+    sourceCategories: sources.map(revealed => ({ revealed })),
+  });
+
+  it("says an aggregate waits while any category it adds up isn't revealed", () => {
+    expect(stageLabel(aggregate(true, false))).toBe("Waiting for its awards");
+    expect(isWaiting(aggregate(true, false))).toBe(true);
+  });
+
+  it("gives the stage once they're all revealed, and for any other category", () => {
+    expect(stageLabel(aggregate(true, true))).toBe("Not started");
+    expect(
+      stageLabel({ ...aggregate(false), revealed: true, isActive: true }),
+    ).toBe("Revealed");
+    expect(
+      stageLabel({
+        ...flags,
+        isActive: true,
+        type: "NORMAL",
+        sourceCategories: [],
+      }),
+    ).toBe("Voting");
+  });
+});
+
+describe("aggregates", () => {
+  const flags = { isActive: false, votingClosed: false, revealed: false };
+
+  it("calls an aggregate's hidden results by their name, not voting", () => {
+    const hidden = {
+      ...flags,
+      isActive: true,
+      votingClosed: true,
+      type: "AGGREGATE",
+      sourceCategories: [{ revealed: true }],
+    };
+    expect(stageLabel(hidden)).toBe("Results hidden");
+  });
+
+  it("updates an aggregate's copy of a source as the source is revealed", () => {
+    const categories = [
+      {
+        ...flags,
+        id: "a",
+        isActive: true,
+        votingClosed: true,
+        sourceCategories: [],
+      },
+      { ...flags, id: "sum", sourceCategories: [{ id: "a", revealed: false }] },
+    ];
+    const [, sum] = applyStage(categories, "a", "revealed");
+    expect(sum?.sourceCategories).toEqual([{ id: "a", revealed: true }]);
   });
 });
