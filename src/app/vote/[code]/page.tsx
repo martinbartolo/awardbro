@@ -6,8 +6,6 @@ import { pageOpenGraph } from "~/lib/site";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
-import ogImage from "./opengraph-image.png";
-
 export async function generateMetadata({
   params,
 }: {
@@ -27,7 +25,7 @@ export async function generateMetadata({
         follow: false,
       },
     },
-    openGraph: pageOpenGraph(`/vote/${code}`, ogImage),
+    openGraph: pageOpenGraph(`/vote/${code}`),
   };
 }
 

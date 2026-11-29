@@ -28,7 +28,8 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-// Only run middleware on API routes and vote pages
+// Only on API routes and vote pages, not a vote page's preview image (/vote/<code>/opengraph-image):
+// preview bots fetch it without cookies, and a response that sets one isn't cached
 export const config = {
-  matcher: ["/api/:path*", "/vote/:path*"],
+  matcher: ["/api/:path*", "/vote/:code"],
 };

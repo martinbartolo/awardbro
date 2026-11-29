@@ -1,8 +1,7 @@
 import { type Metadata } from "next";
 
-import { pageOpenGraph } from "~/lib/site";
+import { HOME_IMAGE, pageOpenGraph } from "~/lib/site";
 
-import ogImage from "../opengraph-image.png";
 import { CreatePageContent } from "./create-page-content";
 
 export const metadata: Metadata = {
@@ -10,7 +9,7 @@ export const metadata: Metadata = {
   description:
     "Name your show and pick a password. Then add the categories, and everyone votes on their phone.",
   alternates: { canonical: "/create" },
-  openGraph: pageOpenGraph("/create", ogImage),
+  openGraph: pageOpenGraph("/create", HOME_IMAGE),
 };
 
 export default function CreatePage() {

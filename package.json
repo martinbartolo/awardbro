@@ -17,7 +17,6 @@
     "db:test:stop": "node scripts/test-db.ts stop",
     "dev": "next dev --turbopack",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
-    "og:images": "node scripts/og-images.ts",
     "icons": "node scripts/icons.ts",
     "format:write": "prettier --write \"**/*.{ts,tsx,js,jsx,mdx}\" --cache",
     "lint": "eslint .",
