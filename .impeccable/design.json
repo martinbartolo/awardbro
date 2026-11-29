@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-28T22:30:00+00:00",
+  "generatedAt": "2026-11-29T14:22:10+00:00",
   "title": "Design System: AwardBro",
   "extensions": {
     "colorMeta": {
@@ -601,12 +601,12 @@
       {
         "name": "shadow-soft",
         "value": "0 6px 20px var(--shadow-color)",
-        "purpose": "Tiles, cards, the room code chip; in the host views the room-code card, the category cards, the Run the Show pill and the running order's current row."
+        "purpose": "Tiles, cards, the room code chip; in the host views the room-code card, the category cards, the Run the Show pill and the running order's current row. The create page's form card."
       },
       {
         "name": "shadow-lift",
         "value": "0 18px 44px var(--shadow-color)",
-        "purpose": "The QR code, the live count, the main button (the run view's next-step pill), the phone's vote-in badge."
+        "purpose": "The QR code, the live count, the main button (the run view's next-step pill), the phone's vote-in badge. On the homepage and the create page: the Create pill, the show demo's screen and phone, the run view picture, the Manage your show card."
       },
       {
         "name": "shadow-bar-lift",
@@ -671,7 +671,7 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one next step on a screen: vote, open or close voting, reveal. In the host views the Button sizes `pillLg` (56px, the run view's next step, Lift) and `pill` (48px, Run the Show, Soft); one solid pill per host screen (The One Pill Rule).",
+      "description": "The one next step on a screen: vote, open or close voting, reveal. In the host views the Button sizes `pillLg` (56px, the run view's next step, Lift) and `pill` (48px, Run the Show, Soft); one solid pill per host screen (The One Pill Rule). The homepage's Create a show and the create page's full-width Create the show are `pillLg` with Lift and a Bold arrow that nudges right on hover.",
       "html": "<button class=\"ds-btn-primary\">Close voting</button>",
       "css": ".ds-btn-primary{height:56px;padding:0 32px;border:0;border-radius:9999px;background:var(--primary,#ff7a5c);color:var(--primary-foreground,#16153a);font:700 1.125rem Fredoka,ui-rounded,system-ui,sans-serif;box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4));cursor:pointer;transition:transform .15s,filter .2s}.ds-btn-primary:hover{filter:brightness(1.06)}.ds-btn-primary:active{transform:scale(.98)}.ds-btn-primary:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
     },
@@ -787,11 +787,26 @@
       "description": "Which award of the show is on the big screen: a dot for each (up to twelve), the current one a pill in the action colour, and \"Award N of M\".",
       "html": "<div class=\"ds-progress\"><ol><li class=\"done\"></li><li class=\"done\"></li><li class=\"done\"></li><li class=\"now\"></li><li></li><li></li></ol><span>Award 4 of 6</span></div>",
       "css": ".ds-progress{display:flex;align-items:center;gap:20px;color:var(--muted-foreground,#bab8e6);font:500 23px Fredoka,ui-rounded,system-ui,sans-serif}.ds-progress ol{display:flex;gap:10px;margin:0;padding:0;list-style:none}.ds-progress li{width:12px;height:12px;border-radius:9999px;background:var(--border,#33316a)}.ds-progress li.done{background:var(--muted-foreground,#bab8e6)}.ds-progress li.now{width:36px;background:var(--primary,#ff7a5c)}"
+    },
+    {
+      "name": "Room-Code Box",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Homepage and header: a pill field in Fredoka (18px semibold, uppercase, tracking 0.08em once typed) beside a quiet pill button (Join, or Manage). The placeholder's example code SH0W has a zero, which no real code has.",
+      "html": "<form class=\"ds-room\"><input class=\"ds-room-input\" placeholder=\"Room code, e.g. SH0W\"><button type=\"button\" class=\"ds-room-btn\">Join</button></form>",
+      "css": ".ds-room{display:flex;gap:8px;font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-room-input{flex:1;height:48px;padding:0 20px;border:1px solid var(--input,#5a58a0);border-radius:9999px;background:var(--background,#16153a);color:var(--foreground,#fff);font:600 1.125rem Fredoka,ui-rounded,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.ds-room-input::placeholder{color:var(--muted-foreground,#bab8e6);font-weight:400;letter-spacing:0;text-transform:none}.ds-room-input:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:2px}.ds-room-btn{height:48px;padding:0 24px;border:2px solid var(--border,#33316a);border-radius:9999px;background:transparent;color:var(--muted-foreground,#bab8e6);font:600 1rem Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;transition:background .2s,color .2s}.ds-room-btn:hover{background:var(--accent,#4a4892);color:var(--foreground,#fff)}.ds-room-btn:focus-visible{outline:3px solid var(--ring,#ff7a5c);outline-offset:3px}"
+    },
+    {
+      "name": "Show Demo",
+      "kind": "custom",
+      "description": "The homepage's proof: a 16:9 big screen in a card bezel with a guest's phone overlapping its lower left (from sm up), looping voting, the vote in, voting closed, the drumroll, the runners-up rising, the leader's stall and the crown with confetti. Holds the result with reduced motion; pauses off screen.",
+      "html": "<figure class=\"ds-demo\"><div class=\"ds-demo-screen\"><div class=\"ds-demo-stage\"><p class=\"ds-demo-meta\"><span>Award 3 of 6</span><span>Room <b>SH0W</b></span></p><p class=\"ds-demo-title\">Best Dance Move</p><div class=\"ds-demo-podium\"><i style=\"height:40%;background:var(--column-5,#b4e05a)\"></i><i style=\"height:70%;background:var(--column-4,#ff8fc6)\"></i><i class=\"ds-demo-win\" style=\"height:90%\"></i><i style=\"height:30%;background:var(--column-3,#7c8cff)\"></i></div></div></div><figcaption>An example show</figcaption></figure>",
+      "css": ".ds-demo{margin:0;max-width:520px;font-family:Fredoka,ui-rounded,system-ui,sans-serif}.ds-demo-screen{padding:8px;border-radius:22px;background:var(--card,#2e2c66);box-shadow:0 18px 44px var(--shadow-color,rgb(0 0 0/.4))}.ds-demo-stage{aspect-ratio:16/9;border-radius:16px;background:var(--background,#16153a);color:var(--foreground,#fff);padding:4% 5% 0;display:flex;flex-direction:column;overflow:hidden}.ds-demo-meta{display:flex;justify-content:space-between;margin:0;font-size:11px;color:var(--muted-foreground,#bab8e6)}.ds-demo-meta b{color:var(--foreground,#fff)}.ds-demo-title{margin:4px 0 0;text-align:center;font-weight:700;font-size:26px}.ds-demo-podium{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:2.4%}.ds-demo-podium i{width:21%;border-radius:10px 10px 0 0}.ds-demo-win{background:var(--winner,#ffc93c)}.ds-demo figcaption{margin-top:8px;text-align:right;font-size:14px;color:var(--muted-foreground,#bab8e6)}"
     }
   ],
   "narrative": {
     "northStar": "The Podium Night",
-    "overview": "An awards night run from a laptop, voted on from phones and revealed on whatever screen the room has. The fun lives in how the results arrive, in the timing and the words, and in a light touch everywhere else: rounded, friendly and clear from across the room, polished the way Nintendo, NYT Games or a Kahoot round is. It is built to be fun on the ninth award of the night, not just the first, so nothing is a gimmick that wears thin: no costume theme, no novelty textures, no mascot.\n\nOne system at three volumes. The big screen is loudest: display type, the podium race and confetti. The voter's phone is medium: big tap targets and one moment of delight when a vote is in. Host views are quiet: the same colours and type, with nothing playful in the controls. The show screens carry no AwardBro branding; they belong to the people in the room.\n\nThere are two themes from one set of roles. **Night** (dark) is the default, because most shows happen in the evening in a dim room. **Paper** (light) is the same system on warm paper for daytime rooms and bright projectors. The big screen's theme is set by the host per show (Night by default, Paper with the manage page's switch, labelled Dark and Light), and the screen follows it live; phones and host views follow the device setting, with an override. On the vote page, the run view and the manage page (and their password form) that override is the theme toggle in the header, remembered on the device (`localStorage`); until the person picks one, the page follows `prefers-color-scheme` live, and an inline script (`<DeviceThemeScript />`, rendered by the vote page and by the manage layout for every host view) sets the theme before the first paint so a light device never flashes dark. It is the device's theme, separate from the big screen's per-show one. A page puts its theme on `<html>` (`data-theme=\"light\"` for Paper, nothing for Night), so dialogs, tooltips and toasts, which render outside the page, follow it too.",
+    "overview": "An awards night run from a laptop, voted on from phones and revealed on whatever screen the room has. The fun lives in how the results arrive, in the timing and the words, and in a light touch everywhere else: rounded, friendly and clear from across the room, polished the way Nintendo, NYT Games or a Kahoot round is. It is built to be fun on the ninth award of the night, not just the first, so nothing is a gimmick that wears thin: no costume theme, no novelty textures, no mascot.\n\nOne system at three volumes. The big screen is loudest: display type, the podium race and confetti. The voter's phone is medium: big tap targets and one moment of delight when a vote is in. Host views are quiet: the same colours and type, with nothing playful in the controls. The show screens carry no AwardBro branding; they belong to the people in the room.\n\nThe homepage and the create page are the front door, at the host views' volume with the product as their picture: the homepage shows a show running (the big screen and a guest's phone, drawn in their own parts and colours, playing the real reveal) instead of describing it, and the create page is one short card. They are the only pages that carry the AwardBro wordmark.\n\nThere are two themes from one set of roles. **Night** (dark) is the default, because most shows happen in the evening in a dim room. **Paper** (light) is the same system on warm paper for daytime rooms and bright projectors. The big screen's theme is set by the host per show (Night by default, Paper with the manage page's switch, labelled Dark and Light), and the screen follows it live; phones and host views follow the device setting, with an override. On the vote page, the run view and the manage page (and their password form) that override is the theme toggle in the header, remembered on the device (`localStorage`); until the person picks one, the page follows `prefers-color-scheme` live, and an inline script (`<DeviceTheme />`, rendered by the vote page, the manage layout for every host view, the homepage and the create page) sets the theme before the first paint so a light device never flashes dark. The homepage and the create page have no toggle of their own; they follow the device, or a choice already made on another page. It is the device's theme, separate from the big screen's per-show one. A page puts its theme on `<html>` (`data-theme=\"light\"` for Paper, nothing for Night), so dialogs, tooltips and toasts, which render outside the page, follow it too.",
     "keyCharacteristics": [
       "Rounded everything: Fredoka type, pill buttons, rounded-top podium columns.",
       "Solid, saturated colour that survives a washed-out projector; no glows or gradients.",
@@ -802,7 +817,7 @@
     "rules": [
       {
         "name": "The Gold Is Earned Rule",
-        "body": "The winner colour belongs to the winner alone: never a button, never a runner-up's column. Nothing else on the reveal is gold (or Podium Coral on Paper), so the moment it appears, the room knows. Off the reveal it doesn't appear at all: no shape mark, badge or host control takes the theme's winner colour (confetti, which falls only at a win, is the one exception).",
+        "body": "The winner colour belongs to the winner alone: never a button, never a runner-up's column. Nothing else on the reveal is gold (or Podium Coral on Paper), so the moment it appears, the room knows. Off the reveal it doesn't appear at all: no shape mark, badge or host control takes the theme's winner colour (confetti, which falls only at a win, is the one exception). A picture of a reveal follows the same rule: on the homepage and the link previews only the depicted winner (its column, its crown) and its confetti are the winner colour.",
         "section": "colors"
       },
       {
@@ -812,7 +827,7 @@
       },
       {
         "name": "The One Pill Rule",
-        "body": "A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a 15% tint with an inset ring, not a fill.",
+        "body": "A host screen has one solid action-colour shape: its main pill (the run view's next step, the manage page's Run the Show). Everything else is muted until hovered; where a state needs the action colour, such as the stepper's current step, it is a 15% tint with an inset ring, not a fill. The homepage has one live action-colour control, Create a show, offered twice: in the hero and again at the close, never twice in one view; Join and Manage beside it are `quiet`. The create page's one is Create the show. The homepage's pictures of the product (the demo phone's pick and vote button, the run view's main button) keep the colours the real screens use; they are pictures, not controls.",
         "section": "colors"
       },
       {
@@ -827,7 +842,7 @@
       },
       {
         "name": "The No Kicker Rule",
-        "body": "No small uppercase label above a heading. Context such as \"Award 4 of 9\" sits beside the progress dots; \"And the winner is…\" is a timed beat of its own, not a label.",
+        "body": "No small uppercase label above a heading. Context such as \"Award 4 of 9\" sits beside the progress dots; \"And the winner is\u2026\" is a timed beat of its own, not a label.",
         "section": "typography"
       },
       {
@@ -847,7 +862,7 @@
       },
       {
         "name": "The Duotone Moment Rule",
-        "body": "Bold for controls; Duotone (`weight=\"duotone\"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Its second layer is the text colour at 20%, so it works in both themes without a token of its own. Never Duotone on a button.",
+        "body": "Bold for controls; Duotone (`weight=\"duotone\"`) only for the category-type badges. A voter's vote confirmation is a Bold check on an action-colour badge, and the quiet screens (waiting, voting closed, an aggregate) carry the shape set as their mark, not an icon. Its second layer is the text colour at 20%, so it works in both themes without a token of its own. Never Duotone on a button. Fill (`weight=\"fill\"`) only for the crown over a depicted winner, in the winner colour, on the homepage's pictures and the link previews; the real big screen crowns with colour and width, not an icon.",
         "section": "icons"
       }
     ],
@@ -857,10 +872,12 @@
       "**Do** respect `prefers-reduced-motion`: show the end state at once.",
       "**Do** check every text pair against both themes; body text stays at 4.5:1 or more.",
       "**Do** size everything on the big screen in stage units, and keep what must be read clear of the outer 5%.",
-      "**Do** give each host screen one solid action-colour pill; tint, don't fill, any other state that needs the action colour."
+      "**Do** give each host screen one solid action-colour pill; tint, don't fill, any other state that needs the action colour.",
+      "**Do** show the product on the homepage in its own parts and colours, as it really runs, rather than describing it."
     ],
     "donts": [
       "**Don't** put AwardBro branding on the big screen or the vote page.",
+      "**Don't** state a figure the app can't back: proof is measured (the 300-phone load test) or counted from the database, rounded down and hidden while small.",
       "**Don't** use hard offset shadows, gradients or glows.",
       "**Don't** add themed decoration (envelopes, stamps, tickets, textures): it gets old by the third award.",
       "**Don't** put a small uppercase label above a heading.",
