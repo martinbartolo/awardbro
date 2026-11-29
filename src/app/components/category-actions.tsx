@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { ConfirmButton } from "~/app/components/confirm-button";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import {
   updateCategory,
@@ -43,14 +43,14 @@ export function ResetCategoryVotesButton({
       confirmLabel="Reset Votes"
       onConfirm={() => resetCategoryVotes.mutate({ categoryId })}
     >
-      <Button
+      <TooltipButton
         variant="ghost"
         size="iconSm"
         tooltip="Reset category votes"
         aria-label="Reset category votes"
       >
         <ArrowCounterClockwiseIcon />
-      </Button>
+      </TooltipButton>
     </ConfirmButton>
   );
 }
@@ -77,7 +77,7 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
       confirmLabel="Delete Category"
       onConfirm={() => deleteCategory.mutate({ id: categoryId })}
     >
-      <Button
+      <TooltipButton
         variant="ghost"
         size="iconSm"
         tooltip="Delete category"
@@ -85,7 +85,7 @@ export function DeleteCategoryButton({ categoryId }: { categoryId: string }) {
         className="hover:text-destructive"
       >
         <TrashIcon />
-      </Button>
+      </TooltipButton>
     </ConfirmButton>
   );
 }

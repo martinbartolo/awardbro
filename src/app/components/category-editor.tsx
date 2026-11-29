@@ -13,7 +13,7 @@ import {
   type CategoryFieldValues,
 } from "~/app/components/category-fields";
 import { InlineEditForm } from "~/app/components/inline-edit-form";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { type CategoryType } from "~/generated/prisma/enums";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { categoryUpdateSchema, type CategoryUpdateValues } from "~/lib/schemas";
@@ -67,7 +67,7 @@ export function EditCategoryButton() {
   const startEditing = use(EditingContext);
   if (!startEditing) return null;
   return (
-    <Button
+    <TooltipButton
       variant="ghost"
       size="iconSm"
       tooltip="Edit category"
@@ -75,7 +75,7 @@ export function EditCategoryButton() {
       onClick={startEditing}
     >
       <PencilSimpleIcon />
-    </Button>
+    </TooltipButton>
   );
 }
 

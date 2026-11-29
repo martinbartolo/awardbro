@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 import { CategoryType } from "~/generated/prisma/enums";
+import { MAX_DESCRIPTION } from "~/lib/limits";
+
+export { MAX_DESCRIPTION };
 
 // Derive Zod enum from Prisma-generated enum to ensure they stay in sync
 const categoryTypeValues = Object.values(CategoryType) as [string, ...string[]];
 export const categoryTypeEnum = z.enum(categoryTypeValues);
-
-/** The longest description a category or nomination can have, a picture link included */
-export const MAX_DESCRIPTION = 500;
 
 /** bcrypt ignores everything after the first 72 bytes of a password */
 const MAX_PASSWORD_BYTES = 72;
@@ -21,8 +21,10 @@ export const normalizePassword = (password: string) =>
 
 // Reuse the exact schemas from award.ts
 export const sessionFormSchema = z.object({
+  // Trimmed, so a name of only spaces is no name
   name: z
     .string()
+    .trim()
     .min(1, "Name is required")
     .max(100, "Use 100 characters or fewer"),
   // Required: the room code is on the big screen, so the password is what keeps the audience out

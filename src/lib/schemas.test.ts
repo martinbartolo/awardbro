@@ -17,6 +17,18 @@ const errorPaths = (result: {
     ...new Set(result.error.issues.map(issue => issue.path.join("."))),
   ];
 
+describe("sessionFormSchema name", () => {
+  it("trims the name, so one of only spaces is no name", () => {
+    const password = { password: "secret" };
+    expect(
+      sessionFormSchema.safeParse({ name: "   ", ...password }).success,
+    ).toBe(false);
+    expect(
+      sessionFormSchema.parse({ name: " Movie Awards ", ...password }).name,
+    ).toBe("Movie Awards");
+  });
+});
+
 describe("sessionFormSchema password", () => {
   it.each([
     ["left out", {}],

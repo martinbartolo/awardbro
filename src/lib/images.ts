@@ -5,7 +5,7 @@
  * the direct address the picture loads from.
  */
 
-import { MAX_DESCRIPTION } from "~/lib/schemas";
+import { MAX_DESCRIPTION } from "~/lib/limits";
 
 /**
  * A pasted link as the address to load the picture from, or why it can't be one. `obvious` when

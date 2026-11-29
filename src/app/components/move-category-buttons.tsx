@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 import { CaretDownIcon, CaretUpIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { moveInOrder } from "~/lib/show-changes";
 import { useTRPC } from "~/trpc/react";
@@ -83,7 +83,7 @@ export function MoveCategoryButtons({
           ["down", CaretDownIcon],
         ] as const
       ).map(([direction, Icon]) => (
-        <Button
+        <TooltipButton
           key={direction}
           data-direction={direction}
           variant="ghost"
@@ -94,7 +94,7 @@ export function MoveCategoryButtons({
           {...moveButton(direction)}
         >
           <Icon />
-        </Button>
+        </TooltipButton>
       ))}
     </div>
   );
