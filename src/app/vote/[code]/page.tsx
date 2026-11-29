@@ -2,10 +2,9 @@ import { type Metadata } from "next";
 
 import { DeviceTheme } from "~/app/components/device-theme";
 import { LiveVotingSession } from "~/app/components/live-voting-session";
+import { pageOpenGraph } from "~/lib/site";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
-
-import ogImage from "./opengraph-image.png";
 
 export async function generateMetadata({
   params,
@@ -15,8 +14,9 @@ export async function generateMetadata({
   const { code, name } = await showPage("vote", (await params).code);
 
   return {
-    title: `Vote Now: ${name}`,
-    description: `Cast your vote for ${name}! Join the live voting session and help choose the winners.`,
+    title: `Vote in ${name}`,
+    description:
+      "Join from your phone and vote for each award as it comes up on the big screen.",
     robots: {
       index: false,
       follow: false,
@@ -26,31 +26,7 @@ export async function generateMetadata({
         follow: false,
       },
     },
-    openGraph: {
-      title: `Vote Now: ${name}`,
-      description: `Cast your vote for ${name}! Join the live voting session and help choose the winners.`,
-      type: "website",
-      url: `/vote/${code}`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `Vote Now: ${name}`,
-      description: `Cast your vote for ${name}! Join the live voting session and help choose the winners.`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
+    openGraph: pageOpenGraph(`/vote/${code}`),
   };
 }
 

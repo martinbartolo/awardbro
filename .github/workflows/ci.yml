@@ -64,6 +64,7 @@ jobs:
               - e2e/**
               - prisma/**
               - public/**
+              - assets/**
               - "*.config.{js,ts,cjs,mjs}"
 
   checks:

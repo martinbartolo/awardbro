@@ -301,7 +301,7 @@ Depth is soft and coloured: a shadow tinted by the theme (black at 40% on Night,
 
 ## Shapes
 
-Generous, friendly rounding: inputs 14px, tiles 20px, cards 24px, podium column tops 40px, buttons fully pill-shaped. The shape set is a circle, a triangle and a squiggle, used as list markers (one per award in the running order: 14px, circle, triangle, squiggle in turn, the colour shifting each round so a shape doesn't keep one colour), the quiet screens' mark (see Components) and confetti. Host views use two radii: **panel** (24px, `rounded-panel`) for the cards, the running-order aside and the danger zone, and the host **tile** (14px, `rounded-inner`) for everything inside them: stepper steps, running-order rows, the live-count well, the reveal-option rows and the dashed "Add category". (The CSS `rounded-inner` is this 14px host tile; the frontmatter's `tile`, 20px, is the phone's nomination tile.) Confetti falls only at a win, on the big screen and on a phone after a vote. On a phone, the round forms repeat at small sizes: every tick and every empty ranking place is the same round ring, and the place badges are pills.
+Generous, friendly rounding: inputs 14px, tiles 20px, cards 24px, podium column tops 40px, buttons fully pill-shaped. The shape set is a circle, a triangle and a squiggle, used as list markers (one per award in the running order: 14px, circle, triangle, squiggle in turn, the colour shifting each round so a shape doesn't keep one colour), the quiet screens' mark (see Components), confetti and the site's icon (the three shapes on a Night Stage tile, drawn by `pnpm icons`; the 16px tab icon draws them a little larger, with a thicker squiggle). Host views use two radii: **panel** (24px, `rounded-panel`) for the cards, the running-order aside and the danger zone, and the host **tile** (14px, `rounded-inner`) for everything inside them: stepper steps, running-order rows, the live-count well, the reveal-option rows and the dashed "Add category". (The CSS `rounded-inner` is this 14px host tile; the frontmatter's `tile`, 20px, is the phone's nomination tile.) Confetti falls only at a win, on the big screen and on a phone after a vote. On a phone, the round forms repeat at small sizes: every tick and every empty ranking place is the same round ring, and the place badges are pills.
 
 ## Icons
 
@@ -488,7 +488,7 @@ After the last award, the big screen ends the show instead of waiting for the ne
 
 ### Link previews
 
-The OpenGraph images (the homepage, the vote page and the big screen; 1200 × 630, drawn by `scripts/og-images.ts`) are always Night: the AwardBro wordmark top left, a headline (84px, 66px when long) and one muted line on the left, three shape marks, and a three-column podium standing on the bottom right (22px top corners) with the winner's column and its crown in Trophy Gold.
+The OpenGraph images (the homepage, and the vote page and the big screen per show; 1200 × 630, drawn by `src/server/preview-card.tsx`) are always Night: the AwardBro wordmark top left, a headline (the show's name, or the homepage's line; 84px, 66px when long, 54px when longer still) and one muted line on the left, three shape marks, and a three-column podium standing on the bottom right (22px top corners) with the winner's column and its crown in Trophy Gold.
 
 ## Do's and Don'ts
 

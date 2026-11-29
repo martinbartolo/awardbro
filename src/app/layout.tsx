@@ -3,12 +3,11 @@ import "~/styles/globals.css";
 import { type Metadata } from "next";
 import { Fredoka } from "next/font/google";
 
+import { ThemeColor } from "~/app/components/theme-color";
 import { IconProvider } from "~/components/icon-provider";
 import { Toaster } from "~/components/ui/sonner";
-import { SITE_URL } from "~/lib/site";
+import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "~/lib/site";
 import { TRPCReactProvider } from "~/trpc/react";
-
-import ogImage from "./opengraph-image.png";
 
 const fredoka = Fredoka({
   subsets: ["latin"],
@@ -18,24 +17,10 @@ const fredoka = Fredoka({
 export const metadata: Metadata = {
   metadataBase: SITE_URL,
   title: {
-    default: "AwardBro - Create Interactive Award Shows",
+    default: SITE_TITLE,
     template: "%s | AwardBro",
   },
-  description:
-    "Create interactive award shows with live voting and real-time results. Perfect for friends, team events, and more!",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
-  keywords: [
-    "award show platform",
-    "live voting",
-    "interactive awards",
-    "team awards",
-    "company awards",
-    "real-time voting",
-    "award ceremony",
-    "event management",
-    "team celebration",
-    "live presentation",
-  ],
+  description: SITE_DESCRIPTION,
   authors: [{ name: "Martin Bartolo" }],
   creator: "Martin Bartolo",
   publisher: "Martin Bartolo",
@@ -45,33 +30,9 @@ export const metadata: Metadata = {
     telephone: false,
   },
   category: "technology",
-  openGraph: {
-    type: "website",
-    siteName: "AwardBro",
-    title: "AwardBro - Create Interactive Award Shows",
-    description:
-      "Create interactive award shows with live voting and real-time results. Perfect for friends, team events, and more!",
-    images: [
-      {
-        url: ogImage.src,
-        width: ogImage.width,
-        height: ogImage.height,
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "AwardBro - Create Interactive Award Shows",
-    description:
-      "Create interactive award shows with live voting and real-time results. Perfect for friends, team events, and more!",
-    images: [
-      {
-        url: ogImage.src,
-        width: ogImage.width,
-        height: ogImage.height,
-      },
-    ],
-  },
+  // No url here: every page would inherit it. Each page sets its own.
+  openGraph: OPEN_GRAPH,
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({
@@ -86,6 +47,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body>
+        <ThemeColor />
         <IconProvider>
           <TRPCReactProvider>{children}</TRPCReactProvider>
         </IconProvider>

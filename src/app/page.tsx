@@ -9,9 +9,11 @@ import { RoomCodeForm } from "~/app/components/room-code-form";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
+import { pageOpenGraph } from "~/lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
+  openGraph: pageOpenGraph("/"),
 };
 
 function CreateShowButton() {

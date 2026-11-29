@@ -1,10 +1,9 @@
 import { type Metadata } from "next";
 
 import { LivePresentation } from "~/app/components/live-presentation";
+import { pageOpenGraph } from "~/lib/site";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
-
-import ogImage from "./opengraph-image.png";
 
 export async function generateMetadata({
   params,
@@ -14,8 +13,8 @@ export async function generateMetadata({
   const { code, name } = await showPage("present", (await params).code);
 
   return {
-    title: `${name} - Live Presentation`,
-    description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
+    title: `${name} on the big screen`,
+    description: "Put this on the TV. The live count and the reveal play here.",
     robots: {
       index: false,
       follow: false,
@@ -25,31 +24,7 @@ export async function generateMetadata({
         follow: false,
       },
     },
-    openGraph: {
-      title: `${name} - Live Presentation`,
-      description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
-      type: "website",
-      url: `/present/${code}`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${name} - Live Presentation`,
-      description: `Live presentation of ${name}. Watch the results unfold in real-time!`,
-      images: [
-        {
-          url: ogImage.src,
-          width: ogImage.width,
-          height: ogImage.height,
-        },
-      ],
-    },
+    openGraph: pageOpenGraph(`/present/${code}`),
   };
 }
 

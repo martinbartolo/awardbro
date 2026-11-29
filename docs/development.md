@@ -17,19 +17,19 @@ Local development uses the Neon `dev` branch, never production. Don't keep produ
 
 ## Commands
 
-| Command                             | Does                                                                                                                                                                  |
-| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                          | Dev server (Turbopack)                                                                                                                                                |
-| `pnpm check`                        | Next types, ESLint and TypeScript. Run before every commit. Needs `.env.local` (`vercel env pull`) or `SKIP_ENV_VALIDATION=1`.                                        |
-| `pnpm test`                         | Unit tests (Vitest). `pnpm test:watch` while developing.                                                                                                              |
-| `pnpm test:integration`             | Integration tests: the tRPC API against a real Postgres database. Needs `TEST_DATABASE_URL`, see below.                                                               |
-| `pnpm test:e2e`                     | End-to-end tests: whole shows in a browser (Playwright), against a production build. Needs `TEST_DATABASE_URL`, see below.                                            |
-| `pnpm build`                        | Production build. Run before opening a PR.                                                                                                                            |
-| `pnpm format:write`                 | Prettier                                                                                                                                                              |
-| `pnpm og:images`                    | Redraw the link previews (OpenGraph images) of the homepage, vote page and big screen, from `scripts/og-images.ts`. Run it after changing their words or the colours. |
-| `pnpm db:migrate:dev --name <name>` | Create a migration (run against a throwaway branch, see below)                                                                                                        |
-| `pnpm db:studio`                    | Browse the `dev` database                                                                                                                                             |
-| `pnpm db:test:start` / `stop`       | Start or stop the local test database for the integration and end-to-end tests (see "Integration tests")                                                              |
+| Command                             | Does                                                                                                                                                |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Dev server (Turbopack)                                                                                                                              |
+| `pnpm check`                        | Next types, ESLint and TypeScript. Run before every commit. Needs `.env.local` (`vercel env pull`) or `SKIP_ENV_VALIDATION=1`.                      |
+| `pnpm test`                         | Unit tests (Vitest). `pnpm test:watch` while developing.                                                                                            |
+| `pnpm test:integration`             | Integration tests: the tRPC API against a real Postgres database. Needs `TEST_DATABASE_URL`, see below.                                             |
+| `pnpm test:e2e`                     | End-to-end tests: whole shows in a browser (Playwright), against a production build. Needs `TEST_DATABASE_URL`, see below.                          |
+| `pnpm build`                        | Production build. Run before opening a PR.                                                                                                          |
+| `pnpm format:write`                 | Prettier                                                                                                                                            |
+| `pnpm icons`                        | Redraw the site's icons (browser tab, Apple home screen and web manifest) from `scripts/icons.ts`. Run it after changing the shapes or the colours. |
+| `pnpm db:migrate:dev --name <name>` | Create a migration (run against a throwaway branch, see below)                                                                                      |
+| `pnpm db:studio`                    | Browse the `dev` database                                                                                                                           |
+| `pnpm db:test:start` / `stop`       | Start or stop the local test database for the integration and end-to-end tests (see "Integration tests")                                            |
 
 ## Workflow
 

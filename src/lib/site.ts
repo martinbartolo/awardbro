@@ -4,3 +4,34 @@
  * too: their pages are never indexed.
  */
 export const SITE_URL = new URL("https://www.awardbro.com");
+
+/** The homepage's title and description, also the fallback for pages without their own. */
+export const SITE_TITLE = "AwardBro: Make your own award show with live voting";
+export const SITE_DESCRIPTION =
+  "Make up the categories, everyone votes on their phone, and the winners are revealed one by one on the big screen. Free, no accounts.";
+
+/** The layout's openGraph. Pages without their own get the image from app/opengraph-image.tsx. */
+export const OPEN_GRAPH = { type: "website", siteName: "AwardBro" } as const;
+
+/**
+ * A page's openGraph, which replaces the layout's rather than adding to it. Next fills in the
+ * title and description from the page's own, the twitter tags from these, and the image from an
+ * opengraph-image in the page's folder (the homepage's and the show pages'). A page without one
+ * names the homepage's (`HOME_IMAGE`), since its own openGraph drops the layout's.
+ */
+export function pageOpenGraph(
+  url: string,
+  image?: { url: string; alt: string },
+) {
+  return {
+    ...OPEN_GRAPH,
+    url,
+    ...(image && { images: [{ ...image, width: 1200, height: 630 }] }),
+  };
+}
+
+/** The homepage's preview image (app/opengraph-image.tsx), for pages that name it */
+export const HOME_IMAGE = {
+  url: "/opengraph-image",
+  alt: "AwardBro: make your own award show with live voting",
+};

@@ -9,6 +9,8 @@ import { api } from "~/trpc/server";
 
 export const metadata: Metadata = {
   title: "Run the show",
+  description:
+    "Open voting, close it and reveal the winners, one award at a time.",
   robots: { index: false, follow: false, nocache: true },
 };
 
