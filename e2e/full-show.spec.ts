@@ -168,7 +168,7 @@ test("a show from setup to the last reveal", async ({ visit }) => {
 
   await test.step("an aggregate category, which takes no votes", async () => {
     // Its sources are all revealed, so it goes straight to the reveal
-    await runStep(host, "Overall", "Reveal", "Revealed");
+    await runStep(host, "Overall", "Reveal the winner", "Revealed");
     for (const voter of voters) {
       await waitForCategory(voter, "Overall");
       await expect(voter.getByRole("button", { name: /Vote/ })).toHaveCount(0);

@@ -79,17 +79,25 @@ describe("stepsFor", () => {
       unrevealedSources: ["Best Film", "Top Films"],
     });
     expect(waiting.primary).toEqual({
-      label: "Reveal",
+      label: "Reveal the winner",
       stage: "revealed",
       disabled: true,
     });
     expect(waiting.notes).toEqual([
       "Reveal Best Film and Top Films first: this adds up their results.",
     ]);
+    expect(
+      stepsFor({
+        ...base,
+        stage: "ready",
+        isAggregate: true,
+        unrevealedSources: ["Best Film"],
+      }).notes,
+    ).toEqual(["Reveal Best Film first: this adds up its results."]);
 
     const ready = stepsFor({ ...base, stage: "ready", isAggregate: true });
     expect(ready.primary).toEqual({
-      label: "Reveal",
+      label: "Reveal the winner",
       stage: "revealed",
       disabled: false,
     });
@@ -157,7 +165,7 @@ describe("stageLabel", () => {
   });
 
   it("says an aggregate waits while any category it adds up isn't revealed", () => {
-    expect(stageLabel(aggregate(true, false))).toBe("Waits for its awards");
+    expect(stageLabel(aggregate(true, false))).toBe("Waiting for its awards");
     expect(isWaiting(aggregate(true, false))).toBe(true);
   });
 

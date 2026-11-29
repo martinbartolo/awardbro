@@ -91,7 +91,7 @@ export const isWaiting = (category: WithSources) =>
 
 /** Where a category is, in words for the host (the running order, the manage page) */
 export function stageLabel(category: WithSources) {
-  if (isWaiting(category)) return "Waits for its awards";
+  if (isWaiting(category)) return "Waiting for its awards";
   const stage = stageOf(category);
   // An aggregate has no voting: closed is its results hidden again
   if (category.type === "AGGREGATE" && stage === "closed")
@@ -161,12 +161,16 @@ export function stepsFor({
   if (isAggregate) {
     const waiting = unrevealedSources.length > 0;
     return {
-      primary: { label: "Reveal", stage: "revealed", disabled: waiting },
+      primary: {
+        label: "Reveal the winner",
+        stage: "revealed",
+        disabled: waiting,
+      },
       others: [],
       notes: [
         ...(waiting
           ? [
-              `Reveal ${listFormat.format(unrevealedSources)} first: this adds up their results.`,
+              `Reveal ${listFormat.format(unrevealedSources)} first: this adds up ${unrevealedSources.length === 1 ? "its" : "their"} results.`,
             ]
           : []),
         ...replaces,
