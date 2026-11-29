@@ -115,6 +115,7 @@ export function VoteOutcome({
   action,
   mark = "shapes",
   anchored = true,
+  heading: Heading = "h2",
 }: {
   title: string;
   children: ReactNode;
@@ -122,6 +123,8 @@ export function VoteOutcome({
   /** A vote went in ("check"); otherwise there's nothing to celebrate ("shapes") */
   mark?: "check" | "shapes";
   anchored?: boolean;
+  /** The page's own heading when there's no category over it (waiting, a deleted show) */
+  heading?: "h1" | "h2";
 }) {
   return (
     <div
@@ -133,13 +136,20 @@ export function VoteOutcome({
       role="status"
     >
       {mark === "check" ? (
-        <div className="bg-primary text-primary-foreground shadow-lift motion-safe:animate-in motion-safe:zoom-in-50 mb-7 grid size-32 place-items-center rounded-full duration-500 ease-[var(--ease-spring)]">
+        // The duration as an arbitrary property: animate-in sets its own, after duration-500
+        <div className="bg-primary text-primary-foreground shadow-lift motion-safe:animate-in motion-safe:zoom-in-50 mb-7 grid size-32 place-items-center rounded-full ease-[var(--ease-spring)] motion-safe:[animation-duration:500ms]">
           <CheckIcon weight="bold" className="size-16" />
         </div>
       ) : (
         <ShapeMarks className="mb-6" />
       )}
-      <h2 className="text-3xl leading-tight font-bold text-balance">{title}</h2>
+      <Heading
+        data-outcome-title
+        tabIndex={-1}
+        className="text-3xl leading-tight font-bold text-balance outline-none"
+      >
+        {title}
+      </Heading>
       <div className="text-muted-foreground mt-3 flex max-w-xs flex-col items-center text-lg leading-snug">
         {children}
       </div>
@@ -157,6 +167,7 @@ export function VoteStages({
   summary,
   loaded,
   closed,
+  revealed = false,
   editing,
   onChange,
   children,
@@ -167,16 +178,89 @@ export function VoteStages({
   /** Whether the voter's vote has loaded, so "none" is known rather than not yet checked */
   loaded: boolean;
   closed: boolean;
+  /** The results are on the big screen (the phone keeps them for the room to see there) */
+  revealed?: boolean;
   /** The voter is making or changing it: the form shows */
   editing: boolean;
   onChange: () => void;
   /** The form */
   children: ReactNode;
 }) {
-  const watch = <p className="mt-4">Watch the big screen for the results.</p>;
+  const stage = closed ? "closed" : summary && !editing ? "in" : "form";
+  return (
+    <FocusOnChange stage={stage}>
+      <Stage
+        {...{ noun, summary, loaded, closed, revealed, editing, onChange }}
+      >
+        {children}
+      </Stage>
+    </FocusOnChange>
+  );
+}
+
+/**
+ * When the screen changes under the voter (their vote went in, they're changing it, voting
+ * closed), the button they pressed has gone: the focus moves to the new screen's heading, or to
+ * the tile to pick, rather than back to the start of the page. Not on the first render, so a
+ * page that's just loaded keeps its focus where the browser put it.
+ */
+function FocusOnChange({
+  stage,
+  children,
+}: {
+  stage: string;
+  children: ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const shown = useRef(stage);
+  useEffect(() => {
+    if (shown.current === stage) return;
+    shown.current = stage;
+    const focused = document.activeElement;
+    if (focused && focused !== document.body) return;
+    const target = box.current?.querySelector<HTMLElement>(
+      "[data-outcome-title], [role=radio][tabindex='0'], [aria-pressed='true'], [aria-pressed]",
+    );
+    target?.focus({ preventScroll: true });
+  }, [stage]);
+  return (
+    <div ref={box} className="contents">
+      {children}
+    </div>
+  );
+}
+
+function Stage({
+  noun,
+  summary,
+  loaded,
+  closed,
+  revealed,
+  editing,
+  onChange,
+  children,
+}: {
+  noun: "vote" | "ranking";
+  summary: ReactNode;
+  loaded: boolean;
+  closed: boolean;
+  revealed: boolean;
+  editing: boolean;
+  onChange: () => void;
+  children: ReactNode;
+}) {
+  const watch = (
+    <p className="mt-4">
+      {revealed
+        ? "Look up: the results are on the big screen."
+        : "Watch the big screen for the results."}
+    </p>
+  );
   if (closed) {
     return (
-      <VoteOutcome title="Voting has closed">
+      <VoteOutcome
+        title={revealed ? "The results are in" : "Voting has closed"}
+      >
         {summary ? (
           <>
             {summary}

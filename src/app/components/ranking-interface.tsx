@@ -39,12 +39,15 @@ export function RankingInterface({
   myVotes,
   myVotesKey,
   closed,
+  revealed = false,
 }: {
   nominations: Nomination[];
   categoryId: string;
   rankingTop: number;
   /** Voting has closed: show the voter's ranking without the form */
   closed: boolean;
+  /** The results are on the big screen */
+  revealed?: boolean;
 } & MyVotesProps) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -61,7 +64,8 @@ export function RankingInterface({
   });
 
   // The ranking being made, before it's sent: null when the voter isn't making one (the ranking
-  // in shows instead). A change starts from nothing.
+  // in shows instead). A change starts from the ranking in, so swapping two places is two taps
+  // out and two in, not the whole ranking again.
   const [order, setOrder] = useState<string[] | null>(null);
   // Once voting closes, drop anything unsent: the voter sees what was counted
   if (closed && order) setOrder(null);
@@ -97,14 +101,23 @@ export function RankingInterface({
   const complete = current.length === rankingTop;
   // The same ranking as the one in changes nothing
   const unchanged = current.join() === saved.join();
-  const toggle = (id: string) =>
+  const toggle = (id: string) => {
+    if (!current.includes(id) && complete) {
+      // Said rather than ignored: the tile still answers the tap
+      toast(
+        `Your top ${rankingTop} is full. Tap a placed one to take it out.`,
+        {
+          id: "ranking-full",
+        },
+      );
+      return;
+    }
     setOrder(
       current.includes(id)
         ? current.filter(other => other !== id)
-        : current.length < rankingTop
-          ? [...current, id]
-          : current,
+        : [...current, id],
     );
+  };
   // One ranking on its way at a time, so the last one sent is the one that counts
   const sending = submitRanking.isPending;
   const send = () => {
@@ -149,38 +162,27 @@ export function RankingInterface({
       }
       loaded={!!myVotes}
       closed={closed}
+      revealed={revealed}
       editing={!!order}
-      onChange={() => setOrder([])}
+      onChange={() => setOrder(saved)}
     >
       <p className="text-muted-foreground mb-5 text-lg leading-snug">
         Tap your top {rankingTop} in order. {getOrdinal(1)} place gets{" "}
         {rankingTop} points.
-        {changing && " Your ranking stays until you send a new one."}
-        {current.length > 0 && (
-          <>
-            {" "}
-            <QuietButton
-              onClick={() => setOrder([])}
-              className="px-0 py-0 text-[length:inherit]"
-            >
-              Start again
-            </QuietButton>
-          </>
-        )}
+        {changing &&
+          " Tap a place to take it out. Your ranking stays until you send a new one."}
       </p>
       <div className="grid gap-3">
         {nominations.map(nomination => {
           const place = current.indexOf(nomination.id) + 1;
-          const full = complete && !place;
           return (
             <button
               key={nomination.id}
               type="button"
               aria-pressed={place > 0}
-              disabled={full}
               onClick={() => toggle(nomination.id)}
               className={cn(
-                tileClass(place > 0, full),
+                tileClass(place > 0),
                 "flex min-h-16 items-center gap-4 px-[18px] py-3",
               )}
             >
@@ -202,10 +204,19 @@ export function RankingInterface({
         disabled={!complete || unchanged || sending}
         onClick={send}
         below={
-          changing && (
-            <QuietButton onClick={() => setOrder(null)}>
-              Keep my ranking
-            </QuietButton>
+          (current.length > 0 || changing) && (
+            <div className="flex flex-wrap justify-center gap-x-6">
+              {current.length > 0 && (
+                <QuietButton onClick={() => setOrder([])}>
+                  Start again
+                </QuietButton>
+              )}
+              {changing && (
+                <QuietButton onClick={() => setOrder(null)}>
+                  Keep my ranking
+                </QuietButton>
+              )}
+            </div>
           )
         }
       >
