@@ -64,14 +64,20 @@ export function ShapeMarks({ className }: { className?: string }) {
  * order): circle, triangle, squiggle in turn, in the mark colours in turn (shifting each round,
  * so a shape doesn't always have the same colour).
  */
-export function ShapeMark({ index }: { index: number }) {
+export function ShapeMark({
+  index,
+  className,
+}: {
+  index: number;
+  className?: string;
+}) {
   const { viewBox, draw } = SHAPES[index % 3]!;
   const { colour } = SHAPES[(index + Math.floor(index / 3)) % 3]!;
   return (
     <svg
       aria-hidden
       viewBox={viewBox}
-      className={cn("size-3.5 shrink-0", colour)}
+      className={cn("size-3.5 shrink-0", colour, className)}
     >
       {draw}
     </svg>
