@@ -6,11 +6,11 @@ import { CreatePageContent } from "./create-page-content";
 export const metadata: Metadata = {
   title: "Create a show",
   description:
-    "Create your own interactive award show with live voting. Set up categories, add nominations, and present winners in real-time.",
+    "Name your show and pick a password. Then add the categories, and everyone votes on their phone.",
   openGraph: {
     title: "Create a show | AwardBro",
     description:
-      "Create your own interactive award show with live voting. Set up categories, add nominations, and present winners in real-time.",
+      "Name your show and pick a password. Then add the categories, and everyone votes on their phone.",
     type: "website",
     url: "/create",
     images: [
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Create a show | AwardBro",
     description:
-      "Create your own interactive award show with live voting. Set up categories, add nominations, and present winners in real-time.",
+      "Name your show and pick a password. Then add the categories, and everyone votes on their phone.",
     images: [
       {
         url: ogImage.src,

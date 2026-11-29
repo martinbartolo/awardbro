@@ -20,7 +20,7 @@ export function LandingHeader() {
       >
         AwardBro
       </Link>
-      <nav className="flex items-center gap-1">
+      <nav aria-label="Main" className="flex items-center gap-1">
         <Button
           variant="ghost"
           size="sm"
