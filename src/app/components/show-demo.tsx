@@ -260,7 +260,8 @@ export function ShowDemo({ className }: { className?: string }) {
                           className="text-winner mx-auto size-[5cqw]"
                         />
                       )}
-                      <p className="truncate text-[max(10px,2.6cqw)] leading-tight font-bold">
+                      {/* Two lines at most, so a name fits a phone-width screen too */}
+                      <p className="line-clamp-2 text-[max(10px,2.6cqw)] leading-tight font-bold">
                         {column.name}
                       </p>
                       <p className="text-muted-foreground mb-[1cqw] text-[max(10px,2cqw)] tabular-nums">
