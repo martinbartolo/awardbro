@@ -140,7 +140,7 @@ export async function addNomination(
 
 /** The host opens the run view from the manage page */
 export async function runShow(host: Page) {
-  await host.getByRole("link", { name: "Run the Show" }).click();
+  await host.getByRole("link", { name: "Run the show" }).click();
   await expect(
     host.getByRole("heading", { name: "Running order" }),
   ).toBeVisible();

@@ -8,7 +8,7 @@ import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
 export const metadata: Metadata = {
-  title: "Run the Show",
+  title: "Run the show",
   robots: { index: false, follow: false, nocache: true },
 };
 

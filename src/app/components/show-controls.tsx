@@ -95,8 +95,33 @@ export function RunShowCard({
                   onClick={() =>
                     !checked && setScreenTheme.mutate({ sessionId, theme })
                   }
+                  // Arrow keys move between the two, as in any radio group
+                  tabIndex={checked ? 0 : -1}
+                  onKeyDown={event => {
+                    if (
+                      ![
+                        "ArrowLeft",
+                        "ArrowRight",
+                        "ArrowUp",
+                        "ArrowDown",
+                      ].includes(event.key)
+                    )
+                      return;
+                    event.preventDefault();
+                    const other = SCREEN_THEMES.find(
+                      t => t.theme !== screenTheme,
+                    )!;
+                    setScreenTheme.mutate({ sessionId, theme: other.theme });
+                    const group = event.currentTarget.parentElement;
+                    group
+                      ?.querySelector<HTMLElement>(
+                        `[data-theme-option="${other.theme}"]`,
+                      )
+                      ?.focus();
+                  }}
+                  data-theme-option={theme}
                   className={cn(
-                    "rounded-full",
+                    "h-11 rounded-full sm:h-8",
                     !checked && "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -110,13 +135,13 @@ export function RunShowCard({
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button asChild size="pill" variant="quiet">
             <Link href={showPaths.present(code)} target="_blank">
-              Open Big Screen
+              Open the big screen
               <ArrowSquareOutIcon />
             </Link>
           </Button>
           <Button asChild size="pill" className="group shadow-soft">
             <Link href={showPaths.run(code)}>
-              Run the Show
+              Run the show
               <ArrowRightIcon className="transition-transform duration-200 group-hover:translate-x-1" />
             </Link>
           </Button>
@@ -131,7 +156,13 @@ const QUIET_DANGER =
   "rounded-full hover:border-destructive hover:text-destructive";
 
 /** Resetting every vote and deleting the show, kept apart from the everyday controls */
-export function DangerZone({ sessionId }: { sessionId: string }) {
+export function DangerZone({
+  sessionId,
+  name,
+}: {
+  sessionId: string;
+  name: string;
+}) {
   const router = useRouter();
   const trpc = useTRPC();
   const onManageError = useManageErrorHandler();
@@ -177,24 +208,24 @@ export function DangerZone({ sessionId }: { sessionId: string }) {
         <ConfirmButton
           title="Reset all votes?"
           description="This removes every vote in the show. It can't be undone."
-          confirmLabel="Reset All Votes"
+          confirmLabel="Reset all votes"
           onConfirm={() => resetAllVotes.mutate({ sessionId })}
         >
           <Button variant="quiet" className={QUIET_DANGER}>
             <ArrowCounterClockwiseIcon />
-            Reset All Votes
+            Reset all votes
           </Button>
         </ConfirmButton>
 
         <ConfirmButton
-          title="Delete this show?"
-          description="This deletes the show and all its votes. It can't be undone."
-          confirmLabel="Delete Show"
+          title={`Delete ${name}?`}
+          description="This deletes the show, its categories and all their votes. It can't be undone."
+          confirmLabel="Delete the show"
           onConfirm={() => deleteSession.mutate({ id: sessionId })}
         >
           <Button variant="quiet" className={QUIET_DANGER}>
             <TrashIcon />
-            Delete Award Show
+            Delete the show
           </Button>
         </ConfirmButton>
       </div>
