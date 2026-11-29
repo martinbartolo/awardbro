@@ -35,6 +35,17 @@ export const shapeColours = (element: Element) => {
   return [1, 2, 3, 4].map(i => style.getPropertyValue(`--shape-${i}`).trim());
 };
 
+/** Where a burst starts: the top middle of `element`, as a share of the canvas */
+export function originAt(canvas: HTMLCanvasElement, element: Element | null) {
+  const frame = canvas.getBoundingClientRect();
+  const box = element?.getBoundingClientRect();
+  if (!box || !frame.width || !frame.height) return { x: 0.5, y: 0.5 };
+  return {
+    x: (box.left + box.width / 2 - frame.left) / frame.width,
+    y: (box.top - frame.top) / frame.height,
+  };
+}
+
 /** Hits the canvas with one burst of confetti; returns a function that stops it */
 export function launchConfetti(
   canvas: HTMLCanvasElement,
