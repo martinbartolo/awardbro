@@ -30,8 +30,9 @@ const buttonVariants = cva(
         default: "h-9 px-4 py-2 has-[>svg]:px-3",
         sm: "h-8 rounded-md gap-1.5 px-3 has-[>svg]:px-2.5",
         lg: "h-10 rounded-md px-6 has-[>svg]:px-4",
-        icon: "size-9",
-        iconSm: "size-8",
+        // 44px on a phone, the smallest comfortable touch target; compact from a tablet up
+        icon: "size-11 sm:size-9",
+        iconSm: "size-11 sm:size-8",
         // Pills: the host views' actions, the main one larger
         pill: "h-12 rounded-full px-6 text-base font-semibold has-[>svg]:px-5",
         pillLg: "h-14 rounded-full px-8 text-lg font-bold has-[>svg]:px-7",

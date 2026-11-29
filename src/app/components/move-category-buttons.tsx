@@ -88,7 +88,7 @@ export function MoveCategoryButtons({
           data-direction={direction}
           variant="ghost"
           size="icon"
-          className="h-6 w-8 aria-disabled:cursor-default aria-disabled:opacity-40"
+          className="h-9 w-10 aria-disabled:cursor-default aria-disabled:opacity-40 sm:h-6 sm:w-8"
           tooltip={`Move ${direction}`}
           aria-label={`Move ${categoryName} ${direction}`}
           {...moveButton(direction)}

@@ -1,5 +1,9 @@
 "use client";
 
+import { useState } from "react";
+
+import { EyeIcon, EyeSlashIcon } from "@phosphor-icons/react";
+
 import { AddCategory } from "~/app/components/add-category-form";
 import { AddNomination } from "~/app/components/add-nomination-form";
 import {
@@ -18,6 +22,7 @@ import { MoveCategoryButtons } from "~/app/components/move-category-buttons";
 import { NominationItem } from "~/app/components/nomination-item";
 import { DangerZone, RunShowCard } from "~/app/components/show-controls";
 import { ThemeToggle } from "~/app/components/theme-toggle";
+import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { useHostShow } from "~/lib/hooks/useHostShow";
 import { showsPictures } from "~/lib/images";
@@ -39,6 +44,9 @@ export function ManageShow({
   code: string;
   initialSession: Session;
 }) {
+  // The scores of awards not revealed yet stay hidden until asked for: this page may be on a
+  // laptop the room can see
+  const [showScores, setShowScores] = useState(false);
   // Not every vote: scores here follow host actions
   const session = useHostShow(code, initialSession, { liveCounts: false });
 
@@ -73,22 +81,33 @@ export function ManageShow({
         <div className="space-y-8">
           {/* Categories in running order, then adding one at the end */}
           <section aria-labelledby="categories" className="space-y-4">
-            <div className="px-1">
-              <h2
-                id="categories"
-                className="text-foreground text-2xl font-bold"
-              >
-                Categories
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Each one is an award, in the order they&apos;re presented.
-              </p>
+            <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 px-1">
+              <div>
+                <h2
+                  id="categories"
+                  className="text-foreground text-2xl font-bold"
+                >
+                  Categories
+                </h2>
+                <p className="text-muted-foreground text-sm">
+                  {session.categories.length === 0
+                    ? "Each one is an award. Add the first one."
+                    : "Each one is an award, in the order they're presented."}
+                </p>
+              </div>
+              {session.categories.some(c => !c.revealed) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-pressed={showScores}
+                  onClick={() => setShowScores(shown => !shown)}
+                  className="-mr-2 h-11 sm:h-8"
+                >
+                  {showScores ? <EyeSlashIcon /> : <EyeIcon />}
+                  {showScores ? "Hide scores" : "Show scores"}
+                </Button>
+              )}
             </div>
-            {session.categories.length === 0 && (
-              <p className="text-muted-foreground text-sm">
-                Each category is one award. Add the first one.
-              </p>
-            )}
             {session.categories.map((category, index) => (
               <Card
                 key={category.id}
@@ -139,14 +158,14 @@ export function ManageShow({
                         <DeleteCategoryButton categoryId={category.id} />
                       </div>
                     </CardTitle>
-                    {/* Under the title, past the move buttons (pl-10, their width and gap) */}
+                    {/* Under the title, past the move buttons (their width and gap) */}
                     {category.description && (
-                      <p className="text-muted-foreground pl-10 text-sm">
+                      <p className="text-muted-foreground pl-12 text-sm sm:pl-10">
                         {category.description}
                       </p>
                     )}
                     {category.type === "AGGREGATE" && (
-                      <p className="text-muted-foreground pl-10 text-sm">
+                      <p className="text-muted-foreground pl-12 text-sm sm:pl-10">
                         Adds up{" "}
                         {listFormat.format(
                           category.sourceCategories.map(s => s.name),
@@ -165,8 +184,12 @@ export function ManageShow({
                           nomination={nomination}
                           categoryType={category.type}
                           isImage={showsPictures(category)}
-                          // Hosts get every score
-                          score={`${nomination.score ?? 0} ${getScoreLabel(category, nomination.score ?? 0)}`}
+                          // Hosts get every score; until an award is revealed, only on request
+                          score={
+                            category.revealed || showScores
+                              ? `${nomination.score ?? 0} ${getScoreLabel(category, nomination.score ?? 0)}`
+                              : ""
+                          }
                         />
                       ))}
                     </ul>
@@ -194,7 +217,7 @@ export function ManageShow({
             <AddCategory sessionId={session.id} sourceOptions={sourceOptions} />
           </section>
 
-          <DangerZone sessionId={session.id} />
+          <DangerZone sessionId={session.id} name={session.name} />
         </div>
       </div>
     </main>
