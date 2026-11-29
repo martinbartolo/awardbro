@@ -127,7 +127,7 @@ export default function Page() {
               href="https://ko-fi.com/1martin"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-foreground"
+              className="hover:text-foreground -my-3 inline-block py-3"
             >
               Support
             </a>
@@ -135,13 +135,13 @@ export default function Page() {
               href="https://github.com/martinbartolo/awardbro/issues"
               target="_blank"
               rel="noopener noreferrer"
-              className="hover:text-foreground"
+              className="hover:text-foreground -my-3 inline-block py-3"
             >
               Report a bug
             </a>
             <a
               href="https://martinbartolo.com"
-              className="hover:text-foreground"
+              className="hover:text-foreground -my-3 inline-block py-3"
             >
               Made by Martin Bartolo
             </a>

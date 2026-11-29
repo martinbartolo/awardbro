@@ -21,13 +21,18 @@ export function LandingHeader() {
         AwardBro
       </Link>
       <nav className="flex items-center gap-1">
-        <Button variant="ghost" size="sm" popoverTarget="manage-show">
+        <Button
+          variant="ghost"
+          size="sm"
+          popoverTarget="manage-show"
+          className="h-11 sm:h-8"
+        >
           {/* Shorter on a narrow phone, so the header fits beside the name */}
           <span className="hidden min-[400px]:inline">Manage your show</span>
           <span className="min-[400px]:hidden">Manage</span>
           <CaretDownIcon />
         </Button>
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm" className="h-11 sm:h-8">
           <a
             href="https://ko-fi.com/1martin"
             target="_blank"
@@ -42,18 +47,29 @@ export function LandingHeader() {
       <div
         id="manage-show"
         popover="auto"
-        // Straight to the room code as it opens
+        // Under its button, lined up with its right edge, and straight to the room code as it opens
         onToggle={event => {
-          if (event.newState === "open") {
-            event.currentTarget.querySelector("input")?.focus();
+          if (event.newState !== "open") return;
+          const panel = event.currentTarget;
+          const button = document
+            .querySelector('[popovertarget="manage-show"]')
+            ?.getBoundingClientRect();
+          if (button) {
+            panel.style.top = `${button.bottom + 8}px`;
+            panel.style.right = `${Math.max(20, window.innerWidth - button.right)}px`;
           }
+          panel.querySelector("input")?.focus();
         }}
-        className="bg-card text-card-foreground shadow-lift rounded-panel inset-auto top-16 right-5 m-0 w-[min(26rem,calc(100vw-2.5rem))] border-0 p-5 sm:right-8"
+        className="bg-card text-card-foreground shadow-lift rounded-panel inset-auto top-16 right-5 m-0 w-[min(26rem,calc(100vw-2.5rem))] border-0 p-5"
       >
         <p className="mb-3 font-semibold">
           Enter your show&apos;s room code to manage it
         </p>
-        <RoomCodeForm page="manage" label="Your show's room code" />
+        <RoomCodeForm
+          page="manage"
+          label="Your show's room code"
+          placeholder="Room code"
+        />
       </div>
     </header>
   );
