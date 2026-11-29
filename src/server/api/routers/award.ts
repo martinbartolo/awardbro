@@ -1542,7 +1542,7 @@ export const awardRouter = createTRPCRouter({
       );
     }),
 
-  /** How the big screen looks: Night (dark) or Paper (light). It follows straight away. */
+  /** How the big screen looks: dark (NIGHT) or light (PAPER). It follows straight away. */
   setScreenTheme: publicProcedure
     .input(z.object({ sessionId: z.string(), theme: z.enum(ScreenTheme) }))
     .mutation(async ({ ctx, input }) => {

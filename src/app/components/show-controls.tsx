@@ -26,8 +26,8 @@ import { type RouterOutputs, useTRPC } from "~/trpc/react";
 type ScreenTheme = RouterOutputs["award"]["getSession"]["screenTheme"];
 
 const SCREEN_THEMES: { theme: ScreenTheme; label: string; icon: Icon }[] = [
-  { theme: "NIGHT", label: "Night", icon: MoonIcon },
-  { theme: "PAPER", label: "Paper", icon: SunIcon },
+  { theme: "NIGHT", label: "Dark", icon: MoonIcon },
+  { theme: "PAPER", label: "Light", icon: SunIcon },
 ];
 
 /** What the host needs to get the show going: the room code voters enter, and the big screen */

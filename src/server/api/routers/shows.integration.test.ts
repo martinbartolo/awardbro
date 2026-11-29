@@ -296,7 +296,7 @@ describe("the big screen", () => {
     ).toBeNull();
   });
 
-  it("follows the theme the host sets: Night by default, or Paper", async () => {
+  it("follows the theme the host sets: dark by default, or light", async () => {
     const host = visitor();
     const show = await createShow(host, { password: "secret1" });
     const getTheme = async () =>
