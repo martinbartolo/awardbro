@@ -210,7 +210,7 @@ export function ShowDemo({ className }: { className?: string }) {
       >
         <div className="bg-background @container flex aspect-[9/17] flex-col overflow-hidden rounded-[23px] px-[7%] pt-[9%] pb-[7%]">
           <p className="text-muted-foreground text-[5.6cqw] font-medium">
-            K7QF · Voting is open
+            K7QF · {voting ? "Voting is open" : "Voting has closed"}
           </p>
           <p className="mt-[2cqw] text-[9cqw] leading-tight font-bold">
             {CATEGORY.name}
