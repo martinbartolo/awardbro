@@ -5,13 +5,6 @@ import { cva, type VariantProps } from "class-variance-authority";
 
 import { cn } from "~/lib/utils";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "./tooltip";
-
 const buttonVariants = cva(
   "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 shrink-0 [&_svg]:shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background aria-invalid:ring-destructive/20 aria-invalid:border-destructive",
   {
@@ -54,56 +47,24 @@ const buttonVariants = cva(
 export type ButtonProps = React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
-    tooltip?: string | React.ReactNode;
-    tooltipOptions?: {
-      side?: React.ComponentProps<typeof TooltipContent>["side"];
-      align?: React.ComponentProps<typeof TooltipContent>["align"];
-      sideOffset?: React.ComponentProps<typeof TooltipContent>["sideOffset"];
-      style?: React.CSSProperties;
-      className?: string;
-      delayDuration?: number;
-    };
   };
 
+/** A button; with a tooltip, TooltipButton */
 function Button({
   className,
   variant,
   size,
   asChild = false,
-  tooltip,
-  tooltipOptions,
   ...props
 }: ButtonProps) {
   const Comp = asChild ? Slot : "button";
-
-  const buttonElement = (
+  return (
     <Comp
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
     />
   );
-
-  const wrappedButton = tooltip ? (
-    <TooltipProvider>
-      <Tooltip delayDuration={tooltipOptions?.delayDuration}>
-        <TooltipTrigger asChild>{buttonElement}</TooltipTrigger>
-        <TooltipContent
-          side={tooltipOptions?.side}
-          align={tooltipOptions?.align}
-          sideOffset={tooltipOptions?.sideOffset}
-          style={tooltipOptions?.style}
-          className={tooltipOptions?.className}
-        >
-          {tooltip}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  ) : (
-    buttonElement
-  );
-
-  return wrappedButton;
 }
 
 export { Button, buttonVariants };

@@ -43,9 +43,9 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
-      className="text-muted-foreground hover:text-foreground size-9 rounded-full"
+      className="text-muted-foreground hover:text-foreground size-11 rounded-full"
       aria-label={`Switch to ${next} theme`}
-      tooltip={`Switch to ${next} theme`}
+      title={`Switch to ${next} theme`}
       onClick={() => saveDeviceTheme(next)}
     >
       {next === "light" ? <SunIcon /> : <MoonIcon />}

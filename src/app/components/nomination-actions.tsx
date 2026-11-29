@@ -4,7 +4,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
 
 import { ConfirmButton } from "~/app/components/confirm-button";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import { isImageUrl } from "~/lib/images";
 import { withoutNomination } from "~/lib/show-changes";
@@ -55,7 +55,7 @@ export function NominationActions({
       confirmLabel="Delete Nomination"
       onConfirm={() => deleteNomination.mutate({ id: nominationId })}
     >
-      <Button
+      <TooltipButton
         variant="ghost"
         size="icon"
         tooltip="Delete nomination"
@@ -63,7 +63,7 @@ export function NominationActions({
         aria-label="Delete nomination"
       >
         <XIcon />
-      </Button>
+      </TooltipButton>
     </ConfirmButton>
   );
 }

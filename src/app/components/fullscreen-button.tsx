@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { ArrowsInIcon, ArrowsOutIcon } from "@phosphor-icons/react";
 
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { cn } from "~/lib/utils";
 
 /** How long the pointer rests before the button and the cursor leave the screen */
@@ -71,7 +71,7 @@ export function FullscreenButton() {
 
   const label = isFullscreen ? "Exit fullscreen" : "Enter fullscreen";
   return (
-    <Button
+    <TooltipButton
       onClick={toggleFullscreen}
       variant="secondary"
       size="icon"
@@ -83,6 +83,6 @@ export function FullscreenButton() {
       aria-label={label}
     >
       {isFullscreen ? <ArrowsInIcon /> : <ArrowsOutIcon />}
-    </Button>
+    </TooltipButton>
   );
 }

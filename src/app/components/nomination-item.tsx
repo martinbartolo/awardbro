@@ -15,7 +15,7 @@ import {
   NominationFields,
   usePicture,
 } from "~/app/components/nomination-fields";
-import { Button } from "~/components/ui/button";
+import { TooltipButton } from "~/components/ui/tooltip-button";
 import { type CategoryType } from "~/generated/prisma/enums";
 import { useShowChange } from "~/lib/hooks/useShowChange";
 import {
@@ -100,7 +100,7 @@ export function NominationItem({
               // No editing an aggregate's copy, but the same columns as the other categories
               <span className="size-8" />
             ) : (
-              <Button
+              <TooltipButton
                 variant="ghost"
                 size="iconSm"
                 tooltip="Edit nomination"
@@ -108,7 +108,7 @@ export function NominationItem({
                 onClick={() => setEditing(true)}
               >
                 <PencilSimpleIcon />
-              </Button>
+              </TooltipButton>
             )}
             <NominationActions
               nominationId={nomination.id}
