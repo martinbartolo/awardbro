@@ -21,6 +21,7 @@ import {
   isWaiting,
   type ServerStage,
   type Stage,
+  STAGE_HINTS,
   STAGE_LABELS,
   stageLabel,
   stageOf,
@@ -202,16 +203,6 @@ export function RunShow({
   );
 }
 
-/** What each stage means for the host, and what the next step does */
-const HINTS: Record<Stage, string> = {
-  ready: "Open voting to put it on the big screen and phones.",
-  open: "Votes are coming in. Close voting when everyone's had their say.",
-  closed:
-    "Voting is closed. Choose how the results show, then reveal the winner.",
-  revealed: "The results are on the big screen.",
-  done: "This one's done. You can show its results again.",
-};
-
 /** The stages a category goes through, as the stepper shows them */
 const VOTING_STAGES: Stage[] = ["ready", "open", "closed", "revealed"];
 const AGGREGATE_STAGES: Stage[] = ["ready", "revealed"];
@@ -324,7 +315,7 @@ function CurrentCategory({
           ? "No voting here: this adds up earlier awards. Reveal it once they're all revealed."
           : isAggregate && stage === "closed"
             ? "Results hidden. Reveal them again when you're ready."
-            : HINTS[stage]}
+            : STAGE_HINTS[stage]}
       </p>
       {notes.map(note => (
         <p key={note} className="text-foreground mt-2 max-w-prose">
