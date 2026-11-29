@@ -164,11 +164,14 @@ export function RunShow({
                       onClick={() => setSelectedId(category.id)}
                       aria-current={isCurrent ? "step" : undefined}
                       className={cn(
-                        "focus-visible:ring-ring rounded-inner flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
+                        "focus-visible:ring-ring rounded-inner flex w-full items-baseline gap-3 px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
                         isCurrent ? "bg-card shadow-soft" : "hover:bg-card/60",
                       )}
                     >
-                      <ShapeMark index={index} />
+                      {/* Centred on the name's first line (h-6, its line height) */}
+                      <span className="flex h-6 shrink-0 items-center self-start">
+                        <ShapeMark index={index} />
+                      </span>
                       <span
                         className={cn(
                           "min-w-0 flex-1 leading-snug",
@@ -257,7 +260,8 @@ function CurrentCategory({
       aria-labelledby="current-category"
       className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:p-9"
     >
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      {/* Text on one baseline: the title and its type */}
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
         <h2
           id="current-category"
           className="text-3xl leading-tight font-bold text-balance lg:text-4xl"
