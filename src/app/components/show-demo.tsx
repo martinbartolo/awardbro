@@ -30,7 +30,7 @@ const NOMINATIONS = [
   { id: "karaoke", name: "The karaoke duet", score: 9, place: 1 },
   { id: "reply-all", name: "The reply-all incident", score: 7, place: 2 },
   { id: "surprise", name: "The surprise party", score: 4, place: 3 },
-  { id: "group-chat", name: "Wrong group chat", score: 3, place: 4 },
+  { id: "secret-santa", name: "The Secret Santa mix-up", score: 3, place: 4 },
 ];
 const PICK = NOMINATIONS[0]!;
 /** The count climbs by this many while voting is open (the guest's vote among them) */
