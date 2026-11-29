@@ -117,7 +117,8 @@ export function ManageShow({
                         index={index}
                         count={session.categories.length}
                       />
-                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                      {/* Text on one baseline: the name and its badges */}
+                      <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-2">
                         <span className="text-xl">{category.name}</span>
                         <CategoryTypeBadge
                           type={category.type}
@@ -135,13 +136,14 @@ export function ManageShow({
                         <DeleteCategoryButton categoryId={category.id} />
                       </div>
                     </CardTitle>
+                    {/* Under the title, past the move buttons (pl-10, their width and gap) */}
                     {category.description && (
-                      <p className="text-muted-foreground text-sm">
+                      <p className="text-muted-foreground pl-10 text-sm">
                         {category.description}
                       </p>
                     )}
                     {category.type === "AGGREGATE" && (
-                      <p className="text-muted-foreground text-sm">
+                      <p className="text-muted-foreground pl-10 text-sm">
                         Adds up{" "}
                         {listFormat.format(
                           category.sourceCategories.map(s => s.name),
@@ -166,7 +168,7 @@ export function ManageShow({
                       ))}
                     </ul>
                   ) : (
-                    <p className="text-muted-foreground px-4 py-3 text-sm">
+                    <p className="text-muted-foreground px-4 py-3 text-sm sm:px-5">
                       {category.type === "AGGREGATE"
                         ? "Its nominations appear here as they're added to the categories it adds up."
                         : "No nominations yet."}
@@ -174,7 +176,8 @@ export function ManageShow({
                   )}
                   {/* An aggregate's nominations are copies of its sources' */}
                   {category.type !== "AGGREGATE" && (
-                    <div className="px-3 pt-1">
+                    // The button's icon on the card's inset, with the names (-ml-2.5, its padding)
+                    <div className="px-4 pt-1 sm:px-5 [&>button]:-ml-2.5">
                       <AddNomination
                         categoryId={category.id}
                         categoryType={category.type}
