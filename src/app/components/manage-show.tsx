@@ -132,7 +132,8 @@ export function ManageShow({
                     sourceOptions={sourceOptions}
                   >
                     {/* Setting it up on the left, running it on the right (or below, on a phone) */}
-                    <CardTitle className="flex items-center gap-2">
+                    {/* Below 400px the actions go under the title, so it keeps the width */}
+                    <CardTitle className="flex flex-wrap items-center gap-2">
                       <MoveCategoryButtons
                         categoryId={category.id}
                         categoryName={category.name}
@@ -149,7 +150,7 @@ export function ManageShow({
                         {/* Where it is in the show, once it has started */}
                         <CategoryStageBadge category={category} />
                       </div>
-                      <div className="flex shrink-0 gap-1">
+                      <div className="flex shrink-0 gap-1 max-[399px]:w-full max-[399px]:justify-end">
                         {/* An aggregate takes no votes of its own */}
                         {category.type !== "AGGREGATE" && (
                           <ResetCategoryVotesButton categoryId={category.id} />

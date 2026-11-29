@@ -75,7 +75,7 @@ export function NominationItem({
           <div className="min-w-0 flex-1">
             {/* The name and its score on one baseline, as tall as the action buttons */}
             <div className="flex items-baseline gap-3 py-1">
-              <div className="min-w-0 flex-1 truncate font-medium">
+              <div className="min-w-0 flex-1 font-medium break-words">
                 {nomination.name}
               </div>
               <span className="text-muted-foreground text-xs whitespace-nowrap">
