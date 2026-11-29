@@ -16,9 +16,10 @@ import {
 
 /**
  * Pages fetch the show anyway every 30 seconds (FALLBACK_REFETCH_MS). Anything they show well
- * before that came from a live event.
+ * before that came from a live event. 10 seconds, not less: with the whole suite running side by
+ * side (the accessibility scans and screenshots too), an event's fetch can take several seconds.
  */
-const LIVE = { timeout: 5_000 };
+const LIVE = { timeout: 10_000 };
 
 /** The live count of votes on the big screen */
 const totalVotes = (screen: Page) =>
