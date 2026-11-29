@@ -8,6 +8,7 @@ import Link from "next/link";
 
 import { CategoryTypeBadge } from "~/app/components/category-fields";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
+import { StageStepper } from "~/app/components/stage-stepper";
 import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
 import { Checkbox } from "~/components/ui/checkbox";
@@ -17,15 +18,15 @@ import { useShowChange } from "~/lib/hooks/useShowChange";
 import { showPaths } from "~/lib/join";
 import { updateCategory } from "~/lib/show-changes";
 import {
+  AGGREGATE_STAGES,
   applyStage,
   isWaiting,
   type ServerStage,
-  type Stage,
   STAGE_HINTS,
-  STAGE_LABELS,
   stageLabel,
   stageOf,
   stepsFor,
+  VOTING_STAGES,
 } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
@@ -203,10 +204,6 @@ export function RunShow({
   );
 }
 
-/** The stages a category goes through, as the stepper shows them */
-const VOTING_STAGES: Stage[] = ["ready", "open", "closed", "revealed"];
-const AGGREGATE_STAGES: Stage[] = ["ready", "revealed"];
-
 /** The category the host is on: where it is, and the buttons for its next step */
 function CurrentCategory({
   category,
@@ -244,7 +241,6 @@ function CurrentCategory({
         ? "ready"
         : stage;
   const stages = isAggregate ? AGGREGATE_STAGES : VOTING_STAGES;
-  const stepIndex = stages.indexOf(shownStage);
 
   return (
     <section
@@ -269,31 +265,7 @@ function CurrentCategory({
       </p>
 
       {/* Where the category is: the step it's on in the action colour */}
-      <ol
-        aria-label="Stages"
-        className={cn(
-          "mt-5 grid gap-2",
-          "grid-cols-2",
-          !isAggregate && "sm:grid-cols-4",
-        )}
-      >
-        {stages.map((step, index) => (
-          <li
-            key={step}
-            aria-current={index === stepIndex ? "step" : undefined}
-            className={cn(
-              "rounded-inner px-3 py-2.5 text-center text-sm font-semibold",
-              index === stepIndex
-                ? "bg-primary/15 text-primary ring-primary/50 ring-2 ring-inset"
-                : index < stepIndex
-                  ? "bg-muted text-foreground"
-                  : "bg-muted/60 text-muted-foreground",
-            )}
-          >
-            {STAGE_LABELS[step]}
-          </li>
-        ))}
-      </ol>
+      <StageStepper stages={stages} current={shownStage} className="mt-5" />
 
       {isVoting && (
         <div

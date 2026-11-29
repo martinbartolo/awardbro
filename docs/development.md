@@ -17,18 +17,19 @@ Local development uses the Neon `dev` branch, never production. Don't keep produ
 
 ## Commands
 
-| Command                             | Does                                                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                          | Dev server (Turbopack)                                                                                                         |
-| `pnpm check`                        | Next types, ESLint and TypeScript. Run before every commit. Needs `.env.local` (`vercel env pull`) or `SKIP_ENV_VALIDATION=1`. |
-| `pnpm test`                         | Unit tests (Vitest). `pnpm test:watch` while developing.                                                                       |
-| `pnpm test:integration`             | Integration tests: the tRPC API against a real Postgres database. Needs `TEST_DATABASE_URL`, see below.                        |
-| `pnpm test:e2e`                     | End-to-end tests: whole shows in a browser (Playwright), against a production build. Needs `TEST_DATABASE_URL`, see below.     |
-| `pnpm build`                        | Production build. Run before opening a PR.                                                                                     |
-| `pnpm format:write`                 | Prettier                                                                                                                       |
-| `pnpm db:migrate:dev --name <name>` | Create a migration (run against a throwaway branch, see below)                                                                 |
-| `pnpm db:studio`                    | Browse the `dev` database                                                                                                      |
-| `pnpm db:test:start` / `stop`       | Start or stop the local test database for the integration and end-to-end tests (see "Integration tests")                      |
+| Command                             | Does                                                                                                                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                          | Dev server (Turbopack)                                                                                                                                                |
+| `pnpm check`                        | Next types, ESLint and TypeScript. Run before every commit. Needs `.env.local` (`vercel env pull`) or `SKIP_ENV_VALIDATION=1`.                                        |
+| `pnpm test`                         | Unit tests (Vitest). `pnpm test:watch` while developing.                                                                                                              |
+| `pnpm test:integration`             | Integration tests: the tRPC API against a real Postgres database. Needs `TEST_DATABASE_URL`, see below.                                                               |
+| `pnpm test:e2e`                     | End-to-end tests: whole shows in a browser (Playwright), against a production build. Needs `TEST_DATABASE_URL`, see below.                                            |
+| `pnpm build`                        | Production build. Run before opening a PR.                                                                                                                            |
+| `pnpm format:write`                 | Prettier                                                                                                                                                              |
+| `pnpm og:images`                    | Redraw the link previews (OpenGraph images) of the homepage, vote page and big screen, from `scripts/og-images.ts`. Run it after changing their words or the colours. |
+| `pnpm db:migrate:dev --name <name>` | Create a migration (run against a throwaway branch, see below)                                                                                                        |
+| `pnpm db:studio`                    | Browse the `dev` database                                                                                                                                             |
+| `pnpm db:test:start` / `stop`       | Start or stop the local test database for the integration and end-to-end tests (see "Integration tests")                                                              |
 
 ## Workflow
 
@@ -57,6 +58,7 @@ The fast checks run all the time; the slow ones run once, on the finished code.
    3. Run **`/security-review`** if the change touches auth, cookies, user input, or database queries.
 
    Commit the fixes as you make them, into the commit they belong to when it's clearer (`git commit --fixup`, then `git rebase --autosquash`).
+
 4. **Run the slow checks once, on the final code:** `pnpm build`, then `pnpm test:integration` when the API or the schema changed, then `pnpm test:e2e` when pages or components changed. Both suites run against a local Postgres (see "Integration tests") and take a minute or two.
    - Don't change any files while they run: they read the code as they go.
    - If a suite fails, fix the code and run that suite again. If it fails twice for a reason outside the code (the database, the network, a timeout), stop and find the cause rather than running it a third time.

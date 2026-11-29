@@ -5,26 +5,34 @@ import { useEffect, useState } from "react";
 import { CrownSimpleIcon } from "@phosphor-icons/react";
 import { useReducedMotion } from "motion/react";
 
-import { type Stage, STAGE_HINTS, STAGE_LABELS } from "~/lib/stages";
-import { cn, getOrdinal } from "~/lib/utils";
+import { buttonVariants } from "~/components/ui/button";
+import { STAGE_HINTS, stepsFor, VOTING_STAGES } from "~/lib/stages";
+import { cn } from "~/lib/utils";
 
-import { Tick } from "./vote-parts";
+import { StageStepper } from "./stage-stepper";
+import { PlacePill, Tick, tileClass } from "./vote-parts";
 
-/** The host's one button through an award, with the stage the award is in before each press */
-const RUN: { stage: Stage; button: string }[] = [
-  { stage: "ready", button: "Open voting" },
-  { stage: "open", button: "Close voting" },
-  { stage: "closed", button: "Reveal the winner" },
-  { stage: "revealed", button: "Next: Best Team Photo" },
-];
-const STEPPER: Stage[] = ["ready", "open", "closed", "revealed"];
+/** The stages the example award goes through, with the host's one button at each */
+const RUN = VOTING_STAGES.map(stage => ({
+  stage,
+  // The run view's own label for the next step
+  button: stepsFor({
+    stage,
+    isAggregate: false,
+    voters: 23,
+    next: "Best Team Photo",
+    unrevealedSources: [],
+  }).primary!.label,
+}));
+/** With reduced motion, the picture holds on the moment before the reveal */
+const HELD = VOTING_STAGES.indexOf("closed");
 /** How long each step shows */
 const STEP_MS = 2200;
 
 /**
- * The run view in miniature: one award, the stage it's in, and the one button that takes the next
- * step, pressing through an award on a loop (held on the reveal with reduced motion). A picture of
- * the run view, not a control.
+ * The run view in miniature: one award, its stepper, the run view's hint and the one button that
+ * takes the next step, pressing through an award on a loop. A picture of the run view, not a
+ * control.
  */
 export function RunDemo() {
   const reduceMotion = useReducedMotion();
@@ -37,7 +45,7 @@ export function RunDemo() {
     );
     return () => clearInterval(timer);
   }, [reduceMotion]);
-  const { stage, button } = RUN[reduceMotion ? 2 : index]!;
+  const { stage, button } = RUN[reduceMotion ? HELD : index]!;
 
   return (
     <figure
@@ -47,26 +55,17 @@ export function RunDemo() {
       <div aria-hidden>
         <p className="text-3xl leading-tight font-bold">Best Dance Move</p>
         <p className="text-muted-foreground mt-1 font-medium">Award 3 of 6</p>
-        <ol className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {STEPPER.map(step => (
-            <li
-              key={step}
-              className={cn(
-                "rounded-inner px-2 py-2.5 text-center text-sm font-semibold transition-colors duration-300",
-                step === stage
-                  ? "bg-primary/15 text-primary ring-primary/50 ring-2 ring-inset"
-                  : "bg-muted text-muted-foreground",
-              )}
-            >
-              {STAGE_LABELS[step]}
-            </li>
-          ))}
-        </ol>
+        <StageStepper stages={VOTING_STAGES} current={stage} className="mt-5" />
         <p className="text-muted-foreground mt-5 min-h-[3lh] text-lg leading-snug">
           {STAGE_HINTS[stage]}
         </p>
-        {/* The real run view's main button, as a picture */}
-        <div className="bg-primary text-primary-foreground shadow-lift mt-4 inline-flex h-14 items-center rounded-full px-8 text-lg font-bold">
+        {/* The run view's main button, as a picture */}
+        <div
+          className={cn(
+            buttonVariants({ size: "pillLg" }),
+            "shadow-lift pointer-events-none mt-4",
+          )}
+        >
           {button}
         </div>
       </div>
@@ -74,26 +73,12 @@ export function RunDemo() {
   );
 }
 
-/** A tile as the vote page draws it, with its tick */
-function Tile({ name, picked }: { name: string; picked?: boolean }) {
+/** A tile as the vote page draws it: its tile and tick */
+function Tile({ name, picked = false }: { name: string; picked?: boolean }) {
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 rounded-[16px] px-4 py-3",
-        picked ? "bg-primary text-primary-foreground" : "bg-card",
-      )}
-    >
-      <span
-        className={cn(
-          "grid size-5 shrink-0 place-items-center rounded-full border-2",
-          picked
-            ? "border-primary-foreground bg-primary-foreground"
-            : "border-muted-foreground/70",
-        )}
-      >
-        {picked && <span className="bg-primary size-2 rounded-full" />}
-      </span>
-      <span className="truncate font-semibold">{name}</span>
+    <div className={cn(tileClass(picked), "flex items-center gap-3 px-4 py-3")}>
+      <span className="min-w-0 flex-1 truncate font-semibold">{name}</span>
+      <Tick checked={picked} />
     </div>
   );
 }
@@ -193,9 +178,7 @@ export function CategoryKinds() {
               key={name}
               className="bg-card shadow-soft flex items-center gap-3 rounded-[16px] px-3 py-2.5"
             >
-              <span className="bg-primary text-primary-foreground grid h-8 w-12 shrink-0 place-items-center rounded-full text-sm font-bold">
-                {getOrdinal(place + 1)}
-              </span>
+              <PlacePill place={place + 1} />
               <span className="truncate font-semibold">{name}</span>
             </div>
           ))}

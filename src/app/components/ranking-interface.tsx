@@ -15,6 +15,7 @@ import {
   type MyVotesProps,
   type Nomination,
   PinnedAction,
+  PlacePill,
   QuietButton,
   Tick,
   tileClass,
@@ -137,10 +138,7 @@ export function RankingInterface({
                 key={nomination.id}
                 className="bg-card text-card-foreground shadow-soft flex items-center gap-3 rounded-[16px] px-3 py-2.5"
               >
-                {/* One width for every place, so the names line up */}
-                <span className="bg-primary text-primary-foreground grid h-8 w-12 shrink-0 place-items-center rounded-full text-sm font-bold">
-                  {getOrdinal(rank)}
-                </span>
+                <PlacePill place={rank} />
                 <span className="min-w-0 font-semibold break-words">
                   {nomination.name}
                 </span>
