@@ -6,7 +6,7 @@ import { CheckIcon } from "@phosphor-icons/react";
 import { type QueryKey } from "@tanstack/react-query";
 
 import { Button } from "~/components/ui/button";
-import { cn } from "~/lib/utils";
+import { cn, getOrdinal } from "~/lib/utils";
 import { type RouterOutputs } from "~/trpc/react";
 
 import { NominationDescription } from "./nomination-description";
@@ -267,6 +267,15 @@ export function TileText({
           imageClassName="relative mt-2 h-24 w-full [&_img]:rounded-[12px]"
         />
       )}
+    </span>
+  );
+}
+
+/** A place in a ranking ("1st"), one width for every place so the names line up */
+export function PlacePill({ place }: { place: number }) {
+  return (
+    <span className="bg-primary text-primary-foreground grid h-8 w-12 shrink-0 place-items-center rounded-full text-sm font-bold">
+      {getOrdinal(place)}
     </span>
   );
 }

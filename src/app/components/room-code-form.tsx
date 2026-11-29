@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useState, useTransition } from "react";
 
 import {
   CheckSquareOffsetIcon,
@@ -30,22 +30,16 @@ const pages = {
 export function RoomCodeForm({
   page,
   label,
-  focusOnMount = false,
 }: {
   page: "vote" | "manage";
   /** Read out by screen readers; the form shows only the placeholder */
   label: string;
-  /** For a form that appears when asked for, so keyboard and screen reader users land in it */
-  focusOnMount?: boolean;
 }) {
   const router = useRouter();
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
-  useEffect(() => {
-    if (focusOnMount) inputRef.current?.focus();
-  }, [focusOnMount]);
   const [code, setCode] = useState("");
   const [isOpening, startOpening] = useTransition();
   const { label: buttonLabel, icon: Icon } = pages[page];

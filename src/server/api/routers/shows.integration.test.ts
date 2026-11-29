@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { ROOM_CODE } from "~/lib/join";
 import { findShowByUrl } from "~/server/shows";
 import { testDb } from "~/test/integration/db";
 import {
@@ -74,7 +75,7 @@ describe("a room code", () => {
     const shows = await Promise.all(Array.from({ length: 20 }, create));
     for (const { code } of shows) {
       // Four characters, without 0/O, 1/I/L or U
-      expect(code).toMatch(/^[2-9A-HJKMNP-TV-Z]{4}$/);
+      expect(code).toMatch(ROOM_CODE);
     }
     expect(new Set(shows.map(show => show.code)).size).toBe(shows.length);
 

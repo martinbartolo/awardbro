@@ -63,6 +63,10 @@ export const STAGE_LABELS: Record<Stage, string> = {
   done: "Done",
 };
 
+/** The stages a category goes through, as the run view's stepper shows them */
+export const VOTING_STAGES: Stage[] = ["ready", "open", "closed", "revealed"];
+export const AGGREGATE_STAGES: Stage[] = ["ready", "revealed"];
+
 /** What each stage means for the host, and what the next step does (the run view's hint) */
 export const STAGE_HINTS: Record<Stage, string> = {
   ready: "Open voting to put it on the big screen and phones.",

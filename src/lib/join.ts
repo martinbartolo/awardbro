@@ -6,8 +6,11 @@ export const showPaths = {
   present: (code: string) => `/present/${code}`,
 };
 
-/** The letters and digits room codes are made of (generate_room_code() in the migrations) */
-export const ROOM_CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
+/**
+ * What a room code looks like: 4 of the characters generate_room_code() draws from, without the
+ * easily confused 0/O, 1/I/L and U (checked against the database by shows.integration.test.ts)
+ */
+export const ROOM_CODE = /^[2-9A-HJKMNP-TV-Z]{4}$/;
 
 /**
  * The room code in examples: the homepage's demo and the room-code box's placeholder. It has a 0,

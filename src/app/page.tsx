@@ -8,23 +8,10 @@ import { RoomCodeForm } from "~/app/components/room-code-form";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
-import { db } from "~/server/db";
+import { votesCast } from "~/server/stats";
 
 // The vote count below is counted again at most once a day
 export const revalidate = 86400;
-
-/**
- * How many votes have been cast, rounded down to the thousand ("Over 7,000"), or nothing while
- * there are fewer than a thousand or the database can't be reached (the page still renders)
- */
-async function votesCast() {
-  try {
-    const votes = await db.vote.count();
-    return votes >= 1000 ? Math.floor(votes / 1000) * 1000 : null;
-  } catch {
-    return null;
-  }
-}
 
 function CreateShowButton() {
   return (
@@ -51,10 +38,7 @@ export default async function Page() {
 
         <main>
           {/* The offer beside the show itself */}
-          <section
-            id="start"
-            className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-0"
-          >
+          <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-0">
             <div className="flex flex-col">
               <h1 className="text-5xl leading-[1.02] font-bold tracking-[-0.02em] text-balance sm:text-6xl xl:text-7xl">
                 Hand out the awards your group argues about anyway.
