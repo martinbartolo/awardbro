@@ -79,9 +79,9 @@ export function NominationFields({
             </FormControl>
             {isImageCategory && (
               <FormDescription className="max-w-(--breakpoint-md)">
-                Right-click the picture and choose &quot;Copy image
-                address&quot;. Share links from Google Drive, Dropbox and imgur
-                work too.
+                Any picture works: right-click it and choose &quot;Copy image
+                address&quot;. You can also paste a share link from Google
+                Drive, Dropbox, OneDrive or imgur.
               </FormDescription>
             )}
             <FormMessage />
