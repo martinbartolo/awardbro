@@ -305,12 +305,10 @@ function CurrentCategory({
   }, [refocusRef, category.id, stage]);
 
   // While a step is saving, its buttons wait: aria-disabled rather than disabled, so the focused
-  // one keeps the focus
+  // one keeps the focus. The reveal options don't: each sets its own value, so a second one ticked
+  // while the first is saving is saved too, rather than lost
   const take = (next: ServerStage) => {
     if (!isBusy) onStage(next);
-  };
-  const setOption = (options: RevealOptions) => {
-    if (!isBusy) onOptions(options);
   };
   // The main button: back to the award that's live, or this one's next step
   const main = liveElsewhere
@@ -410,14 +408,14 @@ function CurrentCategory({
             label="Hide vote counts"
             description="The order without numbers."
             checked={category.hideVoteCounts}
-            onChange={hideVoteCounts => setOption({ hideVoteCounts })}
+            onChange={hideVoteCounts => onOptions({ hideVoteCounts })}
           />
           <RevealOption
             id="winner-only"
             label="Winner only"
             description="Only first place."
             checked={category.winnerOnly}
-            onChange={winnerOnly => setOption({ winnerOnly })}
+            onChange={winnerOnly => onOptions({ winnerOnly })}
           />
           {isAggregate && (
             <p className="text-muted-foreground text-sm">
