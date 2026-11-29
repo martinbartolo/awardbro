@@ -18,6 +18,7 @@ import {
   FormMessage,
 } from "~/components/ui/form";
 import { Input } from "~/components/ui/input";
+import { PasswordInput } from "~/components/ui/password-input";
 import { describeError } from "~/lib/manage-error";
 import { sessionFormSchema, type SessionFormValues } from "~/lib/schemas";
 import { useTRPC } from "~/trpc/react";
@@ -66,7 +67,8 @@ export function CreateSessionForm() {
                 <FormControl>
                   <Input
                     {...field}
-                    placeholder="The Office Awards 2026"
+                    // Said as an example, so it doesn't read as a name already filled in
+                    placeholder="e.g. The Office Awards 2026"
                     className="h-12 rounded-full px-5 text-lg"
                   />
                 </FormControl>
@@ -83,9 +85,8 @@ export function CreateSessionForm() {
               <FormItem>
                 <FormLabel>Password</FormLabel>
                 <FormControl>
-                  <Input
+                  <PasswordInput
                     {...field}
-                    type="password"
                     placeholder="At least 4 characters"
                     autoCapitalize="off"
                     autoComplete="new-password"
@@ -97,9 +98,13 @@ export function CreateSessionForm() {
             )}
           />
 
-          <p className="text-muted-foreground flex items-center gap-2">
-            <LockSimpleIcon className="size-4 shrink-0" />
-            Only people with this password can change your show.
+          <p className="text-muted-foreground flex items-start gap-2 leading-snug">
+            <LockSimpleIcon className="mt-1 size-4 shrink-0" />
+            <span>
+              Only people with this password can change your show. There&apos;s
+              no way to reset it, so pick one you&apos;ll remember, or let your
+              password manager save it.
+            </span>
           </p>
 
           <Button
