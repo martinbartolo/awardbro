@@ -11,11 +11,9 @@ import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
 import { pageOpenGraph } from "~/lib/site";
 
-import ogImage from "./opengraph-image.png";
-
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
-  openGraph: pageOpenGraph("/", ogImage),
+  openGraph: pageOpenGraph("/"),
 };
 
 function CreateShowButton() {

@@ -488,7 +488,7 @@ After the last award, the big screen ends the show instead of waiting for the ne
 
 ### Link previews
 
-The OpenGraph images (the homepage, the vote page and the big screen; 1200 × 630, drawn by `scripts/og-images.ts`) are always Night: the AwardBro wordmark top left, a headline (84px, 66px when long) and one muted line on the left, three shape marks, and a three-column podium standing on the bottom right (22px top corners) with the winner's column and its crown in Trophy Gold.
+The OpenGraph images (the homepage, and the vote page and the big screen per show; 1200 × 630, drawn by `src/server/preview-card.tsx`) are always Night: the AwardBro wordmark top left, a headline (the show's name, or the homepage's line; 84px, 66px when long, 54px when longer still) and one muted line on the left, three shape marks, and a three-column podium standing on the bottom right (22px top corners) with the winner's column and its crown in Trophy Gold.
 
 ## Do's and Don'ts
 
