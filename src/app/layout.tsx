@@ -3,9 +3,11 @@ import "~/styles/globals.css";
 import { type Metadata } from "next";
 import { Fredoka } from "next/font/google";
 
+import { SiteAnalytics } from "~/app/components/site-analytics";
 import { ThemeColor } from "~/app/components/theme-color";
 import { IconProvider } from "~/components/icon-provider";
 import { Toaster } from "~/components/ui/sonner";
+import { env } from "~/env";
 import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "~/lib/site";
 import { TRPCReactProvider } from "~/trpc/react";
 
@@ -30,6 +32,9 @@ export const metadata: Metadata = {
     telephone: false,
   },
   category: "technology",
+  // Pages pass on only the site's address, never a show page's path with its room code (to
+  // analytics, which records referrers, or to a picture's host)
+  referrer: "strict-origin",
   // No url here: every page would inherit it. Each page sets its own.
   openGraph: OPEN_GRAPH,
   twitter: { card: "summary_large_image" },
@@ -52,6 +57,8 @@ export default function RootLayout({
           <TRPCReactProvider>{children}</TRPCReactProvider>
         </IconProvider>
         <Toaster />
+        {/* Their scripts are served only on Vercel */}
+        {env.VERCEL && <SiteAnalytics />}
       </body>
     </html>
   );
