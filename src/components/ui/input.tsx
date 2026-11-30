@@ -21,4 +21,14 @@ const Input = React.forwardRef<HTMLInputElement, React.ComponentProps<"input">>(
 );
 Input.displayName = "Input";
 
-export { Input };
+/**
+ * The big round field (create a show, a show's password, a room code): 16px text on a phone, which
+ * keeps iOS from zooming in, and 18px from a tablet up (over the base field's 14px). Its
+ * placeholder is 14px on a phone (with a little less room on the left on the narrowest), so an
+ * example like "Room code, e.g. K7LQ" isn't cut off. The right padding is the same at every width,
+ * so a password field's room for its eye button (pr-14) isn't undone.
+ */
+const pillInput =
+  "h-12 rounded-full px-4 max-sm:placeholder:text-sm max-[359px]:pl-3.5 md:text-lg";
+
+export { Input, pillInput };
