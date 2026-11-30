@@ -8,8 +8,9 @@ import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
 export const metadata: Metadata = {
-  title: "Manage Award Show",
-  description: "Manage your award show settings and categories",
+  title: "Manage your show",
+  description:
+    "Add the categories and nominations, put them in order, and get the big screen ready.",
   robots: {
     index: false,
     follow: false,
