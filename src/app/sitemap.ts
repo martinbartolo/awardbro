@@ -1,15 +1,25 @@
 import { type MetadataRoute } from "next";
 
 import { SITE_URL } from "~/lib/site";
+import { TEMPLATES } from "~/lib/templates";
 
-/** The pages meant for search. Shows' own pages are noindex, and their room codes aren't listed. */
+const page = (
+  path: string,
+  changeFrequency: "weekly" | "monthly",
+  priority: number,
+) => ({ url: new URL(path, SITE_URL).href, changeFrequency, priority });
+
+/**
+ * The pages meant for search: the homepage, the create page and the award ideas. Shows' own pages
+ * are noindex, and their room codes aren't listed.
+ */
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
-    { url: SITE_URL.href, changeFrequency: "weekly", priority: 1 },
-    {
-      url: new URL("/create", SITE_URL).href,
-      changeFrequency: "monthly",
-      priority: 0.9,
-    },
+    page("/", "weekly", 1),
+    page("/create", "monthly", 0.9),
+    page("/ideas", "monthly", 0.8),
+    ...TEMPLATES.map(template =>
+      page(`/ideas/${template.page.slug}`, "monthly", 0.7),
+    ),
   ];
 }
