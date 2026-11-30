@@ -30,6 +30,9 @@ export function pageOpenGraph(
   };
 }
 
+/** The site's logo, drawn by `pnpm icons`: the largest plain icon, for the web manifest and search results */
+export const SITE_LOGO = "/icons/icon-512.png";
+
 /** The homepage's preview image (app/opengraph-image.tsx), for pages that name it */
 export const HOME_IMAGE = {
   url: "/opengraph-image",

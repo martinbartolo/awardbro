@@ -14,6 +14,8 @@ export const env = createEnv({
     DATABASE_DRIVER: z.literal("pg").optional(),
     // Signs manage-access cookies. Generate with: openssl rand -base64 32
     AUTH_SECRET: z.string().min(32),
+    // Set by Vercel on its builds: turns on Web Analytics and Speed Insights (site-analytics.tsx)
+    VERCEL: z.literal("1").optional(),
   },
 
   /**
@@ -34,6 +36,7 @@ export const env = createEnv({
     DATABASE_DIRECT_URL: process.env.DATABASE_DIRECT_URL,
     DATABASE_DRIVER: process.env.DATABASE_DRIVER,
     AUTH_SECRET: process.env.AUTH_SECRET,
+    VERCEL: process.env.VERCEL,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

@@ -176,6 +176,20 @@ Two suites check the design itself:
 
 Locate elements the way people find them (roles, labels and visible text, through the helpers in `e2e/show.ts`), not by class names, so the tests keep working through a redesign. If a test can't find something by its role or label, give the element one: that helps screen reader users too.
 
+## Page speed
+
+`scripts/lighthouse.ts` runs Lighthouse on the pages in the site's sitemap (the homepage and the create page) as a phone sees them, three times each, and prints the median scores and Core Web Vitals. It fails unless each page scores at least 90 for performance and 100 for accessibility, best practices and SEO. Run it after a change to those pages, against a production build (never `pnpm dev`, which is far slower) or production itself:
+
+```bash
+pnpm build && pnpm start --port 3301    # or a git worktree, if your dev server is running
+node scripts/lighthouse.ts http://localhost:3301 [--runs 5]
+node scripts/lighthouse.ts https://www.awardbro.com
+```
+
+It isn't in CI: scores vary with the machine, so a shared runner would fail at random. It downloads Lighthouse 13 the first time (`pnpm dlx`).
+
+Lighthouse lists the next page's code as unused: each page's links fetch it once the page has loaded, so the click is instant. Inlining the CSS (`experimental.inlineCss`) made both pages slower, so it stays a file the browser caches. The first run's results are in BAR-42.
+
 ## Load test
 
 `scripts/load-test.ts` runs a simulated live show against a deployment: a host on the run view, a big screen and 300 voters' phones. The voters join over 15 seconds, then vote in a burst of 10 seconds when the host opens each category, a normal one (some change their vote) and a ranking. The host then closes and reveals it. Each simulated page fetches what the real one does when its stream opens and on each event. The script reports:
