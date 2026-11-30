@@ -17,7 +17,7 @@ import {
   FormLabel,
   FormMessage,
 } from "~/components/ui/form";
-import { Input } from "~/components/ui/input";
+import { Input, pillInput } from "~/components/ui/input";
 import { PasswordInput } from "~/components/ui/password-input";
 import { describeError } from "~/lib/manage-error";
 import { sessionFormSchema, type SessionFormValues } from "~/lib/schemas";
@@ -55,7 +55,7 @@ export function CreateSessionForm() {
   };
 
   return (
-    <div className="bg-card shadow-soft rounded-panel p-6 sm:p-8">
+    <div className="bg-card shadow-soft rounded-panel p-5 sm:p-8">
       <Form {...form}>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <FormField
@@ -69,7 +69,7 @@ export function CreateSessionForm() {
                     {...field}
                     // Said as an example, so it doesn't read as a name already filled in
                     placeholder="e.g. The Office Awards 2026"
-                    className="h-12 rounded-full px-5 text-lg"
+                    className={pillInput}
                   />
                 </FormControl>
                 <FormMessage />
@@ -90,7 +90,7 @@ export function CreateSessionForm() {
                     placeholder="At least 4 characters"
                     autoCapitalize="off"
                     autoComplete="new-password"
-                    className="h-12 rounded-full px-5 text-lg"
+                    className={pillInput}
                   />
                 </FormControl>
                 <FormMessage />

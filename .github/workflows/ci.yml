@@ -30,8 +30,9 @@ jobs:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
-          # On a push to this branch, compare with the commit before the push (ignored for PRs)
-          base: ${{ github.ref_name }}
+          # On a push to this branch, compare with the commit before the push. PRs compare with
+          # their base through the API and warn if this is set, so it's left empty there.
+          base: ${{ github.event_name == 'push' && github.ref_name || '' }}
           filters: |
             # Anything that changes how every job installs and runs
             setup: &setup

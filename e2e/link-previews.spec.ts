@@ -1,12 +1,14 @@
-import { expect, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  expect,
+  type Page,
+  test,
+} from "@playwright/test";
 
 import { fixedShow } from "./fixed-show";
 
 /** Fetches a page's preview image, from its og:image tag (whose address is the live site's) */
-async function previewImage(
-  page: import("@playwright/test").Page,
-  request: import("@playwright/test").APIRequestContext,
-) {
+async function previewImage(page: Page, request: APIRequestContext) {
   const tag = page.locator('meta[property="og:image"]');
   const { pathname, search } = new URL((await tag.getAttribute("content"))!);
   return request.get(pathname + search);
