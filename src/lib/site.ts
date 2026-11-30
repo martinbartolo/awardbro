@@ -40,6 +40,10 @@ export function pageOpenGraph(
   };
 }
 
+/** What the big screen's page is for: its description, and the line on its preview image */
+export const SCREEN_LINE =
+  "Put this on the TV. The live count and the reveal play here.";
+
 /** The site's logo, drawn by `pnpm icons`: the largest plain icon, for the web manifest and search results */
 export const SITE_LOGO = "/icons/icon-512.png";
 
