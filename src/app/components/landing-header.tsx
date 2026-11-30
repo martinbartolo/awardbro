@@ -8,6 +8,29 @@ import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
 
 /**
+ * Puts the Manage panel under its button, lined up with its right edge. On a phone, where the
+ * button is mid-header, it spans the screen between the margins instead (max-sm:inset-x-5;
+ * 40rem is Tailwind's sm). Again on every resize while it's open, so turning a phone moves it too.
+ */
+function placeManagePanel() {
+  const panel = document.getElementById("manage-show");
+  const button = document
+    .querySelector('[popovertarget="manage-show"]')
+    ?.getBoundingClientRect();
+  if (!panel || !button) return;
+  panel.style.top = `${button.bottom + 8}px`;
+  panel.style.right = matchMedia("(min-width: 40rem)").matches
+    ? `${Math.max(20, document.documentElement.clientWidth - button.right)}px`
+    : "";
+}
+
+/** On a resize: straight away, then again once the header's buttons have eased into place */
+const placeManagePanelSoon = () => {
+  placeManagePanel();
+  setTimeout(placeManagePanel, 200);
+};
+
+/**
  * The homepage's header: the name, and the way back in for hosts (their room code opens the
  * manage page) beside the Support link and the light or dark toggle. The room-code card is a native popover, so Escape and a
  * click outside close it.
@@ -35,7 +58,8 @@ export function LandingHeader() {
             rel="noopener noreferrer"
           >
             <HeartIcon />
-            Support
+            {/* Only the heart on a phone, so the header fits on the narrowest */}
+            <span className="max-sm:sr-only">Support</span>
           </a>
         </Button>
         <ThemeToggle />
@@ -44,20 +68,17 @@ export function LandingHeader() {
       <div
         id="manage-show"
         popover="auto"
-        // Under its button, lined up with its right edge, and straight to the room code as it opens
+        // Placed under its button while open, and straight to the room code as it opens
         onToggle={event => {
-          if (event.newState !== "open") return;
-          const panel = event.currentTarget;
-          const button = document
-            .querySelector('[popovertarget="manage-show"]')
-            ?.getBoundingClientRect();
-          if (button) {
-            panel.style.top = `${button.bottom + 8}px`;
-            panel.style.right = `${Math.max(20, window.innerWidth - button.right)}px`;
+          if (event.newState !== "open") {
+            window.removeEventListener("resize", placeManagePanelSoon);
+            return;
           }
-          panel.querySelector("input")?.focus();
+          placeManagePanel();
+          window.addEventListener("resize", placeManagePanelSoon);
+          event.currentTarget.querySelector("input")?.focus();
         }}
-        className="bg-card text-card-foreground shadow-lift rounded-panel inset-auto top-16 right-5 m-0 w-[min(26rem,calc(100vw-2.5rem))] border-0 p-5"
+        className="bg-card text-card-foreground shadow-lift rounded-panel inset-auto top-18 right-5 m-0 w-[min(26rem,calc(100vw-2.5rem))] border-0 p-5 max-[359px]:p-4 max-sm:inset-x-5 max-sm:w-auto"
       >
         <p className="mb-3 font-semibold">
           Enter your show&apos;s room code to manage it
