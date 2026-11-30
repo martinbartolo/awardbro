@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { describeError } from "~/lib/manage-error";
 import { optimistic } from "~/lib/optimistic";
+import { rankingPlaces } from "~/lib/scoring";
 import { cn, getOrdinal } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
 
@@ -98,19 +99,23 @@ export function RankingInterface({
     ),
   );
 
-  const current = order ?? [];
-  const complete = current.length === rankingTop;
-  // The same ranking as the one in changes nothing
-  const unchanged = current.join() === saved.join();
+  // Without any the host has deleted since: they have no tile to tap out
+  const current = (order ?? []).filter(id =>
+    nominations.some(n => n.id === id),
+  );
+  // Every nomination, when there are fewer than the places
+  const places = rankingPlaces(rankingTop, nominations.length);
+  const complete = places > 0 && current.length === places;
+  // The same ranking as the one in changes nothing, unless a deleted pick left a gap in its
+  // places: sending it again closes the gap
+  const unchanged =
+    current.join() === saved.join() && placed.every((p, i) => p.rank === i + 1);
   const toggle = (id: string) => {
     if (!current.includes(id) && complete) {
       // Said rather than ignored: the tile still answers the tap
-      toast(
-        `Your top ${rankingTop} is full. Tap a placed one to take it out.`,
-        {
-          id: "ranking-full",
-        },
-      );
+      toast(`Your top ${places} is full. Tap a placed one to take it out.`, {
+        id: "ranking-full",
+      });
       return;
     }
     setOrder(
@@ -134,10 +139,11 @@ export function RankingInterface({
   };
   const label = () => {
     if (sending) return "Saving your last ranking...";
-    if (!complete) return `Pick ${rankingTop - current.length} more`;
+    if (places === 0) return "Nothing to rank yet";
+    if (!complete) return `Pick ${places - current.length} more`;
     return unchanged
       ? "That's your ranking already"
-      : `Submit my top ${rankingTop}`;
+      : `Submit my top ${places}`;
   };
 
   return (
@@ -168,8 +174,9 @@ export function RankingInterface({
       onChange={() => setOrder(saved)}
     >
       <p className="text-muted-foreground mb-5 text-lg leading-snug">
-        Tap your top {rankingTop} in order. {getOrdinal(1)} place gets{" "}
-        {rankingTop} points.
+        {places === 0
+          ? "The nominations aren't in yet."
+          : `Tap your top ${places} in order. ${getOrdinal(1)} place gets ${rankingTop} points.`}
         {changing &&
           " Tap a place to take it out. Your ranking stays until you send a new one."}
       </p>

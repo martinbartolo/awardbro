@@ -42,12 +42,12 @@ Deleting a session cascades to its categories, nominations, votes and login atte
 
 ## Category types
 
-| Type        | Voters do                             | Score                                                                                       |
-| ----------- | ------------------------------------- | ------------------------------------------------------------------------------------------- |
-| `NORMAL`    | Pick one nomination                   | 1 point per vote                                                                            |
-| `IMAGE`     | Pick one image                        | 1 point per vote. Nomination descriptions are image URLs.                                   |
-| `RANKING`   | Rank their top N (`rankingTop`, 2–10) | 1st place = N points, 2nd = N − 1, … (`rankingTop − rank + 1`)                              |
-| `AGGREGATE` | Nothing; voting is not allowed        | Sum of each nomination's score across its source categories, matched by **nomination name** |
+| Type        | Voters do                                                                                       | Score                                                                                       |
+| ----------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `NORMAL`    | Pick one nomination                                                                             | 1 point per vote                                                                            |
+| `IMAGE`     | Pick one image                                                                                  | 1 point per vote. Nomination descriptions are image URLs.                                   |
+| `RANKING`   | Rank their top N (`rankingTop`, 2–10), or every nomination if there are fewer (`rankingPlaces`) | 1st place = N points, 2nd = N − 1, … (`rankingTop − rank + 1`)                              |
+| `AGGREGATE` | Nothing; voting is not allowed                                                                  | Sum of each nomination's score across its source categories, matched by **nomination name** |
 
 Notes:
 

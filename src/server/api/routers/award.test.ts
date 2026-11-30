@@ -64,6 +64,8 @@ let lockedCategory: {
   revealed: boolean;
   rankingTop: number | null;
 } = { isActive: true, votingClosed: false, revealed: false, rankingTop: null };
+/** What a count of the category's nominations finds under the locks */
+let nominationsInCategory = 2;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -84,9 +86,10 @@ beforeEach(() => {
       sql.join("").includes('"isActive"') ? [lockedCategory] : [],
     ),
   );
+  // The picks all exist, and a category has as many nominations as the test says
   tx.nomination.count.mockImplementation(
-    ({ where }: { where: { id: { in: string[] } } }) =>
-      Promise.resolve(where.id.in.length),
+    ({ where }: { where: { id?: { in: string[] } } }) =>
+      Promise.resolve(where.id ? where.id.in.length : nominationsInCategory),
   );
   // A category with no aggregates, so deletes have no copies to reconcile
   tx.category.findMany.mockResolvedValue([]);
@@ -240,6 +243,27 @@ describe("submitRanking", () => {
       nominations: [{ id: "nom-a" }, { id: "nom-b" }],
     });
     lockedCategory.rankingTop = 2;
+    nominationsInCategory = 2;
+  });
+
+  it("rejects a short ranking when the host added a nomination before it was saved", async () => {
+    // A Top 3 with two nominations takes a ranking of two, until a third arrives
+    db.category.findUnique.mockResolvedValue({
+      type: "RANKING",
+      rankingTop: 3,
+      isActive: true,
+      revealed: false,
+      sessionId: "show",
+      nominations: [{ id: "nom-a" }, { id: "nom-b" }],
+    });
+    lockedCategory.rankingTop = 3;
+    nominationsInCategory = 3;
+
+    await expect(
+      caller.award.submitRanking({ categoryId: "cat", rankings }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(tx.vote.deleteMany).not.toHaveBeenCalled();
+    expect(tx.vote.createManyAndReturn).not.toHaveBeenCalled();
   });
 
   it("rejects a ranking whose number of places changed before it was saved", async () => {

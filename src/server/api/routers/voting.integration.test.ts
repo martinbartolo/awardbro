@@ -255,6 +255,51 @@ describe("ranking", () => {
   });
 });
 
+describe("a ranking with fewer nominations than places", () => {
+  /** A Top 5 with three films: voters rank all three */
+  const topFive = async () => {
+    const category = await show.addCategory({
+      name: "Top Five",
+      type: "RANKING",
+      rankingTop: 5,
+      sourceCategories: [],
+    });
+    const films = await Promise.all(
+      ["Dune", "Barbie", "Oppenheimer"].map(name =>
+        show.addNomination({ categoryId: category.id, name }),
+      ),
+    );
+    await open(host, category.id);
+    const rankFilms = (...picks: string[]) =>
+      voter.api.submitRanking({
+        categoryId: category.id,
+        rankings: picks.map((name, i) => ({
+          nominationId: films.find(f => f.name === name)!.id,
+          rank: i + 1,
+        })),
+      });
+    return { category, rankFilms };
+  };
+
+  it("takes a ranking of every nomination, scored as the places say", async () => {
+    const { category, rankFilms } = await topFive();
+
+    await rankFilms("Barbie", "Dune", "Oppenheimer");
+
+    // 1st is worth 5 points, as in a full Top 5
+    expect(
+      scoresByName(
+        (await host.api.getCategory({ id: category.id })).nominations,
+      ),
+    ).toEqual({ Barbie: 5, Dune: 4, Oppenheimer: 3 });
+  });
+
+  it("refuses a ranking of fewer than all of them", async () => {
+    const { rankFilms } = await topFive();
+    await expectError(rankFilms("Barbie", "Dune"), "BAD_REQUEST");
+  });
+});
+
 describe("after the host reveals the category", () => {
   const closed = { message: "Voting has closed for this category." };
 

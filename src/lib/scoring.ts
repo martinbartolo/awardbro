@@ -23,6 +23,14 @@ export const earnsRankingPoints = (
 ): category is ScoredCategory & { rankingTop: number } =>
   category.type === "RANKING" && !!category.rankingTop;
 
+/**
+ * How many nominations a voter ranks: the category's places, or all its nominations when it has
+ * fewer, so a Top 3 with two nominations can still be voted on. Points don't change: 1st place is
+ * worth `rankingTop` however many are ranked.
+ */
+export const rankingPlaces = (rankingTop: number, nominationCount: number) =>
+  Math.min(rankingTop, nominationCount);
+
 /** Points for one ranking vote: 1st place = rankingTop points, 2nd = rankingTop − 1, … */
 const calculatePoints = (rank: number, rankingTop: number) =>
   rankingTop - rank + 1;
@@ -57,8 +65,10 @@ export function scoreNomination(
 }
 
 /**
- * How many people voted in a category, from its nominations' scores. In a ranking category every
- * full ballot hands out the same points (rankingTop + … + 2 + 1), so this is an estimate.
+ * How many people voted in a category, from its nominations' scores (one per nomination). In a
+ * ranking category every ballot hands out the same points (rankingTop + rankingTop − 1 + … for
+ * each place ranked: every nomination, if there are fewer than the places), so this is an
+ * estimate.
  */
 export function estimateVoters(
   category: ScoredCategory,
@@ -69,7 +79,9 @@ export function estimateVoters(
   if (category.type !== "RANKING" || !rankingTop) return total;
 
   let pointsPerBallot = 0;
-  for (let rank = 1; rank <= rankingTop; rank++) {
+  const places = rankingPlaces(rankingTop, scores.length);
+  if (places === 0) return 0;
+  for (let rank = 1; rank <= places; rank++) {
     pointsPerBallot += calculatePoints(rank, rankingTop);
   }
   return Math.round(total / pointsPerBallot);
