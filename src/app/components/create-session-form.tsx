@@ -1,5 +1,7 @@
 "use client";
 
+import { Suspense } from "react";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowRightIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import { useMutation } from "@tanstack/react-query";
@@ -8,6 +10,10 @@ import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import { ShowUsername } from "~/app/components/password-verification";
+import {
+  TemplateChoice,
+  TemplateFromLink,
+} from "~/app/components/template-choice";
 import { Button } from "~/components/ui/button";
 import {
   Form,
@@ -76,6 +82,21 @@ export function CreateSessionForm() {
               </FormItem>
             )}
           />
+
+          <FormField
+            control={form.control}
+            name="template"
+            render={({ field }) => (
+              <TemplateChoice
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+              />
+            )}
+          />
+          <Suspense>
+            <TemplateFromLink />
+          </Suspense>
 
           <ShowUsername value={name} />
           <FormField

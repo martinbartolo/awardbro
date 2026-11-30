@@ -22,7 +22,8 @@ export function CreatePageContent() {
             Name your show
           </h1>
           <p className="text-muted-foreground mt-3 mb-8 text-lg leading-snug">
-            It gets a room code for your guests. Next, you add the categories.
+            It gets a room code for your guests. Start from a set of categories,
+            or make your own.
           </p>
 
           <CreateSessionForm />
