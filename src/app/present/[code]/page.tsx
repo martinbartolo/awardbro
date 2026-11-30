@@ -1,7 +1,7 @@
 import { type Metadata } from "next";
 
 import { LivePresentation } from "~/app/components/live-presentation";
-import { pageOpenGraph } from "~/lib/site";
+import { pageOpenGraph, SCREEN_LINE } from "~/lib/site";
 import { showPage } from "~/server/shows";
 import { api } from "~/trpc/server";
 
@@ -14,7 +14,7 @@ export async function generateMetadata({
 
   return {
     title: `${name} on the big screen`,
-    description: "Put this on the TV. The live count and the reveal play here.",
+    description: SCREEN_LINE,
     robots: {
       index: false,
       follow: false,
