@@ -24,7 +24,11 @@ import { Button } from "~/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "~/components/ui/card";
 import { useHostShow } from "~/lib/hooks/useHostShow";
 import { showsPictures } from "~/lib/images";
-import { getScoreLabel } from "~/lib/scoring";
+import {
+  earnsRankingPoints,
+  getScoreLabel,
+  rankingPlaces,
+} from "~/lib/scoring";
 import { listFormat } from "~/lib/utils";
 import { type RouterOutputs } from "~/trpc/react";
 
@@ -172,6 +176,19 @@ export function ManageShow({
                         .
                       </p>
                     )}
+                    {/* Voters rank every nomination then (rankingPlaces), so it still works */}
+                    {earnsRankingPoints(category) &&
+                      category.nominations.length > 0 &&
+                      rankingPlaces(
+                        category.rankingTop,
+                        category.nominations.length,
+                      ) < category.rankingTop && (
+                        <p className="text-muted-foreground pl-12 text-sm sm:pl-10">
+                          Voters rank {category.nominations.length} instead of{" "}
+                          {category.rankingTop} until it has{" "}
+                          {category.rankingTop} nominations.
+                        </p>
+                      )}
                   </CategoryEditor>
                 </CardHeader>
                 <CardContent className="p-0 pb-3">

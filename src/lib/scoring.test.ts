@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   estimateVoters,
   getScoreLabel,
+  rankingPlaces,
   type RevealOptions,
   scoreNomination,
   visibleScores,
@@ -146,13 +147,22 @@ describe("estimateVoters", () => {
     "divides the points by the %i + … + 1 = %i a ballot hands out",
     (rankingTop, perBallot) => {
       const category = { type: "RANKING", rankingTop } as const;
-      expect(estimateVoters(category, [perBallot * 4])).toBe(4);
+      // One score per nomination, as many as the places
+      const scores = Array.from({ length: rankingTop }, (_, i) =>
+        i === 0 ? perBallot * 4 : 0,
+      );
+      expect(estimateVoters(category, scores)).toBe(4);
     },
   );
 
   it("rounds to the nearest whole voter", () => {
     // 2 full top-3 ballots (12 points) plus 1 point
-    expect(estimateVoters(topThree, [10, 3])).toBe(2);
+    expect(estimateVoters(topThree, [10, 3, 0])).toBe(2);
+  });
+
+  it("counts a ballot as every nomination when there are fewer than the places", () => {
+    // A top 3 with two nominations: each ballot hands out 3 + 2 = 5 points
+    expect(estimateVoters(topThree, [30, 20])).toBe(10);
   });
 
   it("counts nothing for a category without nominations", () => {
@@ -271,5 +281,14 @@ describe("visibleScores", () => {
       [null, null],
       [null, null],
     ]);
+  });
+});
+
+describe("rankingPlaces", () => {
+  it("is the places, or every nomination when there are fewer", () => {
+    expect(rankingPlaces(3, 5)).toBe(3);
+    expect(rankingPlaces(3, 3)).toBe(3);
+    expect(rankingPlaces(3, 2)).toBe(2);
+    expect(rankingPlaces(3, 0)).toBe(0);
   });
 });
