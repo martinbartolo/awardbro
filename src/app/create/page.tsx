@@ -7,7 +7,7 @@ import { CreatePageContent } from "./create-page-content";
 export const metadata: Metadata = {
   title: "Create a show",
   description:
-    "Name your show and pick a password. Then add the categories, and everyone votes on their phone.",
+    "Name your show, start from a ready set of categories or make your own, and pick a password. Everyone votes on their phone.",
   alternates: { canonical: "/create" },
   openGraph: pageOpenGraph("/create", HOME_IMAGE),
 };

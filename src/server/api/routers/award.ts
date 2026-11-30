@@ -20,8 +20,9 @@ import {
   estimateVoters,
   NO_RANKED_VOTES,
   type RankedVotes,
-  revealOptions,
+  rankingPlaces,
   type RevealOptions,
+  revealOptions,
   type ScoredCategory,
   type ScoredNomination,
   scoreNomination,
@@ -35,6 +36,7 @@ import {
   STAGES,
   votingHasClosed,
 } from "~/lib/stages";
+import { findTemplate } from "~/lib/templates";
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
 import {
   clearLoginAttempts,
@@ -485,6 +487,8 @@ const saveVote = async <T>(
     nominationIds: string[];
     /** For a ranking: the number of places it was checked against */
     rankingTop?: number;
+    /** For a ranking: how many nominations it ranks (rankingPlaces), as checked */
+    places?: number;
   },
   write: (tx: Prisma.TransactionClient) => Promise<T>,
 ) => {
@@ -518,6 +522,18 @@ const saveVote = async <T>(
             message:
               "The number of places to rank has changed. Reload the page.",
           });
+        }
+        // Nor added or deleted a nomination, when that changes how many a voter ranks
+        if (target.rankingTop !== undefined && target.places !== undefined) {
+          const nominations = await tx.nomination.count({
+            where: { categoryId },
+          });
+          if (rankingPlaces(target.rankingTop, nominations) !== target.places) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "The nominations have changed. Reload the page.",
+            });
+          }
         }
         const found = await tx.nomination.count({
           where: { id: { in: nominationIds }, categoryId },
@@ -555,16 +571,39 @@ export const awardRouter = createTRPCRouter({
         SALT_ROUNDS,
       );
       try {
-        // The database picks the room code (the column's default, generate_room_code())
+        // The database picks the room code (the column's default, generate_room_code(), which
+        // holds a lock until this commits). A template's categories go in with it, in its order,
+        // so creating from one takes a transaction; without one it's a single insert, as before.
+        const template = findTemplate(input.template);
         const session = await ctx.db.session.create({
-          data: { name: input.name, password },
+          data: {
+            name: input.name,
+            password,
+            ...(template && {
+              categories: {
+                createMany: {
+                  data: template.categories.map((category, position) => ({
+                    position,
+                    name: category.name,
+                    type: category.type,
+                    rankingTop: category.rankingTop ?? null,
+                  })),
+                },
+              },
+            }),
+          },
           select: { id: true, name: true, code: true },
         });
         // The creator can manage the show straight away without re-entering the password
         setManageCookie(ctx.resHeaders, session.id);
         return session;
       } catch (error) {
-        if (isBusy(error)) throw hostBusy();
+        if (isBusy(error)) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Couldn't create your show just now. Try again.",
+          });
+        }
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Couldn't create your show. Try again.",
@@ -1352,11 +1391,17 @@ export const awardRouter = createTRPCRouter({
           });
         }
 
-        // Validate the correct number of rankings
-        if (input.rankings.length !== category.rankingTop) {
+        // Validate the correct number of rankings: every nomination, if there are fewer than
+        // the places
+        const places = rankingPlaces(
+          category.rankingTop,
+          category.nominations.length,
+        );
+        if (input.rankings.length !== places) {
+          // Most likely a page from before the host added or deleted a nomination
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Rank exactly ${category.rankingTop} nominations.`,
+            message: "The nominations have changed. Reload the page.",
           });
         }
 
@@ -1371,17 +1416,14 @@ export const awardRouter = createTRPCRouter({
           }
         }
 
-        // Validate unique ranks (1 to rankingTop)
+        // Validate unique ranks (1 to the number ranked)
         const ranks = input.rankings.map(r => r.rank);
-        const expectedRanks = Array.from(
-          { length: category.rankingTop },
-          (_, i) => i + 1,
-        );
+        const expectedRanks = Array.from({ length: places }, (_, i) => i + 1);
         const sortedRanks = [...ranks].sort((a, b) => a - b);
         if (JSON.stringify(sortedRanks) !== JSON.stringify(expectedRanks)) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: `Give each pick a different place, from 1 to ${category.rankingTop}.`,
+            message: `Give each pick a different place, from 1 to ${places}.`,
           });
         }
 
@@ -1404,6 +1446,7 @@ export const awardRouter = createTRPCRouter({
             categoryId: input.categoryId,
             nominationIds: input.rankings.map(r => r.nominationId),
             rankingTop: category.rankingTop,
+            places,
           },
           tx =>
             tx.vote.createManyAndReturn({

@@ -37,6 +37,8 @@ for (const scheme of ["dark", "light"] as const) {
     test("the homepage and the create page", async ({ page }) => {
       await scan(page, "/");
       await scan(page, "/create");
+      await scan(page, "/ideas");
+      await scan(page, "/ideas/office-awards");
     });
 
     test("the vote page, on a phone", async ({ page }) => {

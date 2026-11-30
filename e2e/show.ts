@@ -48,13 +48,28 @@ export const test = base.extend<{
 
 export { expect };
 
-/** Creates a show from the create page, and returns its room code. The host lands on its manage page. */
+/**
+ * Creates a show from the create page, starting from a template if one is named (by its title),
+ * and returns its room code. The host lands on its manage page.
+ */
 export async function createShow(
   host: Page,
-  { name, password }: { name: string; password: string },
+  {
+    name,
+    password,
+    template,
+  }: { name: string; password: string; template?: string },
 ) {
   await host.goto("/create");
   await host.getByLabel("Name", { exact: true }).fill(name);
+  if (template) {
+    // Each template is a card to click, with a radio button named after it
+    const choices = host.getByRole("group", { name: "Start with" });
+    await choices.getByText(template, { exact: true }).click();
+    await expect(
+      choices.getByRole("radio", { name: template, exact: true }),
+    ).toBeChecked();
+  }
   await host.getByLabel("Password", { exact: true }).fill(password);
   await host.getByRole("button", { name: "Create the show" }).click();
   await host.waitForURL(/\/manage\/[A-Z0-9]{4}$/);

@@ -68,6 +68,65 @@ describe("the password hash", () => {
   });
 });
 
+describe("a show from a template", () => {
+  const categoriesOf = (sessionId: string) =>
+    testDb.category.findMany({
+      where: { sessionId },
+      orderBy: { position: "asc" },
+      select: { name: true, type: true, rankingTop: true, position: true },
+    });
+
+  it("starts with the template's categories, in its order, and no nominations", async () => {
+    const show = await visitor().api.createSession({
+      name: "Team Awards",
+      password: "secret1",
+      template: "office",
+    });
+
+    const normal = (name: string) => ({
+      name,
+      type: "NORMAL",
+      rankingTop: null,
+    });
+    expect(await categoriesOf(show.id)).toEqual(
+      [
+        normal("Unsung Hero"),
+        normal("Best Newcomer"),
+        normal("Team Player of the Year"),
+        normal("Most Helpful"),
+        normal("Funniest Person"),
+        normal("Moment of the Year"),
+        normal("Most Likely to Reply All"),
+        { name: "Photo of the Year", type: "IMAGE", rankingTop: null },
+        { name: "Top 3 Moments of the Year", type: "RANKING", rankingTop: 3 },
+      ].map((category, position) => ({ ...category, position })),
+    );
+    expect(
+      await testDb.nomination.count({
+        where: { category: { sessionId: show.id } },
+      }),
+    ).toBe(0);
+  });
+
+  it("starts empty without one, and is refused with an unknown one", async () => {
+    const show = await visitor().api.createSession({
+      name: "Awards",
+      password: "secret1",
+    });
+    expect(await categoriesOf(show.id)).toEqual([]);
+
+    await expectError(
+      visitor().api.createSession({
+        name: "Awards",
+        password: "secret1",
+        // @ts-expect-error: not a template
+        template: "nope",
+      }),
+      "BAD_REQUEST",
+    );
+  });
+});
+
 describe("a room code", () => {
   const create = () =>
     visitor().api.createSession({ name: "Awards", password: "secret1" });
