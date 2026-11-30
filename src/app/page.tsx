@@ -9,7 +9,7 @@ import { CategoryKinds, RunDemo } from "~/app/components/landing-parts";
 import { RoomCodeForm } from "~/app/components/room-code-form";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
-import { pageOpenGraph } from "~/lib/site";
+import { HOME_HEADLINE, HOME_LINE, pageOpenGraph } from "~/lib/site";
 import { HOME_STRUCTURED_DATA } from "~/lib/structured-data";
 import { IDEAS_PATH } from "~/lib/templates";
 
@@ -31,11 +31,10 @@ export default function Page() {
           <section className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 pt-6 pb-20 sm:px-8 lg:min-h-[calc(100svh-4.5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:pt-0">
             <div className="flex flex-col">
               <h1 className="text-5xl leading-[1.02] font-bold tracking-[-0.02em] text-balance sm:text-6xl xl:text-7xl">
-                Your group&apos;s awards night, sorted.
+                {HOME_HEADLINE}
               </h1>
               <p className="text-muted-foreground mt-6 max-w-md text-xl leading-snug">
-                Make up the categories, everyone votes on their phone, and the
-                winners are revealed one by one on the big screen.
+                {HOME_LINE}
               </p>
               <div className="mt-9">
                 <CreateShowButton />
