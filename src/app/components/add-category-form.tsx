@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PlusIcon } from "@phosphor-icons/react";
@@ -16,11 +16,11 @@ import {
 import { InlineEditForm } from "~/app/components/inline-edit-form";
 import { Button } from "~/components/ui/button";
 import { FormField } from "~/components/ui/form";
+import { RadioCard } from "~/components/ui/radio-card";
 import { type CategoryType } from "~/generated/prisma/enums";
 import { useManageErrorHandler } from "~/lib/hooks/useManageErrorHandler";
 import { useShowCode } from "~/lib/hooks/useShowChange";
 import { categoryFormSchema, type CategoryFormValues } from "~/lib/schemas";
-import { cn } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
 
 type SourceOptions = { id: string; name: string }[];
@@ -171,10 +171,7 @@ function AddCategoryForm({
   );
 }
 
-/**
- * One category type as a card to pick: a radio button named after the type, with what the type
- * does as its description
- */
+/** One category type as a card to pick, with what the type does as its description */
 function TypeChoice({
   type,
   name,
@@ -188,42 +185,18 @@ function TypeChoice({
   onChange: () => void;
   unavailable: boolean;
 }) {
-  const id = useId();
-  const { label, description, icon: Icon } = CATEGORY_TYPES[type];
+  const { label, description, icon } = CATEGORY_TYPES[type];
   return (
-    <label
-      className={cn(
-        "flex gap-3 rounded-lg border p-3 transition-colors",
-        "has-checked:border-primary has-checked:bg-primary/10",
-        "has-focus-visible:ring-ring has-focus-visible:ring-2",
-        unavailable
-          ? "cursor-not-allowed opacity-50"
-          : "hover:bg-accent/50 cursor-pointer",
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={type}
-        checked={checked}
-        onChange={onChange}
-        disabled={unavailable}
-        aria-labelledby={`${id}-label`}
-        aria-describedby={`${id}-description`}
-        className="sr-only"
-      />
-      <Icon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
-      <span>
-        <span id={`${id}-label`} className="block text-sm font-medium">
-          {label}
-        </span>
-        <span
-          id={`${id}-description`}
-          className="text-muted-foreground block text-xs"
-        >
-          {unavailable ? "Add the categories it adds up first." : description}
-        </span>
-      </span>
-    </label>
+    <RadioCard
+      name={name}
+      title={label}
+      description={
+        unavailable ? "Add the categories it adds up first." : description
+      }
+      icon={icon}
+      checked={checked}
+      onChange={onChange}
+      disabled={unavailable}
+    />
   );
 }
