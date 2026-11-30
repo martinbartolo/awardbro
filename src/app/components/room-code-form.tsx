@@ -8,9 +8,10 @@ import { TRPCClientError } from "@trpc/client";
 import { useRouter } from "next/navigation";
 
 import { Button } from "~/components/ui/button";
-import { Input } from "~/components/ui/input";
+import { Input, pillInput } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { EXAMPLE_CODE, normalizeRoomCode, ROOM_CODE } from "~/lib/join";
+import { cn } from "~/lib/utils";
 import { type AppRouter } from "~/server/api/root";
 import { useTRPC } from "~/trpc/react";
 
@@ -92,7 +93,10 @@ export function RoomCodeForm({
           }}
           placeholder={placeholder}
           maxLength={200}
-          className="aria-invalid:border-destructive aria-invalid:ring-destructive/25 h-12 min-w-0 flex-1 rounded-full px-5 text-lg font-semibold tracking-[0.08em] uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case aria-invalid:ring-2"
+          className={cn(
+            pillInput,
+            "aria-invalid:border-destructive aria-invalid:ring-destructive/25 min-w-0 flex-1 font-semibold tracking-[0.08em] uppercase placeholder:font-normal placeholder:tracking-normal placeholder:normal-case aria-invalid:ring-2",
+          )}
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
@@ -105,13 +109,15 @@ export function RoomCodeForm({
           // Quiet beside the page's one main action (Create a show)
           variant="quiet"
           size="pill"
+          // Narrower on the narrowest phones, so the field beside it keeps its placeholder
+          className="max-[359px]:px-4"
         >
           {isBusy && <CircleNotchIcon className="animate-spin" />}
           {buttonLabel}
         </Button>
       </div>
       {error && (
-        <p id={errorId} role="alert" className="text-destructive px-5 text-sm">
+        <p id={errorId} role="alert" className="text-destructive px-4 text-sm">
           {error}
         </p>
       )}

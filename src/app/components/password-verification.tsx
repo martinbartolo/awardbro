@@ -11,9 +11,11 @@ import { BackHome } from "~/app/components/back-home";
 import { ShapeMarks } from "~/app/components/shape-marks";
 import { ThemeToggle } from "~/app/components/theme-toggle";
 import { Button } from "~/components/ui/button";
+import { pillInput } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { PasswordInput } from "~/components/ui/password-input";
 import { describeError } from "~/lib/manage-error";
+import { cn } from "~/lib/utils";
 import { useTRPC } from "~/trpc/react";
 
 type PasswordVerificationProps = {
@@ -107,13 +109,13 @@ export function PasswordVerification({
             required
             aria-invalid={!!error}
             aria-describedby={error ? "password-error" : undefined}
-            className="aria-invalid:border-destructive h-12 rounded-full px-5 text-lg"
+            className={cn("aria-invalid:border-destructive", pillInput)}
           />
           {error && (
             <p
               id="password-error"
               role="alert"
-              className="text-destructive px-5 text-sm font-medium"
+              className="text-destructive px-4 text-sm font-medium"
             >
               {error}
             </p>
