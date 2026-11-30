@@ -3,6 +3,7 @@ import { type Metadata } from "next";
 import Link from "next/link";
 
 import { DeviceTheme } from "~/app/components/device-theme";
+import { JsonLd } from "~/app/components/json-ld";
 import { LandingHeader } from "~/app/components/landing-header";
 import { CategoryKinds, RunDemo } from "~/app/components/landing-parts";
 import { RoomCodeForm } from "~/app/components/room-code-form";
@@ -10,6 +11,7 @@ import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { ShowDemo } from "~/app/components/show-demo";
 import { Button } from "~/components/ui/button";
 import { pageOpenGraph } from "~/lib/site";
+import { HOME_STRUCTURED_DATA } from "~/lib/structured-data";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -34,6 +36,7 @@ export default function Page() {
   return (
     <>
       <DeviceTheme />
+      <JsonLd data={HOME_STRUCTURED_DATA} />
       <div className="bg-background text-foreground min-h-screen overflow-x-clip">
         <LandingHeader />
 
