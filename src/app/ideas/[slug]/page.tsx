@@ -1,14 +1,18 @@
-import { ArrowRightIcon } from "@phosphor-icons/react/dist/ssr";
 import { type Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { CategoryTypeBadge } from "~/app/components/category-fields";
+import { CategoryTypeBadge } from "~/app/components/category-type";
+import { CreateShowButton } from "~/app/components/create-show-button";
 import { JsonLd } from "~/app/components/json-ld";
-import { Button } from "~/components/ui/button";
 import { HOME_IMAGE, pageOpenGraph } from "~/lib/site";
 import { ideasStructuredData } from "~/lib/structured-data";
-import { findTemplatePage, TEMPLATES } from "~/lib/templates";
+import {
+  findTemplatePage,
+  IDEAS_PATH,
+  ideasPath,
+  TEMPLATES,
+} from "~/lib/templates";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,7 +24,7 @@ export const generateStaticParams = () =>
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const template = findTemplatePage((await params).slug);
   if (!template) return {};
-  const path = `/ideas/${template.page.slug}`;
+  const path = ideasPath(template);
   return {
     title: template.page.heading,
     description: template.page.intro,
@@ -64,15 +68,9 @@ export default async function IdeaPage({ params }: Props) {
       </ol>
 
       <div className="mt-8 flex flex-col items-start gap-3">
-        <Button asChild size="pillLg" className="shadow-lift group">
-          <Link href={`/create?template=${template.slug}`}>
-            Create this show
-            <ArrowRightIcon
-              weight="bold"
-              className="transition-transform duration-200 group-hover:translate-x-1"
-            />
-          </Link>
-        </Button>
+        <CreateShowButton href={`/create?template=${template.slug}`}>
+          Create this show
+        </CreateShowButton>
         <p className="text-muted-foreground">
           Free, and nobody signs up. You can change, remove or add to the
           categories after.
@@ -85,7 +83,7 @@ export default async function IdeaPage({ params }: Props) {
           {others.map(other => (
             <li key={other.slug}>
               <Link
-                href={`/ideas/${other.page.slug}`}
+                href={ideasPath(other)}
                 className="text-muted-foreground hover:text-foreground -my-3 inline-block py-3 underline-offset-4 hover:underline"
               >
                 {other.page.heading}
@@ -94,7 +92,7 @@ export default async function IdeaPage({ params }: Props) {
           ))}
           <li>
             <Link
-              href="/ideas"
+              href={IDEAS_PATH}
               className="text-muted-foreground hover:text-foreground -my-3 inline-block py-3 underline-offset-4 hover:underline"
             >
               All award ideas

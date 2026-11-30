@@ -6,7 +6,8 @@ import { cn } from "~/lib/utils";
 
 /**
  * One option of a radio group as a card: a radio button named by its title and described by its
- * description, with the whole card to click
+ * description, with the whole card to click. Its icon is drawn bold and hidden from screen readers
+ * here, since server-built icons (category-type.tsx) don't read IconProvider.
  */
 export function RadioCard({
   name,
@@ -53,7 +54,11 @@ export function RadioCard({
         className="sr-only"
       />
       {CardIcon && (
-        <CardIcon className="text-muted-foreground mt-0.5 size-4 shrink-0" />
+        <CardIcon
+          weight="bold"
+          aria-hidden
+          className="text-muted-foreground mt-0.5 size-4 shrink-0"
+        />
       )}
       <span>
         <span id={`${id}-title`} className="block text-sm font-medium">

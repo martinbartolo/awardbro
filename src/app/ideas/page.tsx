@@ -4,8 +4,8 @@ import Link from "next/link";
 
 import { JsonLd } from "~/app/components/json-ld";
 import { HOME_IMAGE, pageOpenGraph } from "~/lib/site";
-import { ideasIndexStructuredData } from "~/lib/structured-data";
-import { TEMPLATES } from "~/lib/templates";
+import { IDEAS_INDEX_STRUCTURED_DATA } from "~/lib/structured-data";
+import { IDEAS_PATH, ideasPath, TEMPLATES } from "~/lib/templates";
 
 const IDEAS_INTRO =
   "Ready sets of awards for an office party, friends, family, a sports team or an Oscars night. Open one as a show, change anything you like, and everyone votes on their phone.";
@@ -13,14 +13,14 @@ const IDEAS_INTRO =
 export const metadata: Metadata = {
   title: "Award ideas",
   description: IDEAS_INTRO,
-  alternates: { canonical: "/ideas" },
-  openGraph: pageOpenGraph("/ideas", HOME_IMAGE),
+  alternates: { canonical: IDEAS_PATH },
+  openGraph: pageOpenGraph(IDEAS_PATH, HOME_IMAGE),
 };
 
 export default function IdeasPage() {
   return (
     <>
-      <JsonLd data={ideasIndexStructuredData()} />
+      <JsonLd data={IDEAS_INDEX_STRUCTURED_DATA} />
       <h1 className="mt-5 text-4xl leading-tight font-bold text-balance sm:text-5xl">
         Award ideas
       </h1>
@@ -31,7 +31,7 @@ export default function IdeasPage() {
         {TEMPLATES.map(template => (
           <li key={template.slug}>
             <Link
-              href={`/ideas/${template.page.slug}`}
+              href={ideasPath(template)}
               className="bg-card shadow-soft hover:bg-accent/50 focus-visible:ring-ring group flex h-full flex-col rounded-2xl p-5 transition-colors focus-visible:ring-2 focus-visible:outline-none"
             >
               <span className="flex items-center justify-between gap-2 text-lg font-semibold">
