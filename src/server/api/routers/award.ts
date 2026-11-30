@@ -35,6 +35,7 @@ import {
   STAGES,
   votingHasClosed,
 } from "~/lib/stages";
+import { findTemplate } from "~/lib/templates";
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
 import {
   clearLoginAttempts,
@@ -555,16 +556,37 @@ export const awardRouter = createTRPCRouter({
         SALT_ROUNDS,
       );
       try {
-        // The database picks the room code (the column's default, generate_room_code())
+        // The database picks the room code (the column's default, generate_room_code(), which
+        // holds a lock until this commits). A template's categories go in with it, in its order,
+        // as one statement.
+        const categories = findTemplate(input.template)?.categories ?? [];
         const session = await ctx.db.session.create({
-          data: { name: input.name, password },
+          data: {
+            name: input.name,
+            password,
+            categories: {
+              createMany: {
+                data: categories.map((category, position) => ({
+                  position,
+                  name: category.name,
+                  type: category.type,
+                  rankingTop: category.rankingTop ?? null,
+                })),
+              },
+            },
+          },
           select: { id: true, name: true, code: true },
         });
         // The creator can manage the show straight away without re-entering the password
         setManageCookie(ctx.resHeaders, session.id);
         return session;
       } catch (error) {
-        if (isBusy(error)) throw hostBusy();
+        if (isBusy(error)) {
+          throw new TRPCError({
+            code: "TOO_MANY_REQUESTS",
+            message: "Couldn't create your show just now. Try again.",
+          });
+        }
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",
           message: "Couldn't create your show. Try again.",
