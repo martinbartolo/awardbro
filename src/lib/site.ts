@@ -5,6 +5,9 @@
  */
 export const SITE_URL = new URL("https://www.awardbro.com");
 
+/** A path's full address on the canonical host */
+export const absoluteUrl = (path: string) => new URL(path, SITE_URL).href;
+
 /** The homepage's title and description, also the fallback for pages without their own. */
 export const SITE_TITLE = "AwardBro: Make your own award show with live voting";
 export const SITE_DESCRIPTION =

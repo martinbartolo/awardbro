@@ -11,7 +11,7 @@ import {
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 
-import { CategoryTypeBadge } from "~/app/components/category-fields";
+import { CategoryTypeBadge } from "~/app/components/category-type";
 import { ShapeMark, ShapeMarks } from "~/app/components/shape-marks";
 import { StageStepper } from "~/app/components/stage-stepper";
 import { ThemeToggle } from "~/app/components/theme-toggle";

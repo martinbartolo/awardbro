@@ -14,10 +14,8 @@ import {
   CategoryEditor,
   EditCategoryButton,
 } from "~/app/components/category-editor";
-import {
-  CategoryStageBadge,
-  CategoryTypeBadge,
-} from "~/app/components/category-fields";
+import { CategoryStageBadge } from "~/app/components/category-fields";
+import { CategoryTypeBadge } from "~/app/components/category-type";
 import { MoveCategoryButtons } from "~/app/components/move-category-buttons";
 import { NominationItem } from "~/app/components/nomination-item";
 import { DangerZone, RunShowCard } from "~/app/components/show-controls";

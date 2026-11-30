@@ -11,7 +11,7 @@ type TemplateCategory = {
   line?: string;
 };
 
-type Template = {
+export type Template = {
   /** In `/create?template=<slug>` */
   slug: string;
   title: string;
@@ -32,7 +32,10 @@ const award = (name: string, line?: string): TemplateCategory => ({
   type: "NORMAL",
   line,
 });
-const photo = (name: string, line: string): TemplateCategory => ({
+const photo = (
+  name: string,
+  line = "Add the year's best photos and everyone picks one.",
+): TemplateCategory => ({
   name,
   type: "IMAGE",
   line,
@@ -64,10 +67,7 @@ export const TEMPLATES = [
       award("Funniest Person", "Made the long days shorter."),
       award("Moment of the Year", "The day everyone still talks about."),
       award("Most Likely to Reply All", "Every inbox has felt it."),
-      photo(
-        "Photo of the Year",
-        "Add the year's best photos and everyone picks one.",
-      ),
+      photo("Photo of the Year"),
       top3("Top 3 Moments of the Year"),
     ],
   },
@@ -95,10 +95,7 @@ export const TEMPLATES = [
         "New job, new look or new hobby. Whoever changed the most.",
       ),
       award("Most Likely to Be Late", "You already know who."),
-      photo(
-        "Photo of the Year",
-        "Add the year's best photos and everyone picks one.",
-      ),
+      photo("Photo of the Year"),
       top3("Top 3 Memories"),
     ],
   },
@@ -122,10 +119,7 @@ export const TEMPLATES = [
         "Most Likely to Fall Asleep on the Sofa",
         "Usually before the film starts.",
       ),
-      photo(
-        "Photo of the Year",
-        "Add the year's best photos and everyone picks one.",
-      ),
+      photo("Photo of the Year"),
       top3("Top 3 Moments"),
     ],
   },
@@ -202,3 +196,10 @@ export const findTemplate = (slug: string | null | undefined) =>
 /** The template whose ideas page this is */
 export const findTemplatePage = (pageSlug: string) =>
   TEMPLATES.find(t => t.page.slug === pageSlug);
+
+/** The award ideas index */
+export const IDEAS_PATH = "/ideas";
+
+/** A template's ideas page */
+export const ideasPath = (template: Template) =>
+  `${IDEAS_PATH}/${template.page.slug}`;

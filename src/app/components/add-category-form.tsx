@@ -9,10 +9,10 @@ import { type Control, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
 import {
-  CATEGORY_TYPES,
   CategoryFields,
   type CategoryFieldValues,
 } from "~/app/components/category-fields";
+import { CATEGORY_TYPES } from "~/app/components/category-type";
 import { InlineEditForm } from "~/app/components/inline-edit-form";
 import { Button } from "~/components/ui/button";
 import { FormField } from "~/components/ui/form";
