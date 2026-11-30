@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { SITE_URL } from "~/lib/site";
-import { HOME_STRUCTURED_DATA, serializeJsonLd } from "~/lib/structured-data";
+import {
+  HOME_STRUCTURED_DATA,
+  ideasStructuredData,
+  serializeJsonLd,
+} from "~/lib/structured-data";
+import { findTemplatePage } from "~/lib/templates";
 
 describe("HOME_STRUCTURED_DATA", () => {
   // As the page renders it
@@ -35,5 +40,30 @@ describe("serializeJsonLd", () => {
     const json = serializeJsonLd(data);
     expect(json).not.toContain("<");
     expect(JSON.parse(json)).toEqual(data);
+  });
+});
+
+describe("ideasStructuredData", () => {
+  const template = findTemplatePage("office-awards")!;
+  const { "@graph": graph } = JSON.parse(
+    serializeJsonLd(ideasStructuredData(template)),
+  ) as { "@graph": Record<string, unknown>[] };
+  const [list, trail] = graph as [
+    { itemListElement: { position: number; name: string }[] },
+    { itemListElement: { name: string; item: string }[] },
+  ];
+
+  it("lists the template's categories in order", () => {
+    expect(list.itemListElement.map(i => [i.position, i.name])).toEqual(
+      template.categories.map((c, i) => [i + 1, c.name]),
+    );
+  });
+
+  it("places the page under the homepage and the ideas index", () => {
+    expect(trail.itemListElement.map(c => c.item)).toEqual([
+      "https://www.awardbro.com/",
+      "https://www.awardbro.com/ideas",
+      "https://www.awardbro.com/ideas/office-awards",
+    ]);
   });
 });
