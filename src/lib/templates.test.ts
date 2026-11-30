@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { categoryFormSchema } from "~/lib/schemas";
-import { TEMPLATE_SLUGS, TEMPLATES } from "~/lib/templates";
+import { TEMPLATE_SLUGS } from "~/lib/template-slugs";
+import { TEMPLATES } from "~/lib/templates";
 
 describe("TEMPLATES", () => {
-  it("have different slugs that a link can carry", () => {
-    expect(new Set(TEMPLATE_SLUGS).size).toBe(TEMPLATES.length);
+  it("have the slugs the form schema accepts, each once and fit for a link", () => {
+    expect(TEMPLATES.map(t => t.slug)).toEqual(TEMPLATE_SLUGS);
     for (const slug of TEMPLATE_SLUGS) expect(slug).toMatch(/^[a-z0-9-]+$/);
   });
 

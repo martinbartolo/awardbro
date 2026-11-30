@@ -558,22 +558,24 @@ export const awardRouter = createTRPCRouter({
       try {
         // The database picks the room code (the column's default, generate_room_code(), which
         // holds a lock until this commits). A template's categories go in with it, in its order,
-        // as one statement.
-        const categories = findTemplate(input.template)?.categories ?? [];
+        // so creating from one takes a transaction; without one it's a single insert, as before.
+        const template = findTemplate(input.template);
         const session = await ctx.db.session.create({
           data: {
             name: input.name,
             password,
-            categories: {
-              createMany: {
-                data: categories.map((category, position) => ({
-                  position,
-                  name: category.name,
-                  type: category.type,
-                  rankingTop: category.rankingTop ?? null,
-                })),
+            ...(template && {
+              categories: {
+                createMany: {
+                  data: template.categories.map((category, position) => ({
+                    position,
+                    name: category.name,
+                    type: category.type,
+                    rankingTop: category.rankingTop ?? null,
+                  })),
+                },
               },
-            },
+            }),
           },
           select: { id: true, name: true, code: true },
         });

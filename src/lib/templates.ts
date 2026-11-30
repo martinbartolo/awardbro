@@ -1,4 +1,7 @@
 import { type CategoryType } from "~/generated/prisma/enums";
+import { type TemplateSlug } from "~/lib/template-slugs";
+
+export { type TemplateSlug } from "~/lib/template-slugs";
 
 /** A category a template starts a show with. Nominations are left to the host: they're the group's own. */
 type TemplateCategory = {
@@ -12,8 +15,8 @@ type TemplateCategory = {
 };
 
 export type Template = {
-  /** In `/create?template=<slug>` */
-  slug: string;
+  /** In `/create?template=<slug>`, one of TEMPLATE_SLUGS */
+  slug: TemplateSlug;
   title: string;
   /** One line under the title, on the create page */
   summary: string;
@@ -181,13 +184,6 @@ export const TEMPLATES = [
     ],
   },
 ] as const satisfies readonly Template[];
-
-export type TemplateSlug = (typeof TEMPLATES)[number]["slug"];
-
-export const TEMPLATE_SLUGS = TEMPLATES.map(t => t.slug) as [
-  TemplateSlug,
-  ...TemplateSlug[],
-];
 
 /** The template with this slug, or undefined for an unknown one (such as a mistyped link) */
 export const findTemplate = (slug: string | null | undefined) =>
