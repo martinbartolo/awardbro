@@ -1,6 +1,6 @@
 import { type MetadataRoute } from "next";
 
-import { OPEN_GRAPH, SITE_DESCRIPTION } from "~/lib/site";
+import { OPEN_GRAPH, SITE_DESCRIPTION, SITE_LOGO } from "~/lib/site";
 import { THEME_BACKGROUND } from "~/lib/theme-background";
 
 /**
@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: THEME_BACKGROUND.dark,
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { src: SITE_LOGO, sizes: "512x512", type: "image/png" },
       {
         src: "/icons/maskable-512.png",
         sizes: "512x512",
