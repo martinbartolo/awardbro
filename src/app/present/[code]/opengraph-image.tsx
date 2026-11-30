@@ -1,3 +1,4 @@
+import { SCREEN_LINE } from "~/lib/site";
 import { showPreview } from "~/server/show-preview";
 
 export { contentType, size } from "~/server/preview-card";
@@ -9,7 +10,7 @@ export default async function Image({
   params: Promise<{ code: string }>;
 }) {
   return showPreview((await params).code, {
-    line: "Put it on the TV. The live count and the reveal play here.",
+    line: SCREEN_LINE,
     fallbackTitle: "The big screen.",
   });
 }
