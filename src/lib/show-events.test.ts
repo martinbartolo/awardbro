@@ -1,11 +1,12 @@
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createTRPCClient } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import SuperJSON from "superjson";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type AppRouter } from "~/server/api/root";
 
-import { connectShowEvents } from "./show-events";
+import { connectShowEvents, keepLaterShow } from "./show-events";
 
 /** Stands in for the browser's EventSource: the test sends its events */
 class FakeEventSource {
@@ -69,6 +70,10 @@ const VERSION = 7;
 /** Caches every query afresh, none of them marked for fetching again */
 const resetCache = () => {
   queryClient.clear();
+  // As the vote page's query has it
+  queryClient.setQueryDefaults(queries.activeCategory, {
+    structuralSharing: keepLaterShow,
+  });
   // What's cached doesn't matter, only which queries an event marks for fetching again, and the
   // version of the show queries
   for (const key of Object.values(queries)) {
@@ -134,10 +139,10 @@ describe("connectShowEvents", () => {
     expect(stream().url).toBe("/api/shows/K7QF/events");
   });
 
-  it("asks for no votes events on a voter's phone", () => {
+  it("asks for no votes events, and for the show in show events, on a voter's phone", () => {
     connect(false);
 
-    expect(stream().url).toBe("/api/shows/K7QF/events?votes=0");
+    expect(stream().url).toBe("/api/shows/K7QF/events?votes=0&show=1");
   });
 
   it("fetches the whole show again straight away on a host action", () => {
@@ -181,7 +186,7 @@ describe("connectShowEvents", () => {
     );
 
     it("fetches the whole show when one of its show queries is from another version", () => {
-      queryClient.setQueryData([...queries.activeCategory], {
+      queryClient.setQueryData([...queries.show], {
         version: VERSION - 1,
       });
       connect(false);
@@ -250,7 +255,7 @@ describe("connectShowEvents", () => {
     );
   });
 
-  it("spreads a phone's fetch after a host action over a second", () => {
+  it("spreads a phone's fetch after a host action over a second, when the event has no show", () => {
     connect(false);
 
     stream().emit("show", {});
@@ -258,6 +263,84 @@ describe("connectShowEvents", () => {
 
     vi.advanceTimersByTime(1_000);
     expect(invalidated()).toEqual(WHOLE_SHOW);
+  });
+
+  describe("a phone given the show in the event", () => {
+    /** What the vote page shows, as the server sends it */
+    const phoneShow = (version: number) => ({
+      name: "Office Awards",
+      version,
+      category: null,
+    });
+    const showEvent = (version: number, extra = {}) =>
+      stream().emit("show", {
+        show: SuperJSON.serialize(phoneShow(version)),
+        ...extra,
+      });
+
+    it("shows it, and fetches nothing", () => {
+      connect(false);
+
+      showEvent(VERSION + 1);
+      vi.advanceTimersByTime(1_000);
+
+      expect(queryClient.getQueryData(queries.activeCategory)).toEqual(
+        phoneShow(VERSION + 1),
+      );
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("keeps a later show it already holds", () => {
+      queryClient.setQueryData(queries.activeCategory, phoneShow(VERSION + 2));
+      connect(false);
+
+      showEvent(VERSION + 1);
+      vi.advanceTimersByTime(1_000);
+
+      expect(queryClient.getQueryData(queries.activeCategory)).toEqual(
+        phoneShow(VERSION + 2),
+      );
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("fetches the voter's own votes again, spread out, when the host removed votes", () => {
+      connect(false);
+
+      showEvent(VERSION + 1, { votesRemoved: true });
+      expect(invalidated()).toEqual([]);
+
+      vi.advanceTimersByTime(1_000);
+      expect(invalidated()).toEqual(["myVotes"]);
+    });
+
+    it("takes a show without a version, from a server before versions (after a rollback)", () => {
+      connect(false);
+      const { version: _version, ...unversioned } = phoneShow(VERSION + 1);
+
+      queryClient.setQueryData([...queries.activeCategory], unversioned);
+
+      expect(queryClient.getQueryData(queries.activeCategory)).toEqual(
+        unversioned,
+      );
+    });
+
+    it("keeps it when a fetch from before it answers after it", async () => {
+      connect(false);
+      let answer!: (show: ReturnType<typeof phoneShow>) => void;
+      const fetching = queryClient.fetchQuery({
+        queryKey: queries.activeCategory,
+        queryFn: () => new Promise(resolve => (answer = resolve)),
+      });
+
+      showEvent(VERSION + 2);
+      answer(phoneShow(VERSION + 1));
+      await fetching;
+
+      expect(queryClient.getQueryData(queries.activeCategory)).toEqual(
+        phoneShow(VERSION + 2),
+      );
+      expect(invalidated()).toEqual([]);
+    });
   });
 
   it("fetches only the category's live count again on a votes event", () => {
@@ -427,7 +510,7 @@ describe("connectShowEvents", () => {
       setHidden(false);
 
       expect(FakeEventSource.opened).toHaveLength(2);
-      expect(stream().url).toBe("/api/shows/K7QF/events?votes=0");
+      expect(stream().url).toBe("/api/shows/K7QF/events?votes=0&show=1");
       expect(invalidated()).toEqual([]);
       stream().emit("open");
       stream().emit("version", { version: VERSION + 1 });

@@ -10,7 +10,7 @@ import { useTRPC } from "~/trpc/react";
 /**
  * Keeps this page's queries for the show up to date from its live events, while the page is open
  * (see connectShowEvents). `liveCounts` for pages that show live vote counts, `crowd` for voters'
- * phones (many identical pages, whose fetches after a host action are spread out).
+ * phones (many identical pages, which get the show in its events, and spread out what they fetch).
  */
 export function useShowEvents(
   code: string,

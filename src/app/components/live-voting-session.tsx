@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 
 import { useShowEvents } from "~/lib/hooks/useShowEvents";
+import { keepLaterShow } from "~/lib/show-events";
 import { votingHasClosed } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
@@ -41,7 +42,8 @@ export function LiveVotingSession({
   const { data: show, error } = useQuery(
     trpc.award.getActiveCategory.queryOptions(
       { code },
-      { initialData: initialShow, retry: 3 },
+      // A late answer never takes the phone back a step (the show also comes in live events)
+      { initialData: initialShow, retry: 3, structuralSharing: keepLaterShow },
     ),
   );
   // A deleted show (NOT_FOUND) says so on the page instead
