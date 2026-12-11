@@ -1454,7 +1454,8 @@ export const awardRouter = createTRPCRouter({
       return hostWrite(
         ctx.db,
         session.id,
-        { type: "show" },
+        // Voters' phones fetch their own votes again
+        { type: "show", votesRemoved: true },
         "Couldn't delete the nomination. Try again.",
         async tx => {
           // Votes are removed by the onDelete: Cascade relation
@@ -1539,7 +1540,8 @@ export const awardRouter = createTRPCRouter({
       return hostWrite(
         ctx.db,
         session.id,
-        { type: "show" },
+        // Voters' phones fetch their own votes again
+        { type: "show", votesRemoved: true },
         "Couldn't reset this category's votes. Try again.",
         tx =>
           tx.vote.deleteMany({
@@ -1555,7 +1557,8 @@ export const awardRouter = createTRPCRouter({
       return hostWrite(
         ctx.db,
         input.sessionId,
-        { type: "show" },
+        // Voters' phones fetch their own votes again
+        { type: "show", votesRemoved: true },
         "Couldn't reset the votes. Try again.",
         tx =>
           tx.vote.deleteMany({

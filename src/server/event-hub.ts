@@ -4,9 +4,14 @@ import { Client } from "pg";
 
 import { env } from "~/env";
 import {
+  type ActiveCategory,
+  readActiveCategory,
+} from "~/server/active-category";
+import { db } from "~/server/db";
+import {
   EVENTS_CHANNEL,
+  type PageEvent,
   parseNotification,
-  type ShowEvent,
 } from "~/server/events";
 import { createThrottle } from "~/server/throttle";
 
@@ -44,10 +49,15 @@ export function listenerConnectionString(connectionString: string) {
 }
 
 type Subscriber = {
-  onEvent: (event: ShowEvent) => void;
+  onEvent: (event: PageEvent) => void;
   /** The hub lost its connection to the database: the page should connect again */
   onClose: () => void;
+  /** Whether its `show` events carry what a voter's phone shows (see `subscribe`) */
+  withShow: boolean;
 };
+
+/** Reads what a voter's phone shows (`readActiveCategory`), or null once the show is gone */
+type ReadShow = (sessionId: string) => Promise<ActiveCategory | null>;
 
 /**
  * Passes live events (see events.ts) from the database to the pages open on this server instance.
@@ -57,17 +67,70 @@ type Subscriber = {
  * can't `LISTEN`. Each show's `votes` events are throttled per category, so a burst of votes
  * makes a few fetches rather than one per vote. If the connection drops, every subscriber is
  * closed, so its page connects again and fetches what it missed.
+ *
+ * Voters' phones all show the same thing, so on a `show` event the hub reads it once (`readShow`)
+ * and sends it to every phone subscribed here, rather than each phone fetching it: one read per
+ * host action per instance, however many phones. Reads for a show run one at a time, so phones get
+ * them in order, and events that arrive during one are covered by a single read after it.
  */
-export function createEventHub(connectionString: string) {
+export function createEventHub(connectionString: string, readShow: ReadShow) {
   /** Subscribers by show */
   const shows = new Map<string, Set<Subscriber>>();
   const throttle = createThrottle(VOTES_THROTTLE_MS);
   let current: { client: Client; ready: Promise<void> } | null = null;
 
-  const deliver = (sessionId: string, event: ShowEvent) => {
+  const deliver = (sessionId: string, event: PageEvent) => {
     for (const subscriber of shows.get(sessionId) ?? []) {
       subscriber.onEvent(event);
     }
+  };
+
+  /** Shows being read for their phones, and whether another read is due after the current one */
+  const reads = new Map<string, { again: boolean; votesRemoved: boolean }>();
+
+  /** Sends a show's phones what they show, read after this `show` event */
+  const pushShow = (sessionId: string, votesRemoved: boolean) => {
+    const queued = reads.get(sessionId);
+    if (queued) {
+      queued.again = true;
+      queued.votesRemoved ||= votesRemoved;
+      return;
+    }
+    const state = { again: true, votesRemoved };
+    reads.set(sessionId, state);
+    void (async () => {
+      try {
+        while (state.again) {
+          const removed = state.votesRemoved;
+          state.again = false;
+          state.votesRemoved = false;
+          let show: ActiveCategory | null = null;
+          try {
+            show = await readShow(sessionId);
+          } catch (error) {
+            console.error("Couldn't read the show for its phones:", error);
+          }
+          // Without it (a deleted show, or a failed read), phones fetch, as other pages do
+          const event: PageEvent = {
+            type: "show",
+            ...(removed && { votesRemoved: true }),
+            ...(show && { show }),
+          };
+          for (const subscriber of shows.get(sessionId) ?? []) {
+            if (!subscriber.withShow) continue;
+            try {
+              subscriber.onEvent(event);
+            } catch (error) {
+              // One page's failure mustn't keep the show from the others
+              console.error("Couldn't send a phone its show:", error);
+            }
+          }
+        }
+      } finally {
+        // Always, so the next host action reads again
+        reads.delete(sessionId);
+      }
+    })();
   };
 
   const disconnect = () => {
@@ -128,9 +191,15 @@ export function createEventHub(connectionString: string) {
         throttle.run(`${sessionId}:${event.categoryId}`, () =>
           deliver(sessionId, event),
         );
-      } else {
-        deliver(sessionId, event);
+        return;
       }
+      // Phones get it once the show is read
+      let phones = false;
+      for (const subscriber of shows.get(sessionId) ?? []) {
+        if (subscriber.withShow) phones = true;
+        else subscriber.onEvent(event);
+      }
+      if (phones) pushShow(sessionId, !!event.votesRemoved);
     });
 
     return ready;
@@ -147,13 +216,16 @@ export function createEventHub(connectionString: string) {
     /**
      * Starts passing a show's events to `onEvent`. Resolves once the hub is listening, so a page
      * that fetches after this can't miss a change. Returns the function that unsubscribes.
+     *
+     * With `withShow` (voters' phones), `show` events carry what the phone shows.
      */
     async subscribe(
       sessionId: string,
       onEvent: Subscriber["onEvent"],
       onClose: Subscriber["onClose"],
+      { withShow = false }: { withShow?: boolean } = {},
     ) {
-      const subscriber = { onEvent, onClose };
+      const subscriber = { onEvent, onClose, withShow };
       // Added before connecting, so the connection stays open for it, and dropping the
       // connection as it opens drops this subscriber too
       let set = shows.get(sessionId);
@@ -194,4 +266,7 @@ const globalForHub = globalThis as unknown as { eventHub?: EventHub };
 
 /** This server instance's hub */
 export const eventHub = () =>
-  (globalForHub.eventHub ??= createEventHub(env.DATABASE_DIRECT_URL));
+  (globalForHub.eventHub ??= createEventHub(
+    env.DATABASE_DIRECT_URL,
+    sessionId => readActiveCategory(db, { id: sessionId }),
+  ));

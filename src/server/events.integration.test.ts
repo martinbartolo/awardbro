@@ -1,12 +1,17 @@
+import SuperJSON from "superjson";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { Prisma } from "~/generated/prisma/client";
+import {
+  type ActiveCategory,
+  readActiveCategory,
+} from "~/server/active-category";
 import { createEventHub, type EventHub } from "~/server/event-hub";
 import { streamShowEvents } from "~/server/event-stream";
 import {
   EVENTS_CHANNEL,
   notifyShow,
-  type ShowEvent,
+  type PageEvent,
   showVersion,
 } from "~/server/events";
 import { testDatabaseUrl } from "~/test/integration/database-url";
@@ -23,9 +28,13 @@ import { visitor } from "~/test/integration/visitor";
 
 let hubs: EventHub[] = [];
 
+/** Reads what a voter's phone shows, as the app's hub does */
+const readShow = (sessionId: string) =>
+  readActiveCategory(testDb, { id: sessionId });
+
 /** A hub of its own, as a fresh server instance has, closed after the test */
-const newHub = () => {
-  const hub = createEventHub(testDatabaseUrl());
+const newHub = (read: typeof readShow = readShow) => {
+  const hub = createEventHub(testDatabaseUrl(), read);
   hubs.push(hub);
   return hub;
 };
@@ -35,14 +44,15 @@ afterEach(() => {
   hubs = [];
 });
 
-/** Subscribes to a show's events, collecting them */
-const listen = async (hub: EventHub, sessionId: string) => {
-  const events: ShowEvent[] = [];
+/** Subscribes to a show's events, collecting them; as a voter's phone with `withShow` */
+const listen = async (hub: EventHub, sessionId: string, withShow = false) => {
+  const events: PageEvent[] = [];
   const closed = vi.fn();
   const unsubscribe = await hub.subscribe(
     sessionId,
     event => events.push(event),
     closed,
+    { withShow },
   );
   return { events, closed, unsubscribe };
 };
@@ -64,6 +74,13 @@ it("covers every route that changes a show", () => {
     awardPaths([...silent, ...voting, ...Object.keys(writeRoutes)]),
   );
 });
+
+/** The routes that delete votes, so phones fetch the voter's own again */
+const votesRemoved = [
+  "resetCategoryVotes",
+  "resetAllVotes",
+  "deleteNomination",
+];
 
 describe("write routes", () => {
   it.each(Object.entries(writeRoutes))(
@@ -87,8 +104,11 @@ describe("write routes", () => {
         route === "deleteSession" ? undefined : before! + 1,
       );
       expect(await versionOf(other.show.show.id)()).toBe(otherBefore);
-      // Every host action is a show event, resetting votes too (events.ts)
-      const expected = { type: "show" };
+      // Every host action is a show event, resetting votes too (events.ts), which says so
+      const expected = {
+        type: "show",
+        ...(votesRemoved.includes(route) && { votesRemoved: true }),
+      };
       await vi.waitFor(() => expect(mine.events).toEqual([expected]));
       await settle();
       expect(mine.events).toEqual([expected]);
@@ -216,6 +236,120 @@ describe("votes", () => {
   });
 });
 
+describe("voters' phones", () => {
+  /** What the vote page would fetch now */
+  const fetched = (code: string) => visitor().api.getActiveCategory({ code });
+
+  /** The show in the phones' events, in order */
+  const pushed = (events: PageEvent[]) =>
+    events.map(event => ("show" in event ? event.show : undefined));
+
+  it("get what they show in the show event, read once for them all", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const read = vi.fn(readShow);
+    const hub = newHub(read);
+    const [phone, otherPhone, screen] = await Promise.all([
+      listen(hub, show.show.id, true),
+      listen(hub, show.show.id, true),
+      listen(hub, show.show.id),
+    ]);
+
+    await open(host, show.normal.id);
+
+    await vi.waitFor(() => expect(phone.events).toHaveLength(1));
+    const now = await fetched(show.show.code);
+    expect(now.category?.id).toBe(show.normal.id);
+    expect(phone.events).toEqual([{ type: "show", show: now }]);
+    await vi.waitFor(() => expect(otherPhone.events).toEqual(phone.events));
+    // Other pages fetch what they show, which differs between them
+    expect(screen.events).toEqual([{ type: "show" }]);
+    expect(read).toHaveBeenCalledOnce();
+  });
+
+  it("get each change in order, and the last one, after a quick run of host actions", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const read = vi.fn(readShow);
+    const phone = await listen(newHub(read), show.show.id, true);
+
+    await open(host, show.normal.id);
+    await writeRoutes.setRevealOptions(host.api, show);
+    await open(host, show.ranking.id);
+    const now = await fetched(show.show.code);
+
+    await vi.waitFor(() => expect(pushed(phone.events).at(-1)).toEqual(now));
+    await settle();
+    const versions = pushed(phone.events).map(s => s!.version);
+    expect(versions).toEqual([...new Set(versions)].sort((a, b) => a - b));
+    // Actions that arrive during a read are covered by one read after it
+    expect(read.mock.calls.length).toBeLessThanOrEqual(3);
+  });
+
+  it("are told when votes were removed, with the show", async () => {
+    const { host, show } = await votedShow();
+    const phone = await listen(newHub(), show.show.id, true);
+
+    await writeRoutes.resetAllVotes(host.api, show);
+
+    const now = await fetched(show.show.code);
+    await vi.waitFor(() =>
+      expect(phone.events).toEqual([
+        { type: "show", votesRemoved: true, show: now },
+      ]),
+    );
+  });
+
+  it("fetch the show themselves when the server can't read it", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const phone = await listen(
+      newHub(() => Promise.reject(new Error("The database is away"))),
+      show.show.id,
+      true,
+    );
+
+    await open(host, show.normal.id);
+
+    await vi.waitFor(() => expect(phone.events).toEqual([{ type: "show" }]));
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("keep getting the show after sending it to one of them failed", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const hub = newHub();
+    await hub.subscribe(
+      show.show.id,
+      () => {
+        throw new Error("A broken page");
+      },
+      () => undefined,
+      { withShow: true },
+    );
+    const phone = await listen(hub, show.show.id, true);
+
+    await open(host, show.normal.id);
+    await vi.waitFor(() => expect(phone.events).toHaveLength(1));
+    await writeRoutes.setRevealOptions(host.api, show);
+
+    await vi.waitFor(() => expect(phone.events).toHaveLength(2));
+    vi.mocked(console.error).mockRestore();
+  });
+
+  it("fetch the show themselves once it's deleted", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const phone = await listen(newHub(), show.show.id, true);
+
+    await writeRoutes.deleteSession(host.api, show);
+
+    await vi.waitFor(() => expect(phone.events).toEqual([{ type: "show" }]));
+  });
+});
+
 describe("the hub", () => {
   it("closes the connection when the last page leaves, and opens it again", async () => {
     const host = visitor();
@@ -319,6 +453,30 @@ describe("the event stream", () => {
       `event: version\ndata: {"version":${version}}\n\n` +
         "event: show\ndata: {}\n\n" +
         `event: votes\ndata: {"categoryId":"${show.normal.id}"}\n\n`,
+    );
+  });
+
+  it("sends a phone what it shows in SuperJSON, as the API does", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const response = await streamShowEvents({
+      hub: newHub(),
+      sessionId: show.show.id,
+      signal: new AbortController().signal,
+      votes: false,
+      withShow: true,
+      version: versionOf(show.show.id),
+    });
+
+    await open(host, show.normal.id);
+
+    const text = await readUntil(response, t => t.includes("event: show"));
+    const data = /event: show\ndata: (.*)\n\n/.exec(text)![1]!;
+    const { show: sent } = JSON.parse(data) as {
+      show: Parameters<typeof SuperJSON.deserialize>[0];
+    };
+    expect(SuperJSON.deserialize<ActiveCategory>(sent)).toEqual(
+      await visitor().api.getActiveCategory({ code: show.show.code }),
     );
   });
 
