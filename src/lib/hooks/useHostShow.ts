@@ -2,7 +2,12 @@
 
 import { useEffect } from "react";
 
-import { useQuery } from "@tanstack/react-query";
+import {
+  hashKey,
+  type QueryKey,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 
 import { useShowEvents } from "~/lib/hooks/useShowEvents";
@@ -23,6 +28,7 @@ export function useHostShow(
   { liveCounts }: { liveCounts: boolean },
 ) {
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const router = useRouter();
   useShowEvents(code, { liveCounts });
   const { data: session } = useQuery(
@@ -31,8 +37,20 @@ export function useHostShow(
       {
         initialData: initialSession,
         // The manage page's scores change with votes, which it gets no events for (and which don't
-        // change the show's version), so it fetches them again when the host comes back to it
-        refetchOnWindowFocus: !liveCounts,
+        // change the show's version), so it fetches them again when the host comes back to it.
+        // Not while one of the host's actions on the show is on its way: the fetch could bring
+        // back the show from before it (the action fetches it as it settles).
+        refetchOnWindowFocus: query =>
+          !liveCounts &&
+          !queryClient
+            .getMutationCache()
+            .findAll({ status: "pending" })
+            .some(
+              mutation =>
+                !!mutation.options.meta?.holds &&
+                hashKey(mutation.options.meta.holds as QueryKey) ===
+                  query.queryHash,
+            ),
       },
     ),
   );
