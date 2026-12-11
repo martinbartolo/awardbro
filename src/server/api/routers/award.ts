@@ -18,6 +18,7 @@ import {
 import {
   earnsRankingPoints,
   estimateVoters,
+  hidesVoterCount,
   NO_RANKED_VOTES,
   type RankedVotes,
   rankingPlaces,
@@ -49,6 +50,7 @@ import { setManageCookie } from "~/server/auth/manage-token";
 import { DEVICE_ID_COOKIE, getCookie } from "~/server/cookies";
 import { type db } from "~/server/db";
 import { notifyShow, type ShowEvent } from "~/server/events";
+import { readLiveCount } from "~/server/live-count";
 
 /**
  * What to load with each nomination to score it: its vote count. A ranking category's ranked
@@ -194,14 +196,10 @@ const withScores = async <C extends ScorableCategory>(
       ),
       // What the audience sees of it: an aggregate reveals no more than its sources
       reveals,
-      // The present page's live count while voting is open, so public until the reveal. After
-      // it, the total next to masked scores would give hidden ones away (a loser's score is
-      // the total minus the winner's), so only hosts get it. An aggregate's would mix votes and
-      // points, so it has none.
-      estimatedVoters:
-        category.type === "AGGREGATE" || (!canSeeAllScores && category.revealed)
-          ? null
-          : estimateVoters(category, scores),
+      // The present page's live count while voting is open
+      estimatedVoters: hidesVoterCount(category, canSeeAllScores)
+        ? null
+        : estimateVoters(category, scores),
     };
   });
 };
@@ -952,6 +950,24 @@ export const awardRouter = createTRPCRouter({
         isHost(ctx, session),
       );
       return scored!;
+    }),
+
+  /**
+   * How many people have voted in a category, for the live count on the big screen and the run
+   * view (see live-count.ts): null once it's revealed, and for an aggregate. The live events send
+   * it with each vote, so pages fetch it only when they start showing it or missed some.
+   */
+  getLiveCount: publicProcedure
+    .input(z.object({ categoryId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const count = await readLiveCount(ctx.db, input.categoryId);
+      if (count === undefined) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "This category was deleted. Reload the page.",
+        });
+      }
+      return { count };
     }),
 
   addNomination: publicProcedure
