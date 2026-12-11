@@ -567,18 +567,18 @@ const nextToReveal = (categories: Category[]) => {
 };
 
 /**
- * How many people have voted in the category: fetched again on each vote while voting is open
- * (the run view's live events), and final once it has closed
+ * How many people have voted in the category: kept up to date with each vote while voting is
+ * open (the run view's live events), and final once it has closed
  */
 function useLiveVoters(category: Category, isOpen: boolean) {
   const trpc = useTRPC();
   const { data } = useQuery(
-    trpc.award.getCategory.queryOptions(
-      { id: category.id },
+    trpc.award.getLiveCount.queryOptions(
+      { categoryId: category.id },
       { enabled: isOpen },
     ),
   );
-  return data?.estimatedVoters ?? category.estimatedVoters ?? 0;
+  return data?.count ?? category.estimatedVoters ?? 0;
 }
 
 function RevealOption({
