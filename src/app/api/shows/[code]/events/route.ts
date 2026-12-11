@@ -2,6 +2,7 @@ import { normalizeRoomCode } from "~/lib/join";
 import { db } from "~/server/db";
 import { eventHub } from "~/server/event-hub";
 import { streamShowEvents } from "~/server/event-stream";
+import { showVersion } from "~/server/events";
 
 export const dynamic = "force-dynamic";
 // Vercel's maximum on Hobby. The stream ends a little before it (STREAM_MS).
@@ -29,6 +30,7 @@ export async function GET(
       sessionId: show.id,
       signal: request.signal,
       votes: new URL(request.url).searchParams.get("votes") !== "0",
+      version: () => showVersion(db, show.id),
     });
   } catch (error) {
     console.error("Couldn't listen for live events:", error);

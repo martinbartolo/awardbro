@@ -24,16 +24,25 @@ const MAX_QUEUED = 100;
 const encoder = new TextEncoder();
 const PING = encoder.encode(": ping\n\n");
 
+/** One Server-Sent Event, with its data as JSON */
+const encodeEvent = (type: string, data: unknown) =>
+  encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`);
+
 /**
  * A show's live events as Server-Sent Events: `event: show` or `event: votes`, with the rest of
- * the event as JSON data (see events.ts). The response starts once the hub is listening, so a
- * page that fetches when the stream opens (`EventSource`'s `open` event) misses nothing.
+ * the event as JSON data (see events.ts). The response starts once the hub is listening.
+ *
+ * The first event is `event: version`, with the show's version (`{"version":4}`) read once the
+ * hub is listening: a page that holds that version is up to date, and any later change comes as
+ * an event. Events that arrive while it's being read follow it. If it can't be read, it's
+ * `{"version":null}`, and the page fetches everything.
  */
 export async function streamShowEvents({
   hub,
   sessionId,
   signal,
   votes = true,
+  version,
   streamMs = STREAM_MS - Math.random() * STREAM_JITTER_MS,
   heartbeatMs = HEARTBEAT_MS,
 }: {
@@ -43,6 +52,8 @@ export async function streamShowEvents({
   signal: AbortSignal;
   /** Whether to send `votes` events: pages that show no live counts (voters' phones) don't need them */
   votes?: boolean;
+  /** Reads the show's version, or undefined if it can't */
+  version: () => Promise<number | undefined>;
   streamMs?: number;
   heartbeatMs?: number;
 }) {
@@ -86,22 +97,31 @@ export async function streamShowEvents({
     cancel: end,
   });
 
+  // Events wait here until the version is sent, so they follow it
+  let early: Uint8Array[] | undefined = [];
   unsubscribe = await hub.subscribe(
     sessionId,
     ({ type, ...data }) => {
       if (type === "votes" && !votes) return;
-      send(encoder.encode(`event: ${type}\ndata: ${JSON.stringify(data)}\n\n`));
+      const bytes = encodeEvent(type, data);
+      if (early) early.push(bytes);
+      else send(bytes);
     },
     end,
   );
+  // Read once the hub is listening, so a change after it can't be missed
+  const current = await version().catch(() => undefined);
   if (signal.aborted) end();
   // Unless the page went away or the hub closed the stream meanwhile
   if (!ended) {
     signal.addEventListener("abort", end, { once: true });
     send(encoder.encode(`retry: ${retryMs()}\n\n`));
+    send(encodeEvent("version", { version: current ?? null }));
+    for (const bytes of early) send(bytes);
     stop = setTimeout(end, streamMs);
     ping = setInterval(() => send(PING), heartbeatMs);
   }
+  early = undefined;
 
   return new Response(stream, {
     headers: {

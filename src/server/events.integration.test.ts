@@ -3,7 +3,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "~/generated/prisma/client";
 import { createEventHub, type EventHub } from "~/server/event-hub";
 import { streamShowEvents } from "~/server/event-stream";
-import { EVENTS_CHANNEL, notifyShow, type ShowEvent } from "~/server/events";
+import {
+  EVENTS_CHANNEL,
+  notifyShow,
+  type ShowEvent,
+  showVersion,
+} from "~/server/events";
 import { testDatabaseUrl } from "~/test/integration/database-url";
 import { testDb } from "~/test/integration/db";
 import {
@@ -48,6 +53,9 @@ const listen = async (hub: EventHub, sessionId: string) => {
  */
 const settle = (ms = 300) => new Promise(resolve => setTimeout(resolve, ms));
 
+/** Reads a show's version, as the events route does (undefined once it's deleted) */
+const versionOf = (sessionId: string) => () => showVersion(testDb, sessionId);
+
 it("covers every route that changes a show", () => {
   // Creating a show and entering its password change nothing a page shows; voting is tested below
   const silent = ["createSession", "verifyManageAccess"];
@@ -60,7 +68,7 @@ it("covers every route that changes a show", () => {
 describe("write routes", () => {
   it.each(Object.entries(writeRoutes))(
     "%s tells the show's pages, and no other show's",
-    async (_, call) => {
+    async (route, call) => {
       const { host, show } = await votedShow();
       const other = await votedShow();
       const hub = newHub();
@@ -70,8 +78,15 @@ describe("write routes", () => {
         listen(hub, other.show.show.id),
       ]);
 
+      const before = await versionOf(show.show.id)();
+      const otherBefore = await versionOf(other.show.show.id)();
       await call(host.api, show);
 
+      // Every host action moves the show's version on (a deleted show has none)
+      expect(await versionOf(show.show.id)()).toBe(
+        route === "deleteSession" ? undefined : before! + 1,
+      );
+      expect(await versionOf(other.show.show.id)()).toBe(otherBefore);
       // Every host action is a show event, resetting votes too (events.ts)
       const expected = { type: "show" };
       await vi.waitFor(() => expect(mine.events).toEqual([expected]));
@@ -81,9 +96,10 @@ describe("write routes", () => {
     },
   );
 
-  it("sends nothing when the write fails", async () => {
+  it("sends nothing and keeps the version when the write fails", async () => {
     const host = visitor();
     const show = await createShow(host);
+    const before = await versionOf(show.show.id)();
     const { events } = await listen(newHub(), show.show.id);
 
     // An aggregate can't be opened for voting
@@ -93,6 +109,28 @@ describe("write routes", () => {
     await settle();
 
     expect(events).toEqual([]);
+    expect(await versionOf(show.show.id)()).toBe(before);
+  });
+
+  it("gives pages the version with the show", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    await open(host, show.normal.id);
+    const version = await versionOf(show.show.id)();
+
+    const voter = visitor();
+    const { version: phone } = await voter.api.getActiveCategory({
+      code: show.show.code,
+    });
+    const { version: screen } = await voter.api.getSession({
+      code: show.show.code,
+      bigScreen: true,
+    });
+    await voter.api.vote({ nominationId: show.film("normal", "Dune").id });
+
+    expect([phone, screen]).toEqual([version, version]);
+    // A vote isn't a change to the show
+    expect(await versionOf(show.show.id)()).toBe(version);
   });
 
   it("sends an event only once its transaction commits", async () => {
@@ -249,6 +287,7 @@ describe("the event stream", () => {
       sessionId: show.show.id,
       signal: new AbortController().signal,
       votes: false,
+      version: versionOf(show.show.id),
     });
 
     await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
@@ -262,10 +301,12 @@ describe("the event stream", () => {
     const host = visitor();
     const show = await createShow(host);
     await open(host, show.normal.id);
+    const version = (await versionOf(show.show.id)())!;
     const response = await streamShowEvents({
       hub: newHub(),
       sessionId: show.show.id,
       signal: new AbortController().signal,
+      version: versionOf(show.show.id),
     });
     expect(response.headers.get("Content-Type")).toContain("text/event-stream");
 
@@ -275,8 +316,51 @@ describe("the event stream", () => {
     const text = await readUntil(response, t => t.includes("event: votes"));
     expect(text).toMatch(/^retry: 1\d{3}\n\n/);
     expect(text.replace(/^retry: \d+\n\n/, "")).toBe(
-      "event: show\ndata: {}\n\n" +
+      `event: version\ndata: {"version":${version}}\n\n` +
+        "event: show\ndata: {}\n\n" +
         `event: votes\ndata: {"categoryId":"${show.normal.id}"}\n\n`,
+    );
+  });
+
+  it("reads the version once it's listening, and sends what happens meanwhile after it", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const response = await streamShowEvents({
+      hub: newHub(),
+      sessionId: show.show.id,
+      signal: new AbortController().signal,
+      // A host action just as the stream opens: its event arrives while the version is read
+      version: async () => {
+        await writeRoutes.setRevealOptions(host.api, show);
+        await settle();
+        return versionOf(show.show.id)();
+      },
+    });
+
+    const text = await readUntil(response, t => t.includes("event: show"));
+    const version = (await versionOf(show.show.id)())!;
+    expect(text.replace(/^retry: \d+\n\n/, "")).toBe(
+      `event: version\ndata: {"version":${version}}\n\n` +
+        "event: show\ndata: {}\n\n",
+    );
+  });
+
+  it("sends a null version when it can't read it, so the page fetches everything", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    const response = await streamShowEvents({
+      hub: newHub(),
+      sessionId: show.show.id,
+      signal: new AbortController().signal,
+      version: () => Promise.reject(new Error("The database is away")),
+    });
+
+    await writeRoutes.setRevealOptions(host.api, show);
+
+    const text = await readUntil(response, t => t.includes("event: show"));
+    expect(text.replace(/^retry: \d+\n\n/, "")).toBe(
+      'event: version\ndata: {"version":null}\n\n' +
+        "event: show\ndata: {}\n\n",
     );
   });
 
@@ -287,6 +371,7 @@ describe("the event stream", () => {
       hub,
       sessionId: show.show.id,
       signal: new AbortController().signal,
+      version: versionOf(show.show.id),
       streamMs: 250,
       heartbeatMs: 100,
     });
@@ -306,6 +391,7 @@ describe("the event stream", () => {
       hub,
       sessionId: show.show.id,
       signal: page.signal,
+      version: versionOf(show.show.id),
     });
     expect(hub.size).toBe(1);
 

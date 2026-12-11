@@ -597,7 +597,11 @@ describe("the vote page's show", () => {
   const seen = () => voter.api.getActiveCategory({ code: show.show.code });
 
   it("has the show's name and no category while none is on the big screen", async () => {
-    expect(await seen()).toEqual({ name: "Movie Awards", category: null });
+    expect(await seen()).toEqual({
+      name: "Movie Awards",
+      version: expect.any(Number) as number,
+      category: null,
+    });
   });
 
   it("has the category on the big screen and its nominations, without scores even once revealed", async () => {
