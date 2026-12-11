@@ -39,7 +39,13 @@
       "Bash(pnpm exec vitest:*)",
       "Bash(pnpm exec next typegen)",
       "Bash(gh run list:*)",
-      "Bash(gh run view:*)"
+      "Bash(gh run view:*)",
+      "Bash(gh run watch *)",
+      "Bash(pnpm -s check)",
+      "Bash(pnpm -s test)",
+      "Bash(pnpm exec tsc --noEmit)",
+      "PowerShell(pnpm check)",
+      "PowerShell(pnpm format:check)"
     ]
   }
 }
