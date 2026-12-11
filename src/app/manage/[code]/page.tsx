@@ -29,13 +29,12 @@ export default async function ManagePage({
 }) {
   const { code, name } = await showPage("manage", (await params).code);
 
-  const session = await api.award.getSession({
-    code,
-  });
-
+  // Before loading the show with its scores, which the password form doesn't need
   if (!(await hasManageAccess(code))) {
     return <PasswordPage code={code} name={name} page="manage" />;
   }
+
+  const session = await api.award.getSession({ code });
 
   return (
     <ShowCodeProvider value={code}>
