@@ -14,6 +14,7 @@ import {
   type PageEvent,
   showVersion,
 } from "~/server/events";
+import { readLiveCount } from "~/server/live-count";
 import { testDatabaseUrl } from "~/test/integration/database-url";
 import { testDb } from "~/test/integration/db";
 import {
@@ -28,13 +29,17 @@ import { visitor } from "~/test/integration/visitor";
 
 let hubs: EventHub[] = [];
 
-/** Reads what a voter's phone shows, as the app's hub does */
-const readShow = (sessionId: string) =>
-  readActiveCategory(testDb, { id: sessionId });
+type Readers = Parameters<typeof createEventHub>[1];
+
+/** What the app's hub reads: what a voter's phone shows, and a category's live count */
+const readers: Readers = {
+  readShow: sessionId => readActiveCategory(testDb, { id: sessionId }),
+  readCount: categoryId => readLiveCount(testDb, categoryId),
+};
 
 /** A hub of its own, as a fresh server instance has, closed after the test */
-const newHub = (read: typeof readShow = readShow) => {
-  const hub = createEventHub(testDatabaseUrl(), read);
+const newHub = (instead: Partial<Readers> = {}) => {
+  const hub = createEventHub(testDatabaseUrl(), { ...readers, ...instead });
   hubs.push(hub);
   return hub;
 };
@@ -44,15 +49,18 @@ afterEach(() => {
   hubs = [];
 });
 
-/** Subscribes to a show's events, collecting them; as a voter's phone with `withShow` */
-const listen = async (hub: EventHub, sessionId: string, withShow = false) => {
+/**
+ * Subscribes to a show's events, collecting them: as the big screen, or as a voter's phone with
+ * `phone` (the show in show events, and no votes events)
+ */
+const listen = async (hub: EventHub, sessionId: string, phone = false) => {
   const events: PageEvent[] = [];
   const closed = vi.fn();
   const unsubscribe = await hub.subscribe(
     sessionId,
     event => events.push(event),
     closed,
-    { withShow },
+    { withShow: phone, votes: !phone },
   );
   return { events, closed, unsubscribe };
 };
@@ -179,7 +187,9 @@ describe("votes", () => {
     await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
 
     await vi.waitFor(() =>
-      expect(events).toEqual([{ type: "votes", categoryId: show.normal.id }]),
+      expect(events).toEqual([
+        { type: "votes", categoryId: show.normal.id, count: 1 },
+      ]),
     );
   });
 
@@ -198,7 +208,9 @@ describe("votes", () => {
     });
 
     await vi.waitFor(() =>
-      expect(events).toEqual([{ type: "votes", categoryId: show.ranking.id }]),
+      expect(events).toEqual([
+        { type: "votes", categoryId: show.ranking.id, count: 1 },
+      ]),
     );
   });
 
@@ -215,11 +227,17 @@ describe("votes", () => {
     expect(events).toEqual([]);
   });
 
-  it("a burst of votes becomes a few events", async () => {
+  it("a burst of votes becomes a few events, the last with the final count, read once for every page", async () => {
     const host = visitor();
     const show = await createShow(host);
     await open(host, show.normal.id);
-    const { events } = await listen(newHub(), show.show.id);
+    const read = vi.fn(readers.readCount);
+    const hub = newHub({ readCount: read });
+    const [screen, runView, phone] = await Promise.all([
+      listen(hub, show.show.id),
+      listen(hub, show.show.id),
+      listen(hub, show.show.id, true),
+    ]);
 
     await Promise.all(
       Array.from({ length: 20 }, () =>
@@ -228,11 +246,75 @@ describe("votes", () => {
     );
     await settle(1000);
 
+    const { events } = screen;
     expect(events.length).toBeGreaterThanOrEqual(1);
     expect(events.length).toBeLessThan(20);
-    expect(new Set(events.map(e => JSON.stringify(e)))).toEqual(
-      new Set([JSON.stringify({ type: "votes", categoryId: show.normal.id })]),
+    const counts = events.map(event => {
+      expect(event).toMatchObject({
+        type: "votes",
+        categoryId: show.normal.id,
+      });
+      return "count" in event ? event.count : undefined;
+    });
+    expect(counts.at(-1)).toBe(20);
+    expect(counts).toEqual([...counts].sort((a, b) => a! - b!));
+    expect(runView.events).toEqual(events);
+    expect(read).toHaveBeenCalledTimes(events.length);
+    // Phones show no live counts
+    expect(phone.events).toEqual([]);
+  });
+
+  it("pages fetch the count themselves when a host action overtakes its read, which may be from before it", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    await open(host, show.normal.id);
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+    const screen = await listen(
+      newHub({
+        // The host resets the votes while the count is read
+        readCount: async categoryId => {
+          const count = await readers.readCount(categoryId);
+          await writeRoutes.resetCategoryVotes(host.api, show);
+          await settle();
+          return count;
+        },
+      }),
+      show.show.id,
     );
+
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+
+    await vi.waitFor(() =>
+      expect(screen.events).toEqual([
+        { type: "show", votesRemoved: true },
+        { type: "votes", categoryId: show.normal.id },
+      ]),
+    );
+  });
+
+  it("pages fetch the count themselves when the server can't read it, and get none once it's hidden", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    await open(host, show.normal.id);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const [failed, hidden] = await Promise.all([
+      listen(
+        newHub({
+          readCount: () => Promise.reject(new Error("The database is away")),
+        }),
+        show.show.id,
+      ),
+      listen(newHub({ readCount: () => Promise.resolve(null) }), show.show.id),
+    ]);
+
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+
+    const event = { type: "votes", categoryId: show.normal.id };
+    await vi.waitFor(() => expect(failed.events).toEqual([event]));
+    await vi.waitFor(() =>
+      expect(hidden.events).toEqual([{ ...event, count: null }]),
+    );
+    vi.mocked(console.error).mockRestore();
   });
 });
 
@@ -247,8 +329,8 @@ describe("voters' phones", () => {
   it("get what they show in the show event, read once for them all", async () => {
     const host = visitor();
     const show = await createShow(host);
-    const read = vi.fn(readShow);
-    const hub = newHub(read);
+    const read = vi.fn(readers.readShow);
+    const hub = newHub({ readShow: read });
     const [phone, otherPhone, screen] = await Promise.all([
       listen(hub, show.show.id, true),
       listen(hub, show.show.id, true),
@@ -270,8 +352,8 @@ describe("voters' phones", () => {
   it("get each change in order, and the last one, after a quick run of host actions", async () => {
     const host = visitor();
     const show = await createShow(host);
-    const read = vi.fn(readShow);
-    const phone = await listen(newHub(read), show.show.id, true);
+    const read = vi.fn(readers.readShow);
+    const phone = await listen(newHub({ readShow: read }), show.show.id, true);
 
     await open(host, show.normal.id);
     await writeRoutes.setRevealOptions(host.api, show);
@@ -305,7 +387,9 @@ describe("voters' phones", () => {
     const show = await createShow(host);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     const phone = await listen(
-      newHub(() => Promise.reject(new Error("The database is away"))),
+      newHub({
+        readShow: () => Promise.reject(new Error("The database is away")),
+      }),
       show.show.id,
       true,
     );
@@ -452,7 +536,7 @@ describe("the event stream", () => {
     expect(text.replace(/^retry: \d+\n\n/, "")).toBe(
       `event: version\ndata: {"version":${version}}\n\n` +
         "event: show\ndata: {}\n\n" +
-        `event: votes\ndata: {"categoryId":"${show.normal.id}"}\n\n`,
+        `event: votes\ndata: {"categoryId":"${show.normal.id}","count":1}\n\n`,
     );
   });
 

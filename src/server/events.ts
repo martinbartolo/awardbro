@@ -15,8 +15,8 @@ import { type ActiveCategory } from "~/server/active-category";
  *   `votesRemoved` when the action deleted votes in a category that stays (resetting them, or
  *   deleting a nomination), so phones fetch the voter's own votes again. Deleting a category or
  *   the show doesn't say so: there's nothing left to vote in.
- * - `votes`: a voter voted (or ranked) in the category. Only pages that show live counts fetch
- *   again, so a burst of votes doesn't make every voter's phone fetch.
+ * - `votes`: a voter voted (or ranked) in the category. Only pages that show live counts get it,
+ *   with the count (event-hub.ts), so a burst of votes makes no page fetch.
  *
  * They travel through Postgres: writes `NOTIFY` (`notifyShow`), and each server instance with open
  * pages `LISTEN`s (event-hub.ts) and streams them to the pages (`/api/shows/<code>/events`).
@@ -31,11 +31,14 @@ const showEventSchema = z.discriminatedUnion("type", [
 export type ShowEvent = z.infer<typeof showEventSchema>;
 
 /**
- * An event as a page gets it: a `show` event for a voter's phone also has what the phone shows,
- * unless the server couldn't read it (or the show is gone), and the phone fetches it instead
+ * An event as a page gets it. A `show` event for a voter's phone also has what the phone shows,
+ * and a `votes` event the category's live count (`readLiveCount`, null if it's hidden), unless the
+ * server couldn't read it (or it's gone), and the page fetches it instead.
  */
 export type PageEvent =
-  ShowEvent | (Extract<ShowEvent, { type: "show" }> & { show: ActiveCategory });
+  | ShowEvent
+  | (Extract<ShowEvent, { type: "show" }> & { show: ActiveCategory })
+  | (Extract<ShowEvent, { type: "votes" }> & { count: number | null });
 
 /** The Postgres channel every show's events go through */
 export const EVENTS_CHANNEL = "awardbro_events";
