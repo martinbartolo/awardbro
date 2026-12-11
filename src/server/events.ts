@@ -3,14 +3,18 @@ import "server-only";
 import { z } from "zod";
 
 import { Prisma, type PrismaClient } from "~/generated/prisma/client";
+import { type ActiveCategory } from "~/server/active-category";
 
 /**
- * Live events: after a write, the server tells the show's open pages what changed, so they can
- * fetch it again. Events carry no scores or votes: the database stays the only source of truth.
+ * Live events: after a write, the server tells the show's open pages what changed. Events carry no
+ * scores or votes: the database stays the only source of truth.
  *
  * - `show`: any host action: categories, nominations, the running order, a category's stage or
- *   reveal options, resetting votes, or deleting the show. Every page fetches the show again
- *   (with a reset, voters' own votes are gone too).
+ *   reveal options, resetting votes, or deleting the show. Pages fetch the show again, except
+ *   voters' phones, which get what they show in the event itself (`withShow` in event-hub.ts).
+ *   `votesRemoved` when the action deleted votes in a category that stays (resetting them, or
+ *   deleting a nomination), so phones fetch the voter's own votes again. Deleting a category or
+ *   the show doesn't say so: there's nothing left to vote in.
  * - `votes`: a voter voted (or ranked) in the category. Only pages that show live counts fetch
  *   again, so a burst of votes doesn't make every voter's phone fetch.
  *
@@ -18,10 +22,20 @@ import { Prisma, type PrismaClient } from "~/generated/prisma/client";
  * pages `LISTEN`s (event-hub.ts) and streams them to the pages (`/api/shows/<code>/events`).
  */
 const showEventSchema = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("show") }),
+  z.object({
+    type: z.literal("show"),
+    votesRemoved: z.literal(true).optional(),
+  }),
   z.object({ type: z.literal("votes"), categoryId: z.string() }),
 ]);
 export type ShowEvent = z.infer<typeof showEventSchema>;
+
+/**
+ * An event as a page gets it: a `show` event for a voter's phone also has what the phone shows,
+ * unless the server couldn't read it (or the show is gone), and the phone fetches it instead
+ */
+export type PageEvent =
+  ShowEvent | (Extract<ShowEvent, { type: "show" }> & { show: ActiveCategory });
 
 /** The Postgres channel every show's events go through */
 export const EVENTS_CHANNEL = "awardbro_events";
