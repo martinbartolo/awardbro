@@ -335,7 +335,8 @@ let openStreams = 0;
 /**
  * Listens to the show's events as EventSource would, connecting again when the stream ends.
  * `onOpen` runs on each stream's first event, with the show's version, as the pages check then.
- * A phone's (`votes` false) asks for the show in its show events, as the vote page does.
+ * Pages that show no live count (`votes` false) ask for no votes events, and a phone also asks
+ * for the show in its show events, as the vote page does.
  */
 function listen(
   who: Person,
@@ -346,7 +347,10 @@ function listen(
   onOpen: (version: number | undefined) => void,
   onEvent: (event: PageEvent) => void,
 ) {
-  const url = `${options.base}/api/shows/${code}/events${votes ? "" : "?votes=0&show=1"}`;
+  const params = new URLSearchParams();
+  if (!votes) params.set("votes", "0");
+  if (page === "phone") params.set("show", "1");
+  const url = `${options.base}/api/shows/${code}/events${params.size ? `?${params}` : ""}`;
   const open = timing("stream opens");
 
   void (async () => {
@@ -393,8 +397,15 @@ function listen(
               onEvent({ type, ...rest, ...(show && { show: show.json }) });
             }
             if (type === "votes" && data) {
-              const { categoryId } = JSON.parse(data) as { categoryId: string };
-              onEvent({ type, categoryId });
+              const { categoryId, count } = JSON.parse(data) as {
+                categoryId: string;
+                count?: number | null;
+              };
+              onEvent({
+                type,
+                categoryId,
+                ...(count !== undefined && { count }),
+              });
             }
           }
         }
@@ -548,8 +559,9 @@ const sampler = database
 
 // ---------------------------------------------------------------------------------------------
 // The host's pages and the big screen. Each one fetches its show (getSession) and, while a
-// category shows a live count, that category (getCategory): the big screen while it's on the
-// screen and not revealed (LiveVoting), the run view while voting is open (useLiveVoters).
+// category shows a live count, that count (getLiveCount): the big screen while it's on the
+// screen and not revealed (LiveVoting), the run view while voting is open (useLiveVoters). Votes
+// events carry the count, so the page fetches it only when it starts showing it or missed some.
 
 type Session = Outputs["getSession"];
 /** When the page first showed each category's count (the public get none after the reveal) */
@@ -574,17 +586,16 @@ function screen(
   /** The version of the show the page holds (none before its first stream) */
   let held: number | undefined;
 
-  const keepCount = (category: Outputs["getCategory"]) => {
-    const count = category.estimatedVoters;
-    if (count !== null && counts.get(category.id)?.count !== count) {
-      counts.set(category.id, { count, at: Date.now() });
+  const keepCount = (categoryId: string, count: number | null) => {
+    if (count !== null && counts.get(categoryId)?.count !== count) {
+      counts.set(categoryId, { count, at: Date.now() });
     }
   };
   const fetchCount = (reason: Reason, categoryId: string) =>
     query(who, { page, reason }, [
-      { path: "getCategory", input: { id: categoryId } },
+      { path: "getLiveCount", input: { categoryId } },
     ]).then(
-      ([category]) => keepCount(category),
+      ([{ count }]) => keepCount(categoryId, count),
       () => undefined,
     );
 
@@ -600,12 +611,13 @@ function screen(
       const getSession = { path: "getSession", input: sessionInput } as const;
       let session: Session;
       if (liveId && !onlyTheShow) {
-        let category;
-        [session, category] = await query(who, tag, [
+        const categoryId = liveId;
+        let live;
+        [session, live] = await query(who, tag, [
           getSession,
-          { path: "getCategory", input: { id: liveId } },
+          { path: "getLiveCount", input: { categoryId: liveId } },
         ]);
-        keepCount(category);
+        keepCount(categoryId, live.count);
       } else {
         [session] = await query(who, tag, [getSession]);
       }
@@ -641,7 +653,9 @@ function screen(
         // The held show is fetched once the step settles; the count isn't held
         else if (liveId) void fetchCount("after host action", liveId);
       } else if (event.categoryId === liveId) {
-        void fetchCount("live count", event.categoryId);
+        // The count in the event, or a fetch without one (show-events.ts)
+        if ("count" in event) keepCount(event.categoryId, event.count);
+        else void fetchCount("live count", event.categoryId);
       }
     },
   );
@@ -1000,7 +1014,7 @@ async function measureCosts() {
       run: () =>
         query(someone, undefined, [
           { path: "getSession", input: { code: show.code, bigScreen: true } },
-          { path: "getCategory", input: { id: calibration.id } },
+          { path: "getLiveCount", input: { categoryId: calibration.id } },
         ]),
     },
     {
@@ -1014,7 +1028,7 @@ async function measureCosts() {
       name: "live count",
       run: () =>
         query(someone, undefined, [
-          { path: "getCategory", input: { id: calibration.id } },
+          { path: "getLiveCount", input: { categoryId: calibration.id } },
         ]),
     },
     {
