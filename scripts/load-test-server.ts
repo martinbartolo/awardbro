@@ -7,8 +7,8 @@
  *   TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5433/awardbro_test" node scripts/load-test-server.ts [--port 3300] [--no-build]
  *   node scripts/load-test.ts http://localhost:3300 …   # in another terminal
  *
- * It applies the migrations, builds (which replaces `.next`, so stop a dev server first, or use
- * --no-build to reuse the last build) and starts the server until you stop it. Like the end-to-end
+ * It applies the migrations, builds (which replaces `.next`, so stop a local `pnpm start` first, or
+ * use --no-build to reuse the last build) and starts the server until you stop it. Like the end-to-end
  * tests, it only uses a database whose name ends in `_test`, through the standard `pg` driver.
  */
 import { spawn, spawnSync } from "node:child_process";

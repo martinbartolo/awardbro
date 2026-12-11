@@ -48,7 +48,7 @@ Commit fixes as you go, into the commit they belong to when that's clearer: `git
 
 - `pnpm build`. Then `pnpm test:integration` if the API or schema changed, and `pnpm test:e2e` if anything the pages are built from changed.
 - Both suites need the local test database: `pnpm db:test:start`, then `TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5433/awardbro_test"`, and always `pnpm db:test:stop` when done, even after a failure.
-- Building rewrites `.next`, which crashes a `pnpm dev` running in the same folder. If port 3000 is serving the user's dev server from this checkout, warn them first or build in a worktree.
+- A build and the e2e tests can run beside the user's `pnpm dev` (port 3000): it works in `.next/dev`, which builds don't touch. They do replace the rest of `.next`, so stop any `pnpm start` of your own first. If the dev server ever answers 500s after a build, tell the user to restart it.
 - Don't change files while a suite runs. If a suite fails twice for a reason outside the code (database, network, timeout), stop and tell the user the cause instead of running it a third time.
 - Stopping a background server or test run on Windows: kill the whole process tree (`taskkill /PID <pid> /T /F`), or its child keeps the port.
 
