@@ -36,16 +36,23 @@ const calculatePoints = (rank: number, rankingTop: number) =>
   rankingTop - rank + 1;
 
 /**
- * A nomination's score from its own votes. In a ranking category each vote earns points by its
- * rank (`calculatePoints`), and votes without a rank earn nothing. Adding up `rankingTop − rank
- * + 1` over the ranked votes is `count × (rankingTop + 1) − the sum of their ranks`, so the
- * count and the sum are all it needs. In every other category each vote is 1 point.
+ * The points some votes earn: in a ranking category the ranked ones (`ranked`), each by its rank
+ * (`calculatePoints`), and votes without a rank earn nothing. Adding up `rankingTop − rank + 1`
+ * over them is `count × (rankingTop + 1) − the sum of their ranks`, so the count and the sum are
+ * all it needs. In every other category each vote (`votes`) is 1 point.
  */
-const scoreVotes = (category: ScoredCategory, nomination: ScoredNomination) =>
+export const pointsOf = (
+  category: ScoredCategory,
+  votes: number,
+  ranked: RankedVotes,
+) =>
   earnsRankingPoints(category)
-    ? nomination.ranked.count * (category.rankingTop + 1) -
-      nomination.ranked.rankSum
-    : nomination._count.votes;
+    ? ranked.count * (category.rankingTop + 1) - ranked.rankSum
+    : votes;
+
+/** A nomination's score from its own votes */
+const scoreVotes = (category: ScoredCategory, nomination: ScoredNomination) =>
+  pointsOf(category, nomination._count.votes, nomination.ranked);
 
 /**
  * A nomination's score. In an aggregate category it's the sum of the scores of the source
@@ -70,16 +77,39 @@ export function scoreNomination(
  * each place ranked: every nomination, if there are fewer than the places), so this is an
  * estimate.
  */
-export function estimateVoters(
+export const estimateVoters = (category: ScoredCategory, scores: number[]) =>
+  votersFromPoints(
+    category,
+    scores.reduce((sum, score) => sum + score, 0),
+    scores.length,
+  );
+
+/**
+ * Whether a category's live count of voters (`estimatedVoters`) is hidden from someone. It's
+ * public while voting is open, until the reveal. After it, the total next to masked scores would
+ * give hidden ones away (a loser's score is the total minus the winner's), so only those who see
+ * every score get it. An aggregate's would mix votes and points, so it has none.
+ */
+export const hidesVoterCount = (
+  category: ScoredCategory & { revealed: boolean },
+  canSeeAllScores: boolean,
+) => category.type === "AGGREGATE" || (!canSeeAllScores && category.revealed);
+
+/**
+ * How many people voted in a category from all its points (votes, outside a ranking) and its
+ * number of nominations: `estimateVoters` without scoring each nomination, for the live count
+ * (live-count.ts)
+ */
+export function votersFromPoints(
   category: ScoredCategory,
-  scores: number[],
+  total: number,
+  nominationCount: number,
 ): number {
-  const total = scores.reduce((sum, score) => sum + score, 0);
   const { rankingTop } = category;
   if (category.type !== "RANKING" || !rankingTop) return total;
 
   let pointsPerBallot = 0;
-  const places = rankingPlaces(rankingTop, scores.length);
+  const places = rankingPlaces(rankingTop, nominationCount);
   if (places === 0) return 0;
   for (let rank = 1; rank <= places; rank++) {
     pointsPerBallot += calculatePoints(rank, rankingTop);
