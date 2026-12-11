@@ -2,7 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
-import { Prisma } from "~/generated/prisma/client";
+import { Prisma, type PrismaClient } from "~/generated/prisma/client";
 
 /**
  * Live events: after a write, the server tells the show's open pages what changed, so they can
@@ -37,6 +37,21 @@ const payloadSchema = z.object({ sessionId: z.string() }).and(showEventSchema);
  */
 export const notifyShow = (sessionId: string, event: ShowEvent) =>
   Prisma.sql`pg_notify(${EVENTS_CHANNEL}, ${JSON.stringify({ ...event, sessionId })})`;
+
+/**
+ * A show's version, which every host action moves on (`hostWrite` in award.ts), or undefined
+ * once the show is deleted. A page's live stream says it first (event-stream.ts).
+ */
+export const showVersion = async (
+  client: Pick<PrismaClient, "session">,
+  sessionId: string,
+) =>
+  (
+    await client.session.findUnique({
+      where: { id: sessionId },
+      select: { version: true },
+    })
+  )?.version;
 
 /** Reads a notification's payload, or returns undefined for one that isn't a show event */
 export const parseNotification = (payload: string | undefined) => {

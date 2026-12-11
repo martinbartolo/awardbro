@@ -248,7 +248,9 @@ const hostWriteError = (error: unknown, message: string) => {
 /**
  * Runs a host's write in one transaction that holds the show's lock exclusively (see above), and
  * tells the show's open pages once it commits (see events.ts). The lock and the notification are
- * one statement, so this costs no extra round trip. Errors become ones for the client, with
+ * one statement. It also moves the show's version on, so a page that connects to the live events
+ * can tell whether the show it holds is still current (see the events route); after the lock, so
+ * two writes can't wait on each other for the show's row. Errors become ones for the client, with
  * `failure` as the message of an unexpected one.
  */
 const hostWrite = async <T>(
@@ -262,6 +264,7 @@ const hostWrite = async <T>(
     return await client.$transaction(
       async tx => {
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${sessionId}, 0)), ${notifyShow(sessionId, event)}`;
+        await tx.$executeRaw`UPDATE "Session" SET "version" = "version" + 1 WHERE "id" = ${sessionId}`;
         return write(tx);
       },
       { maxWait: 5000, timeout: 10000 },
@@ -643,6 +646,7 @@ export const awardRouter = createTRPCRouter({
         where: { code: input.code },
         select: {
           name: true,
+          version: true,
           categories: {
             // At most one is on the big screen
             where: { isActive: true },
@@ -677,10 +681,11 @@ export const awardRouter = createTRPCRouter({
         });
       }
       const onScreen = show.categories[0];
-      if (!onScreen) return { name: show.name, category: null };
+      const about = { name: show.name, version: show.version };
+      if (!onScreen) return { ...about, category: null };
       const { sourceCategories, ...category } = onScreen;
       return {
-        name: show.name,
+        ...about,
         category: {
           ...category,
           // An aggregate's results are up only once every category it adds up is revealed, as
@@ -724,6 +729,7 @@ export const awardRouter = createTRPCRouter({
           select: {
             id: true,
             password: true,
+            version: true,
             categories: {
               orderBy: runningOrder,
               select: { id: true, revealed: true },
@@ -776,6 +782,11 @@ export const awardRouter = createTRPCRouter({
         : null;
       return {
         ...session,
+        // The two reads above run side by side, so a host action can land between them. Each
+        // reads the show's row (its version) before its categories, so the lower version is no
+        // newer than anything here: a page that holds it may fetch again for nothing, but never
+        // misses a change (show-events.ts).
+        version: Math.min(session.version, access.version),
         /** The category on the big screen's place in the running order (big screen only) */
         progress:
           onScreen === -1
