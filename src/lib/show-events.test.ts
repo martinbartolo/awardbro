@@ -599,6 +599,26 @@ describe("connectShowEvents", () => {
       expect(invalidated()).toEqual(WHOLE_SHOW);
     });
 
+    it("connects again when shown after a minute, even if the page was frozen and didn't close it (a locked phone)", () => {
+      connect(false);
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+      resetCache();
+      const frozen = stream();
+
+      setHidden(true);
+      // The phone is locked: time passes, but no timer runs
+      vi.setSystemTime(Date.now() + 3 * 60_000);
+      setHidden(false);
+
+      expect(frozen.readyState).toBe(FakeEventSource.CLOSED);
+      expect(FakeEventSource.opened).toHaveLength(2);
+      // The new stream's version says whether it missed anything
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+      expect(invalidated()).toEqual([]);
+    });
+
     it("doesn't connect again when shown after giving up (a deleted show)", () => {
       connect(true);
       for (let attempt = 0; attempt < 10; attempt++) {

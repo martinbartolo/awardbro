@@ -200,9 +200,6 @@ export function connectShowEvents({
   let failures = 0;
   let versionWait: ReturnType<typeof setTimeout> | undefined;
 
-  /** Closed while the tab has been hidden a while, see `pause` */
-  let paused = false;
-
   const connect = () => {
     source = new EventSourceImpl(url);
     // Changes made while the page wasn't listening (before it connected, or between streams):
@@ -262,11 +259,12 @@ export function connectShowEvents({
   // A stream keeps the server listening to the database, so it can't sleep. A tab hidden for a
   // while (left open in the background, a locked phone) closes its stream, and connects again
   // when it's shown: the stream's first event says whether it missed anything. A quick switch
-  // away and back keeps it.
+  // away and back keeps it. A locked phone freezes the page, so the close may not have run by
+  // the time it's shown again (and its stream may have died without saying so): the time it was
+  // hidden decides, not the timer.
   let hiding: ReturnType<typeof setTimeout> | undefined;
+  let hiddenAt: number | undefined;
   const pause = () => {
-    // A page that has given up (a deleted show) has nothing to connect again
-    paused = failures <= MAX_RECONNECTS;
     clearTimeout(retry);
     clearTimeout(versionWait);
     source?.close();
@@ -274,11 +272,17 @@ export function connectShowEvents({
   const onVisibilityChange = () => {
     clearTimeout(hiding);
     if (isHidden()) {
+      hiddenAt = Date.now();
       hiding = setTimeout(pause, HIDDEN_CLOSE_MS);
-    } else if (paused) {
-      paused = false;
-      connect();
+      return;
     }
+    const away =
+      hiddenAt !== undefined && Date.now() - hiddenAt >= HIDDEN_CLOSE_MS;
+    hiddenAt = undefined;
+    if (!away) return;
+    pause();
+    // A page that has given up (a deleted show) has nothing to connect again
+    if (failures <= MAX_RECONNECTS) connect();
   };
   page?.addEventListener("visibilitychange", onVisibilityChange);
   onVisibilityChange();
