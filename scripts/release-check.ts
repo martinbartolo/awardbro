@@ -111,10 +111,15 @@ const placesOf = (noms: Scored[]) =>
  * Listens to a show's live events (BAR-18): resolves with the data of the first event of `type`
  * that arrives within `ms`, or null. The stream opens before the action that should send it.
  */
-async function nextEvent(who: Person, code: string, type: string, ms = 8000) {
+async function nextEvent(
+  who: Person,
+  code: string,
+  type: string,
+  { ms = 8000, query = "" } = {},
+) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
-  const res = await who.page(`/api/shows/${code}/events`, {
+  const res = await who.page(`/api/shows/${code}/events${query}`, {
     signal: controller.signal,
   });
   const reader = res.body?.getReader();
@@ -600,6 +605,18 @@ try {
     showEvent.status === 200 && showEvent.type?.startsWith("text/event-stream"),
     `${showEvent.status} ${showEvent.type}`,
   );
+  // BAR-79: the stream starts with the show's version, so a page that holds it fetches nothing
+  const versionEvent = await nextEvent(stranger, code, "version");
+  const version = (await versionEvent.found)?.version;
+  check(
+    "the live events stream starts with the show's version",
+    typeof version === "number",
+    JSON.stringify(version),
+  );
+  // BAR-82: a phone's stream carries what it shows in the show event
+  const phoneEvent = await nextEvent(v1, code, "show", { query: "?show=1" });
+  // BAR-86: the stream pings every 20 s, so a page can tell a dead stream from a quiet one
+  const ping = await nextEvent(stranger, code, "ping", { ms: 30_000 });
   check(
     "a vote in a closed category is refused",
     (await errorCode(
@@ -612,11 +629,24 @@ try {
     from: "ready",
   });
   check("a host action reaches the stream", (await showEvent.found) !== null);
+  const phoneShow = (await phoneEvent.found)?.show;
+  check(
+    "a phone's stream carries the show in the show event",
+    typeof phoneShow === "object" && phoneShow !== null,
+    String(JSON.stringify(phoneShow)).slice(0, 200),
+  );
   const votesEvent = await nextEvent(stranger, code, "votes");
   await v1.mutate("vote", { nominationId: films.normal.Dune });
+  const votes = await votesEvent.found;
   check(
     "a vote reaches the stream with its category",
-    (await votesEvent.found)?.categoryId === normal.id,
+    votes?.categoryId === normal.id,
+  );
+  // BAR-80: with the category's live count, so screens don't fetch it
+  check(
+    "a vote's event carries the live count",
+    typeof votes?.count === "number" && votes.count >= 1,
+    JSON.stringify(votes),
   );
   await v2.mutate("vote", { nominationId: films.normal.Barbie });
   await v3.mutate("vote", { nominationId: films.normal.Dune });
@@ -1018,6 +1048,8 @@ try {
   }
 
   // Cleanup
+  check("the live events stream pings", (await ping.found) !== null);
+
   await host.mutate("deleteSession", { id: show.id });
   show = null;
   check(
