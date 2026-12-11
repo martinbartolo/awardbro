@@ -1,4 +1,4 @@
-import { QueryClient } from "@tanstack/react-query";
+import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { createTRPCClient } from "@trpc/client";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -63,14 +63,30 @@ const invalidated = () =>
     .map(([name]) => name)
     .sort();
 
+/** The show's version in the cached show queries */
+const VERSION = 7;
+
 /** Caches every query afresh, none of them marked for fetching again */
 const resetCache = () => {
   queryClient.clear();
-  // What's cached doesn't matter, only which queries an event marks for fetching again
+  // What's cached doesn't matter, only which queries an event marks for fetching again, and the
+  // version of the show queries
   for (const key of Object.values(queries)) {
-    queryClient.setQueryData([...key], {});
+    queryClient.setQueryData([...key], { version: VERSION });
+  }
+  // The page shows its show (an observer, as a mounted component has), so its version counts
+  for (const key of [queries.show, queries.activeCategory]) {
+    show([...key]);
   }
 };
+
+/** Watches a query as a mounted component does, without ever answering a fetch */
+const show = (queryKey: readonly unknown[]) =>
+  new QueryObserver(queryClient, {
+    queryKey,
+    queryFn: () => new Promise(() => undefined),
+    staleTime: Infinity,
+  }).subscribe(() => undefined);
 
 let stops: (() => void)[] = [];
 
@@ -124,20 +140,115 @@ describe("connectShowEvents", () => {
     expect(stream().url).toBe("/api/shows/K7QF/events?votes=0");
   });
 
-  it.each([
-    ["open", true],
-    ["open", false],
-    ["show", true],
-  ])(
-    "fetches the whole show again straight away on %s (live counts: %s)",
-    (type, liveCounts) => {
-      connect(liveCounts);
+  it("fetches the whole show again straight away on a host action", () => {
+    connect(true);
 
-      stream().emit(type, {});
+    stream().emit("show", {});
+
+    expect(invalidated()).toEqual(WHOLE_SHOW);
+  });
+
+  describe("when the stream opens", () => {
+    it("fetches nothing on a phone that holds the show's version", () => {
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+      vi.advanceTimersByTime(60_000);
+
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("fetches only the live counts on a page that holds the show's version", () => {
+      connect(true);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+
+      expect(invalidated()).toEqual(["categoryA", "categoryB"]);
+    });
+
+    it.each([true, false])(
+      "fetches the whole show once the show has moved on (live counts: %s)",
+      liveCounts => {
+        connect(liveCounts);
+
+        stream().emit("open");
+        stream().emit("version", { version: VERSION + 1 });
+
+        expect(invalidated()).toEqual(WHOLE_SHOW);
+      },
+    );
+
+    it("fetches the whole show when one of its show queries is from another version", () => {
+      queryClient.setQueryData([...queries.activeCategory], {
+        version: VERSION - 1,
+      });
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
 
       expect(invalidated()).toEqual(WHOLE_SHOW);
-    },
-  );
+    });
+
+    it("fetches the whole show when the page holds no show yet", () => {
+      queryClient.removeQueries({ queryKey: [...queries.show] });
+      queryClient.removeQueries({ queryKey: [...queries.activeCategory] });
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+
+      expect(invalidated()).toEqual(["categoryA", "categoryB", "myVotes"]);
+    });
+
+    it("ignores a show the page no longer shows, such as another show opened earlier", () => {
+      const other = trpc.award.getSession.queryKey({ code: "WXYZ" });
+      queryClient.setQueryData([...other], { version: VERSION - 3 });
+      const earlier = trpc.award.getSession.queryKey({ code: "K7QF" });
+      queryClient.setQueryData([...earlier], { version: VERSION - 1 });
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("fetches the voter's own votes again if their last fetch failed", () => {
+      void queryClient.invalidateQueries({ queryKey: [...queries.myVotes] });
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+
+      expect(invalidated()).toEqual(["myVotes"]);
+    });
+
+    it("fetches the whole show when the stream doesn't say the version (an older server)", () => {
+      connect(false);
+
+      stream().emit("open");
+      vi.advanceTimersByTime(2_900);
+      expect(invalidated()).toEqual([]);
+      vi.advanceTimersByTime(100);
+
+      expect(invalidated()).toEqual(WHOLE_SHOW);
+    });
+
+    it.each([null, "seven"])(
+      "fetches the whole show when the stream can't say the version (%s)",
+      version => {
+        connect(false);
+
+        stream().emit("open");
+        stream().emit("version", { version });
+
+        expect(invalidated()).toEqual(WHOLE_SHOW);
+      },
+    );
+  });
 
   it("spreads a phone's fetch after a host action over a second", () => {
     connect(false);
@@ -245,6 +356,7 @@ describe("connectShowEvents", () => {
     it("fetches nothing while the stream is open", () => {
       connect(true);
       stream().emit("open");
+      stream().emit("version", { version: VERSION });
       resetCache();
 
       vi.advanceTimersByTime(60_000);
@@ -295,6 +407,7 @@ describe("connectShowEvents", () => {
     it("closes the stream after a minute hidden, and fetches nothing meanwhile", () => {
       connect(true);
       stream().emit("open");
+      stream().emit("version", { version: VERSION });
       resetCache();
 
       setHidden(true);
@@ -306,7 +419,7 @@ describe("connectShowEvents", () => {
       expect(invalidated()).toEqual([]);
     });
 
-    it("connects again when shown, and fetches the whole show once open", () => {
+    it("connects again when shown, and fetches the whole show once open if it changed", () => {
       connect(false);
       setHidden(true);
       vi.advanceTimersByTime(60_000);
@@ -317,6 +430,7 @@ describe("connectShowEvents", () => {
       expect(stream().url).toBe("/api/shows/K7QF/events?votes=0");
       expect(invalidated()).toEqual([]);
       stream().emit("open");
+      stream().emit("version", { version: VERSION + 1 });
       expect(invalidated()).toEqual(WHOLE_SHOW);
     });
 

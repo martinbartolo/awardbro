@@ -4,9 +4,14 @@ import {
   type QueryFilters,
   type QueryKey,
 } from "@tanstack/react-query";
+import { type inferRouterOutputs } from "@trpc/server";
 import { type TRPCOptionsProxy } from "@trpc/tanstack-react-query";
 
 import { type AppRouter } from "~/server/api/root";
+
+type Outputs = inferRouterOutputs<AppRouter>["award"];
+/** The queries with the show's version: every show page holds one of them */
+type ShowData = Outputs["getSession"] | Outputs["getActiveCategory"];
 
 /** How often a page fetches the show while it can't get live events */
 export const FALLBACK_REFETCH_MS = 30_000;
@@ -18,20 +23,29 @@ const MAX_RECONNECTS = 5;
 const SPREAD_MS = 1_000;
 /** A tab hidden this long closes its stream until it's shown again */
 const HIDDEN_CLOSE_MS = 60_000;
+/**
+ * A stream that opens without saying the show's version this soon is from a server that doesn't
+ * (an older deployment, after a rollback), so the page fetches everything, as such pages did
+ */
+const VERSION_WAIT_MS = 3_000;
 
 /**
  * Keeps a page's queries for a show up to date from the show's live events
  * (`/api/shows/<code>/events`, see "Live updates" in docs/architecture.md):
  *
- * - When the stream opens or reopens, and on a `show` event, the page fetches all its queries for
- *   the show again: the show, live counts and the voter's own votes.
+ * - On a `show` event, the page fetches all its queries for the show again: the show, live counts
+ *   and the voter's own votes.
+ * - When the stream opens or reopens, its first event says the show's version. If the page's
+ *   show is from another version, it missed a change while it wasn't listening, and fetches
+ *   everything; otherwise only the live counts (votes don't change the version). Straight after
+ *   the page loads, it's almost always up to date.
  * - With `liveCounts` (the big screen and the run view), a `votes` event fetches that category's
  *   count again. Without it, the server leaves `votes` events out.
  * - With `crowd` (voters' phones, one of many identical pages), fetches after a host action are
  *   spread over a second, so a room full of phones doesn't fetch at once.
  * - While the stream isn't open, the page fetches the show every 30 s instead (if it's visible).
  * - A tab hidden for a minute closes its stream, so the server can stop listening to the
- *   database, and connects again (fetching everything) when it's shown.
+ *   database, and connects again when it's shown (fetching what changed meanwhile).
  * - While one of the page's own actions is on its way, the query it changed is fetched once it
  *   has settled, so a fetch never undoes what the page already shows (see optimistic.ts).
  *
@@ -106,6 +120,24 @@ export function connectShowEvents({
     }
   });
 
+  /**
+   * Whether every query of this show the page shows is of this version (and it shows one). Not
+   * ones it no longer shows (another show opened earlier in the tab): they aren't fetched again.
+   */
+  const holdsVersion = (version: number) => {
+    const shows = [
+      ...queryClient.getQueriesData<ShowData>({
+        ...trpc.award.getSession.queryFilter({ code }),
+        type: "active",
+      }),
+      ...queryClient.getQueriesData<ShowData>({
+        ...trpc.award.getActiveCategory.queryFilter({ code }),
+        type: "active",
+      }),
+    ].map(([, data]) => data);
+    return shows.length > 0 && shows.every(data => data?.version === version);
+  };
+
   const refetchShow = () => {
     fetchAgain(trpc.award.getSession.queryFilter());
     fetchAgain(trpc.award.getActiveCategory.queryFilter());
@@ -124,21 +156,42 @@ export function connectShowEvents({
   let source: EventSource | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
+  let versionWait: ReturnType<typeof setTimeout> | undefined;
 
   /** Closed while the tab has been hidden a while, see `pause` */
   let paused = false;
 
   const connect = () => {
     source = new EventSourceImpl(url);
-    // Changes made while the page wasn't listening (before it connected, or between streams)
+    // Changes made while the page wasn't listening (before it connected, or between streams):
+    // the stream's first event says the show's version (null if the server couldn't read it)
     source.addEventListener("open", () => {
       failures = 0;
-      refetchShow();
+      clearTimeout(versionWait);
+      versionWait = setTimeout(refetchShow, VERSION_WAIT_MS);
+    });
+    source.addEventListener("version", event => {
+      clearTimeout(versionWait);
+      const version = eventField(event, "version");
+      if (typeof version !== "number" || !holdsVersion(version)) {
+        refetchShow();
+        return;
+      }
+      // Votes may have come in meanwhile
+      if (liveCounts) fetchAgain(trpc.award.getCategory.queryFilter());
+      // The voter's own votes change only from this device, but a fetch of them may have failed
+      // (a vote whose answer was lost while the phone was offline)
+      const myVotes = trpc.award.getMyVotes.queryFilter();
+      const missed = queryClient
+        .getQueryCache()
+        .findAll(myVotes)
+        .some(q => q.state.isInvalidated || q.state.status === "error");
+      if (missed) fetchAgain(myVotes);
     });
     source.addEventListener("show", () => afterHostAction());
     source.addEventListener("votes", event => {
-      const categoryId = parseCategoryId(event);
-      if (categoryId) refetchCount(categoryId);
+      const categoryId = eventField(event, "categoryId");
+      if (typeof categoryId === "string") refetchCount(categoryId);
     });
     source.addEventListener("error", () => {
       if (source?.readyState !== EventSourceImpl.CLOSED || stopped) return;
@@ -159,13 +212,14 @@ export function connectShowEvents({
 
   // A stream keeps the server listening to the database, so it can't sleep. A tab hidden for a
   // while (left open in the background, a locked phone) closes its stream, and connects again
-  // when it's shown: the stream's `open` fetches everything it missed. A quick switch away and
-  // back keeps it.
+  // when it's shown: the stream's first event says whether it missed anything. A quick switch
+  // away and back keeps it.
   let hiding: ReturnType<typeof setTimeout> | undefined;
   const pause = () => {
     // A page that has given up (a deleted show) has nothing to connect again
     paused = failures <= MAX_RECONNECTS;
     clearTimeout(retry);
+    clearTimeout(versionWait);
     source?.close();
   };
   const onVisibilityChange = () => {
@@ -184,6 +238,7 @@ export function connectShowEvents({
     stopped = true;
     stopWaiting();
     clearTimeout(retry);
+    clearTimeout(versionWait);
     clearTimeout(hiding);
     clearInterval(fallback);
     page?.removeEventListener("visibilitychange", onVisibilityChange);
@@ -191,13 +246,13 @@ export function connectShowEvents({
   };
 }
 
-/** A `votes` event's category */
-const parseCategoryId = (event: Event) => {
+/** A field of an event's JSON data, if it has one */
+const eventField = (event: Event, field: string) => {
   try {
-    const data = JSON.parse((event as MessageEvent<string>).data) as {
-      categoryId?: unknown;
-    };
-    return typeof data.categoryId === "string" ? data.categoryId : undefined;
+    const data: unknown = JSON.parse((event as MessageEvent<string>).data);
+    return typeof data === "object" && data !== null
+      ? (data as Record<string, unknown>)[field]
+      : undefined;
   } catch {
     return undefined;
   }
