@@ -91,6 +91,9 @@ export const createCallerFactory = t.createCallerFactory;
  */
 export const createTRPCRouter = t.router;
 
+/** A procedure slower than this is logged in production, where the others aren't */
+const SLOW_MS = 1000;
+
 /**
  * Middleware for timing procedure execution and adding an artificial delay in development.
  *
@@ -109,9 +112,15 @@ const timingMiddleware = t.middleware(async ({ next, path }) => {
 
   const result = await next();
 
-  const end = Date.now();
-  // eslint-disable-next-line no-console
-  console.log(`[TRPC] ${path} took ${end - start}ms to execute`);
+  // Every call in development. In production only slow ones: a line per call is CPU and log
+  // volume on every request of a show, for timings Vercel records anyway.
+  const ms = Date.now() - start;
+  if (t._config.isDev) {
+    // eslint-disable-next-line no-console
+    console.log(`[TRPC] ${path} took ${ms}ms to execute`);
+  } else if (ms > SLOW_MS) {
+    console.warn(`[TRPC] ${path} took ${ms}ms to execute`);
+  }
 
   return result;
 });
