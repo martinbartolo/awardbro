@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { type AppRouter } from "~/server/api/root";
 
+import { optimistic } from "./optimistic";
 import { connectShowEvents, keepLaterShow } from "./show-events";
 
 /** Stands in for the browser's EventSource: the test sends its events */
@@ -305,6 +306,36 @@ describe("connectShowEvents", () => {
       expect(invalidated()).toEqual([]);
 
       vi.advanceTimersByTime(1_000);
+      expect(invalidated()).toEqual(["myVotes"]);
+    });
+
+    it("fetches the voter's own votes once their vote settles, when the host removed votes meanwhile", async () => {
+      connect(false);
+      // A vote on its way, which keeps its change without fetching once the server takes it
+      let finish!: () => void;
+      const done = new Promise<void>(resolve => (finish = resolve));
+      const vote = queryClient
+        .getMutationCache()
+        .build(queryClient, {
+          ...optimistic<string, unknown, Error>({
+            queryClient,
+            queryKey: [...queries.myVotes],
+            change: (_before, nominationId) => [{ nominationId, rank: null }],
+            refetch: false,
+            onError: () => undefined,
+          }),
+          mutationFn: () => done,
+        })
+        .execute("dune");
+      await vi.advanceTimersByTimeAsync(10);
+
+      // The host resets the votes: the server may have taken the vote before the reset
+      showEvent(VERSION + 1, { votesRemoved: true });
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(invalidated()).toEqual([]);
+
+      finish();
+      await vote;
       expect(invalidated()).toEqual(["myVotes"]);
     });
 
