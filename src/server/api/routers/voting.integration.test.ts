@@ -620,6 +620,7 @@ describe("the vote page's show", () => {
       aggregateOf: [{ id: show.aggregate.id, name: "Overall" }],
     });
     // Only these fields: no score, place or votes
+    expect(category).not.toHaveProperty("_count");
     expect(
       [...(category?.nominations ?? [])].sort((a, b) =>
         a.name.localeCompare(b.name),
@@ -638,6 +639,39 @@ describe("the vote page's show", () => {
       voter.api.getActiveCategory({ code: "ZZZZ" }),
       "NOT_FOUND",
     );
+  });
+
+  it("says when nobody has voted yet while voting is open, so phones know they haven't", async () => {
+    const noVotesYet = async () => (await seen()).category?.noVotesYet;
+    await open(host, show.normal.id);
+    expect(await noVotesYet()).toBe(true);
+
+    await voteFor("Dune", visitor());
+    expect(await noVotesYet()).toBe(false);
+
+    // Back on the big screen later, it still has its votes
+    await open(host, show.ranking.id);
+    expect(await noVotesYet()).toBe(true);
+    await open(host, show.normal.id);
+    expect(await noVotesYet()).toBe(false);
+
+    await host.api.resetCategoryVotes({ categoryId: show.normal.id });
+    expect(await noVotesYet()).toBe(true);
+  });
+
+  it("never says it once voting has closed, or for an aggregate", async () => {
+    const noVotesYet = async () => (await seen()).category?.noVotesYet;
+    await open(host, show.normal.id);
+    await setStage(host, show.normal.id, "closed");
+    expect((await seen()).category?.id).toBe(show.normal.id);
+    expect(await noVotesYet()).toBe(false);
+    await reveal(host, show.normal.id);
+    expect(await noVotesYet()).toBe(false);
+
+    await reveal(host, show.ranking.id);
+    await reveal(host, show.aggregate.id);
+    expect((await seen()).category?.id).toBe(show.aggregate.id);
+    expect(await noVotesYet()).toBe(false);
   });
 });
 

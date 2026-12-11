@@ -1,6 +1,7 @@
 import "server-only";
 
 import { type Prisma, type PrismaClient } from "~/generated/prisma/client";
+import { votingHasClosed } from "~/lib/stages";
 
 /**
  * Categories in the show's running order. Positions only tie if code from before them added a
@@ -18,9 +19,13 @@ export const runningOrder = [
  * on the big screen with its nominations. Nothing per device and no scores, so every phone gets
  * the same, and the live events can push it to them all (event-hub.ts). Null if there's no such
  * show.
+ *
+ * `noVotesYet` says that voting is open and nobody had voted when this was read, so a phone that
+ * sees the category open knows it has no votes of its own there without asking. It says no more
+ * than the live count, which is public while voting is open.
  */
 export const readActiveCategory = async (
-  client: Pick<PrismaClient, "session">,
+  client: Pick<PrismaClient, "session" | "vote">,
   where: { code: string } | { id: string },
 ) => {
   const show = await client.session.findUnique({
@@ -60,10 +65,19 @@ export const readActiveCategory = async (
   const about = { name: show.name, version: show.version };
   if (!onScreen) return { ...about, category: null };
   const { sourceCategories, ...category } = onScreen;
+  // Only while voting is open, and by the first vote found, so it reads only this category's
+  const noVotesYet =
+    category.type !== "AGGREGATE" &&
+    !votingHasClosed(category) &&
+    !(await client.vote.findFirst({
+      where: { nomination: { categoryId: category.id } },
+      select: { id: true },
+    }));
   return {
     ...about,
     category: {
       ...category,
+      noVotesYet,
       // An aggregate's results are up only once every category it adds up is revealed, as the
       // big screen shows them
       revealed:
