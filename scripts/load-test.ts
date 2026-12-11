@@ -35,7 +35,7 @@ import { monitorEventLoopDelay } from "node:perf_hooks";
 import pg from "pg";
 
 import type { AppRouter } from "../src/server/api/root";
-import type { ShowEvent } from "../src/server/events";
+import type { PageEvent } from "../src/server/events";
 
 type Inputs = inferRouterInputs<AppRouter>["award"];
 type Outputs = inferRouterOutputs<AppRouter>["award"];
@@ -335,6 +335,7 @@ let openStreams = 0;
 /**
  * Listens to the show's events as EventSource would, connecting again when the stream ends.
  * `onOpen` runs on each stream's first event, with the show's version, as the pages check then.
+ * A phone's (`votes` false) asks for the show in its show events, as the vote page does.
  */
 function listen(
   who: Person,
@@ -343,9 +344,9 @@ function listen(
   votes: boolean,
   /** With the show's version, from the stream's first event (undefined if it couldn't say) */
   onOpen: (version: number | undefined) => void,
-  onEvent: (event: ShowEvent) => void,
+  onEvent: (event: PageEvent) => void,
 ) {
-  const url = `${options.base}/api/shows/${code}/events${votes ? "" : "?votes=0"}`;
+  const url = `${options.base}/api/shows/${code}/events${votes ? "" : "?votes=0&show=1"}`;
   const open = timing("stream opens");
 
   void (async () => {
@@ -383,7 +384,14 @@ function listen(
               };
               onOpen(version ?? undefined);
             }
-            if (type === "show") onEvent({ type });
+            if (type === "show") {
+              // The show comes in SuperJSON, which for it is plain JSON (as the API's answers)
+              const { show, ...rest } = JSON.parse(data ?? "{}") as {
+                show?: { json: Outputs["getActiveCategory"] };
+                votesRemoved?: true;
+              };
+              onEvent({ type, ...rest, ...(show && { show: show.json }) });
+            }
             if (type === "votes" && data) {
               const { categoryId } = JSON.parse(data) as { categoryId: string };
               onEvent({ type, categoryId });
@@ -712,8 +720,8 @@ async function voter(index: number) {
       { path: "getMyVotes", input: { categoryId } },
     ]).catch(() => undefined);
 
-  // What the phone does when it hears of a change: fetch the show and its own votes (one
-  // request), then vote once if a category has just opened
+  // What the phone does when it hears of a change it wasn't given: fetch the show and its own
+  // votes (one request), then take the show
   const refresh = async (reason: Reason | undefined) => {
     if (stopped()) return;
     const tag = reason && ({ page: "phone", reason } satisfies Tag);
@@ -732,7 +740,14 @@ async function voter(index: number) {
       ([result]) => result,
       () => undefined,
     );
-    if (!page) return;
+    if (page) await take(page, reason);
+  };
+
+  // Shows the show, and votes once if a category has just opened
+  const take = async (
+    page: Outputs["getActiveCategory"],
+    reason: Reason | undefined,
+  ) => {
     held = page.version;
     const active = page.category;
     const next = active && active.type !== "AGGREGATE" ? active.id : undefined;
@@ -807,8 +822,24 @@ async function voter(index: number) {
       // Up to date: nothing to fetch (show-events.ts)
       else if (version !== held) void refresh("on stream open");
     },
-    () => {
+    event => {
+      if (event.type !== "show") return;
       heard(who);
+      // The show in the event: nothing to fetch, unless the host removed votes (show-events.ts)
+      if ("show" in event) {
+        // Unless the phone holds a later one
+        if (held === undefined || held <= event.show.version) {
+          void take(event.show, "after host action");
+        }
+        if (event.votesRemoved && activeId) {
+          const categoryId = activeId;
+          setTimeout(
+            () => void fetchMyVotes("after host action", categoryId),
+            random(1000),
+          );
+        }
+        return;
+      }
       // Phones spread their fetches over a second after a host action (`crowd`)
       setTimeout(() => void refresh("after host action"), random(1000));
     },
