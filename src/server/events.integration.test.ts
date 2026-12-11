@@ -692,7 +692,7 @@ describe("the event stream", () => {
     // Read to the end of the stream
     const text = await readUntil(response, () => false);
 
-    expect(text).toContain(": ping\n\n");
+    expect(text).toContain("event: ping\ndata: {}\n\n");
     expect(hub.size).toBe(0);
   });
 

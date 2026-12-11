@@ -26,6 +26,12 @@ const SPREAD_MS = 1_000;
 /** A tab hidden this long closes its stream until it's shown again */
 const HIDDEN_CLOSE_MS = 60_000;
 /**
+ * A stream that has sent nothing for this long has died without saying so (a phone that changed
+ * networks, or was locked): the server sends a `ping` every 20 s (`HEARTBEAT_MS` in
+ * event-stream.ts)
+ */
+const SILENT_MS = 45_000;
+/**
  * A stream that opens without saying the show's version this soon is from a server that doesn't
  * (an older deployment, after a rollback), so the page fetches everything, as such pages did
  */
@@ -48,8 +54,11 @@ const VERSION_WAIT_MS = 3_000;
  * - With `crowd` (voters' phones, one of many identical pages), fetches after a host action are
  *   spread over a second, so a room full of phones doesn't fetch at once.
  * - While the stream isn't open, the page fetches the show every 30 s instead (if it's visible).
+ *   An open stream that has sent nothing for 45 s, not even its 20 s ping, has died without saying
+ *   so (a phone that changed networks or was locked): the page connects again.
  * - A tab hidden for a minute closes its stream, so the server can stop listening to the
- *   database, and connects again when it's shown (fetching what changed meanwhile).
+ *   database, and connects again when it's shown (fetching what changed meanwhile), even if a
+ *   locked phone froze the page before it closed it.
  * - While one of the page's own actions is on its way, the query it changed is fetched once it
  *   has settled, so a fetch never undoes what the page already shows (see optimistic.ts).
  *
@@ -204,8 +213,24 @@ export function connectShowEvents({
   let failures = 0;
   let versionWait: ReturnType<typeof setTimeout> | undefined;
 
+  /**
+   * When the stream last sent anything, and whether it pings (a server from before pings, after
+   * a rollback, sends them as comments, which the page can't see)
+   */
+  let heard = 0;
+  let pings = false;
+  const hear = () => {
+    heard = Date.now();
+  };
+
   const connect = () => {
     source = new EventSourceImpl(url);
+    hear();
+    pings = false;
+    source.addEventListener("ping", () => (pings = true));
+    for (const type of ["open", "ping", "version", "show", "votes"]) {
+      source.addEventListener(type, hear);
+    }
     // Changes made while the page wasn't listening (before it connected, or between streams):
     // the stream's first event says the show's version (null if the server couldn't read it)
     source.addEventListener("open", () => {
@@ -258,17 +283,20 @@ export function connectShowEvents({
   const page = typeof document === "undefined" ? undefined : document;
   const isHidden = () => page?.hidden ?? false;
 
+  // While the page is shown: without a stream, it fetches the show now and then; with one that
+  // has gone silent, it connects again
   const fallback = setInterval(() => {
-    const listening = source?.readyState === EventSourceImpl.OPEN;
-    if (!listening && !isHidden()) refetchShow();
+    if (isHidden()) return;
+    if (source?.readyState !== EventSourceImpl.OPEN) refetchShow();
+    else if (silent()) reconnect();
   }, FALLBACK_REFETCH_MS);
 
   // A stream keeps the server listening to the database, so it can't sleep. A tab hidden for a
   // while (left open in the background, a locked phone) closes its stream, and connects again
   // when it's shown: the stream's first event says whether it missed anything. A quick switch
-  // away and back keeps it. A locked phone freezes the page, so the close may not have run by
-  // the time it's shown again (and its stream may have died without saying so): the time it was
-  // hidden decides, not the timer.
+  // away and back keeps it, unless the stream went silent meanwhile. A locked phone freezes the
+  // page, so the close may not have run by the time it's shown again: the time it was hidden
+  // decides, not the timer.
   let hiding: ReturnType<typeof setTimeout> | undefined;
   let hiddenAt: number | undefined;
   const pause = () => {
@@ -276,6 +304,16 @@ export function connectShowEvents({
     clearTimeout(versionWait);
     source?.close();
   };
+  /** Closes the stream and opens a new one, unless the page has given up (a deleted show) */
+  const reconnect = () => {
+    pause();
+    if (failures <= MAX_RECONNECTS) connect();
+  };
+  /** An open stream that pings has sent nothing for a while: it died without saying so */
+  const silent = () =>
+    pings &&
+    source?.readyState === EventSourceImpl.OPEN &&
+    Date.now() - heard >= SILENT_MS;
   const onVisibilityChange = () => {
     clearTimeout(hiding);
     if (isHidden()) {
@@ -286,10 +324,7 @@ export function connectShowEvents({
     const away =
       hiddenAt !== undefined && Date.now() - hiddenAt >= HIDDEN_CLOSE_MS;
     hiddenAt = undefined;
-    if (!away) return;
-    pause();
-    // A page that has given up (a deleted show) has nothing to connect again
-    if (failures <= MAX_RECONNECTS) connect();
+    if (away || silent()) reconnect();
   };
   page?.addEventListener("visibilitychange", onVisibilityChange);
   onVisibilityChange();

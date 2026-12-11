@@ -102,6 +102,14 @@ const failed = (queryKey: readonly unknown[]) =>
     .find({ queryKey: [...queryKey], exact: true })
     ?.setState({ status: "error", error: new Error("Offline") });
 
+/** Lets time pass on a live stream, which the server pings every 20 s */
+const alive = (ms: number) => {
+  for (let left = ms; left > 0; left -= 20_000) {
+    vi.advanceTimersByTime(Math.min(left, 20_000));
+    stream().emit("ping", {});
+  }
+};
+
 let stops: (() => void)[] = [];
 
 /** Connects as the big screen or run view (`liveCounts`), or as a voter's phone (`crowd`) */
@@ -566,6 +574,42 @@ describe("connectShowEvents", () => {
       vi.advanceTimersByTime(1_000);
       expect(invalidated()).toEqual(WHOLE_SHOW);
     });
+
+    it("keeps a stream the server pings", () => {
+      connect(true);
+      stream().emit("open");
+
+      alive(10 * 60_000);
+
+      expect(FakeEventSource.opened).toHaveLength(1);
+    });
+
+    it("connects again when the stream goes silent (it died without saying so), and fetches only if the show changed", () => {
+      connect(false);
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+      resetCache();
+      const dead = stream();
+      alive(20_000);
+
+      // Checked every 30 s: silent for 45 s by the check at 90 s
+      vi.advanceTimersByTime(70_000);
+
+      expect(dead.readyState).toBe(FakeEventSource.CLOSED);
+      expect(FakeEventSource.opened).toHaveLength(2);
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("keeps a quiet stream from a server that doesn't send ping events (after a rollback)", () => {
+      connect(true);
+      stream().emit("open");
+
+      vi.advanceTimersByTime(10 * 60_000);
+
+      expect(FakeEventSource.opened).toHaveLength(1);
+    });
   });
 
   describe("in a hidden tab", () => {
@@ -590,9 +634,9 @@ describe("connectShowEvents", () => {
       stream().emit("open");
 
       setHidden(true);
-      vi.advanceTimersByTime(59_000);
+      alive(59_000);
       setHidden(false);
-      vi.advanceTimersByTime(60_000);
+      alive(60_000);
 
       expect(stream().readyState).toBe(FakeEventSource.OPEN);
       expect(FakeEventSource.opened).toHaveLength(1);
@@ -646,6 +690,36 @@ describe("connectShowEvents", () => {
       stream().emit("open");
       stream().emit("version", { version: VERSION });
       expect(invalidated()).toEqual([]);
+    });
+
+    it("connects again when shown after a short lock if the stream went silent", () => {
+      connect(false);
+      stream().emit("open");
+      alive(40_000);
+      // The phone is locked: the stream died, and no timer runs
+      vi.advanceTimersByTime(10_000);
+      setHidden(true);
+      vi.setSystemTime(Date.now() + 40_000);
+      setHidden(false);
+
+      expect(FakeEventSource.opened).toHaveLength(2);
+    });
+
+    it("waits out its reconnect delay when shown after a quick switch", () => {
+      connect(false);
+      stream().emit("open");
+      alive(20_000);
+      stream().readyState = FakeEventSource.CLOSED;
+      stream().emit("error");
+
+      setHidden(true);
+      vi.advanceTimersByTime(5_000);
+      vi.setSystemTime(Date.now() + 50_000);
+      setHidden(false);
+
+      expect(FakeEventSource.opened).toHaveLength(1);
+      vi.advanceTimersByTime(20_000);
+      expect(FakeEventSource.opened).toHaveLength(2);
     });
 
     it("doesn't connect again when shown after giving up (a deleted show)", () => {
