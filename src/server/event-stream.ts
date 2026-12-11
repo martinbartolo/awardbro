@@ -13,7 +13,10 @@ import { type PageEvent } from "~/server/events";
  */
 const STREAM_MS = 280_000;
 const STREAM_JITTER_MS = 60_000;
-/** A comment line this often keeps proxies from closing a quiet stream */
+/**
+ * A `ping` event this often keeps proxies from closing a quiet stream, and tells the page its
+ * stream is alive (`SILENT_MS` in show-events.ts)
+ */
 const HEARTBEAT_MS = 20_000;
 /**
  * How soon `EventSource` connects again after the stream ends: 1–2 s, at random, so pages whose
@@ -25,7 +28,7 @@ const retryMs = () => 1_000 + Math.round(Math.random() * 1_000);
 const MAX_QUEUED = 100;
 
 const encoder = new TextEncoder();
-const PING = encoder.encode(": ping\n\n");
+const PING = encoder.encode("event: ping\ndata: {}\n\n");
 
 /** One Server-Sent Event, with its data as JSON */
 const encodeEvent = (type: string, data: unknown) =>
