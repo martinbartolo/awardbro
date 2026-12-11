@@ -50,8 +50,9 @@ const queries = {
   show: trpc.award.getSession.queryKey({ code: "K7QF", bigScreen: true }),
   // The vote page's
   activeCategory: trpc.award.getActiveCategory.queryKey({ code: "K7QF" }),
-  categoryA: trpc.award.getCategory.queryKey({ id: "a" }),
-  categoryB: trpc.award.getCategory.queryKey({ id: "b" }),
+  // The live counts of categories a and b
+  countA: trpc.award.getLiveCount.queryKey({ categoryId: "a" }),
+  countB: trpc.award.getLiveCount.queryKey({ categoryId: "b" }),
   myVotes: trpc.award.getMyVotes.queryKey({ categoryId: "a" }),
   // The homepage's room code lookup, which no event is about
   findShow: trpc.award.findShow.queryKey({ code: "K7QF" }),
@@ -112,13 +113,7 @@ const connect = (liveCounts: boolean) => {
 /** The most recent stream */
 const stream = () => FakeEventSource.opened.at(-1)!;
 
-const WHOLE_SHOW = [
-  "activeCategory",
-  "categoryA",
-  "categoryB",
-  "myVotes",
-  "show",
-];
+const WHOLE_SHOW = ["activeCategory", "countA", "countB", "myVotes", "show"];
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -170,7 +165,7 @@ describe("connectShowEvents", () => {
       stream().emit("open");
       stream().emit("version", { version: VERSION });
 
-      expect(invalidated()).toEqual(["categoryA", "categoryB"]);
+      expect(invalidated()).toEqual(["countA", "countB"]);
     });
 
     it.each([true, false])(
@@ -205,7 +200,7 @@ describe("connectShowEvents", () => {
       stream().emit("open");
       stream().emit("version", { version: VERSION });
 
-      expect(invalidated()).toEqual(["categoryA", "categoryB", "myVotes"]);
+      expect(invalidated()).toEqual(["countA", "countB", "myVotes"]);
     });
 
     it("ignores a show the page no longer shows, such as another show opened earlier", () => {
@@ -315,7 +310,8 @@ describe("connectShowEvents", () => {
 
     it("takes a show without a version, from a server before versions (after a rollback)", () => {
       connect(false);
-      const { version: _version, ...unversioned } = phoneShow(VERSION + 1);
+      const { name, category } = phoneShow(VERSION + 1);
+      const unversioned = { name, category };
 
       queryClient.setQueryData([...queries.activeCategory], unversioned);
 
@@ -343,12 +339,67 @@ describe("connectShowEvents", () => {
     });
   });
 
-  it("fetches only the category's live count again on a votes event", () => {
-    connect(true);
+  describe("on a votes event", () => {
+    it("shows the live count it carries, and fetches nothing", async () => {
+      connect(true);
 
-    stream().emit("votes", { categoryId: "a" });
+      stream().emit("votes", { categoryId: "a", count: 5 });
+      await vi.advanceTimersByTimeAsync(0);
 
-    expect(invalidated()).toEqual(["categoryA"]);
+      expect(queryClient.getQueryData(queries.countA)).toEqual({ count: 5 });
+      expect(queryClient.getQueryData(queries.countB)).toEqual({
+        version: VERSION,
+      });
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("shows a count that's now hidden (after the reveal) without fetching it", async () => {
+      connect(true);
+
+      stream().emit("votes", { categoryId: "a", count: null });
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(queryClient.getQueryData(queries.countA)).toEqual({ count: null });
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("keeps no count for a category the page doesn't show", async () => {
+      connect(true);
+
+      stream().emit("votes", { categoryId: "c", count: 5 });
+      await vi.advanceTimersByTimeAsync(0);
+
+      const countC = trpc.award.getLiveCount.queryKey({ categoryId: "c" });
+      expect(queryClient.getQueryData(countC)).toBeUndefined();
+    });
+
+    it("fetches only the category's live count again without one (an older server)", () => {
+      connect(true);
+
+      stream().emit("votes", { categoryId: "a" });
+
+      expect(invalidated()).toEqual(["countA"]);
+    });
+
+    it("cancels a fetch of it on its way, which may have started before the vote", async () => {
+      connect(true);
+      let answer!: (live: { count: number }) => void;
+      const fetching = queryClient
+        .fetchQuery({
+          queryKey: queries.countA,
+          queryFn: () => new Promise(resolve => (answer = resolve)),
+          staleTime: 0,
+        })
+        .catch(() => undefined);
+
+      stream().emit("votes", { categoryId: "a", count: 5 });
+      await vi.advanceTimersByTimeAsync(0);
+      answer({ count: 4 });
+      await fetching;
+
+      expect(queryClient.getQueryData(queries.countA)).toEqual({ count: 5 });
+      expect(invalidated()).toEqual([]);
+    });
   });
 
   it("fetches nothing on a votes event without a category", () => {
@@ -383,8 +434,8 @@ describe("connectShowEvents", () => {
       // Everything else straight away
       expect(invalidated()).toEqual([
         "activeCategory",
-        "categoryA",
-        "categoryB",
+        "countA",
+        "countB",
         "myVotes",
       ]);
 
@@ -402,8 +453,8 @@ describe("connectShowEvents", () => {
 
       expect(invalidated()).toEqual([
         "activeCategory",
-        "categoryA",
-        "categoryB",
+        "countA",
+        "countB",
         "show",
       ]);
     });
@@ -424,14 +475,14 @@ describe("connectShowEvents", () => {
 
     it("holds a live count it changed until the action settles", async () => {
       connect(true);
-      const finish = startAction(queries.categoryB);
+      const finish = startAction(queries.countB);
       await vi.advanceTimersByTimeAsync(0);
 
       stream().emit("votes", { categoryId: "b" });
       expect(invalidated()).toEqual([]);
 
       await finish();
-      expect(invalidated()).toEqual(["categoryB"]);
+      expect(invalidated()).toEqual(["countB"]);
     });
   });
 

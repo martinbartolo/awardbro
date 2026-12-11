@@ -42,8 +42,9 @@ const VERSION_WAIT_MS = 3_000;
  *   show is from another version, it missed a change while it wasn't listening, and fetches
  *   everything; otherwise only the live counts (votes don't change the version). Straight after
  *   the page loads, it's almost always up to date.
- * - With `liveCounts` (the big screen and the run view), a `votes` event fetches that category's
- *   count again. Without it, the server leaves `votes` events out.
+ * - With `liveCounts` (the big screen and the run view), a `votes` event carries that category's
+ *   live count, which the page shows without fetching (unless the event has none). Without it, the
+ *   server leaves `votes` events out.
  * - With `crowd` (voters' phones, one of many identical pages), fetches after a host action are
  *   spread over a second, so a room full of phones doesn't fetch at once.
  * - While the stream isn't open, the page fetches the show every 30 s instead (if it's visible).
@@ -144,12 +145,25 @@ export function connectShowEvents({
   const refetchShow = () => {
     fetchAgain(trpc.award.getSession.queryFilter());
     fetchAgain(trpc.award.getActiveCategory.queryFilter());
-    fetchAgain(trpc.award.getCategory.queryFilter());
+    fetchAgain(trpc.award.getLiveCount.queryFilter());
     fetchAgain(trpc.award.getMyVotes.queryFilter());
   };
-  // A fetch still on its way may have started before this vote was saved, so it's replaced
-  const refetchCount = (categoryId: string) =>
-    fetchAgain(trpc.award.getCategory.queryFilter({ id: categoryId }));
+
+  /**
+   * Shows the live count a `votes` event carries (null once it's hidden), in the page's query for
+   * it (if it shows that category's), or fetches it if the event has none. A fetch of it still on
+   * its way may have started before the vote was saved, so it's cancelled: the event is newer.
+   */
+  const takeCount = async (categoryId: string, count: unknown) => {
+    const filter = trpc.award.getLiveCount.queryFilter({ categoryId });
+    if (typeof count !== "number" && count !== null) {
+      fetchAgain(filter);
+      return;
+    }
+    if (!queryClient.getQueryCache().find({ ...filter, exact: true })) return;
+    await queryClient.cancelQueries({ ...filter, exact: true });
+    if (!stopped) queryClient.setQueryData(filter.queryKey, { count });
+  };
 
   /** Fetches after a host action, spread out on a phone */
   const afterHostAction = (fetch: () => void) => {
@@ -206,7 +220,7 @@ export function connectShowEvents({
         return;
       }
       // Votes may have come in meanwhile
-      if (liveCounts) fetchAgain(trpc.award.getCategory.queryFilter());
+      if (liveCounts) fetchAgain(trpc.award.getLiveCount.queryFilter());
       // The voter's own votes change only from this device, but a fetch of them may have failed
       // (a vote whose answer was lost while the phone was offline)
       const myVotes = trpc.award.getMyVotes.queryFilter();
@@ -225,8 +239,8 @@ export function connectShowEvents({
       }
     });
     source.addEventListener("votes", event => {
-      const { categoryId } = eventData(event);
-      if (typeof categoryId === "string") refetchCount(categoryId);
+      const { categoryId, count } = eventData(event);
+      if (typeof categoryId === "string") void takeCount(categoryId, count);
     });
     source.addEventListener("error", () => {
       if (source?.readyState !== EventSourceImpl.CLOSED || stopped) return;
