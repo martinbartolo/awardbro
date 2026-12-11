@@ -42,13 +42,13 @@ All work lives in the Linear project **AwardBro** (team `BAR`).
 - **In Progress:** has a branch.
 - **Done:** merged into `dev`. Linear closes the issue automatically from `Fixes BAR-x`.
 
-When you find follow-up work while on an issue, file it as a new Backlog issue instead of widening the PR.
+When you find something else to fix while on an issue, fix it in the same PR if it's small and in or next to the code being changed, even if it was there before, as its own commit listed in the PR. File a new Backlog issue only for separate work: another part of the app, a schema change, a large refactor, or something that waits on something else.
 
 Only mention an issue ID in a PR that actually works on that issue: Linear links every ID it sees and moves it to In Progress.
 
 ### Making a change
 
-The fast checks run all the time; the slow ones run once, on the finished code.
+The fast checks run all the time; the slow ones run once, on the finished code. In Claude Code, `/bar BAR-x` goes through these steps (`.claude/skills/bar`), and `/file-issue` files a new issue with every field filled in.
 
 1. **Branch** from `dev` with the branch name Linear generates (e.g. `martin9oh9/bar-5-…`) and move the issue to In Progress.
 2. **Build it in logical steps, committing each one as it's done.** Write tests for anything that has logic. Before each commit, run `pnpm check` and `pnpm test` (seconds). Each commit builds and makes sense on its own (e.g. "add missing migration step", "catch up schema drift", "document migration rules"). Don't leave the split for the end.
@@ -71,15 +71,15 @@ Commits and PRs never include AI attribution lines ("Generated with Claude Code"
 
 ### Releasing (`dev` → `main`)
 
-Release when a useful set of changes is on `dev` and its preview has been checked. Avoid releasing right before a live show.
+Release when a useful set of changes is on `dev` and its preview has been checked. Avoid releasing right before a live show. In Claude Code, `/release` goes through these steps (`.claude/skills/release`).
 
-1. **Check `dev`'s preview end to end:** create a show, add each category type, vote at phone size, present and reveal, and manage both with and without the password.
+1. **Check `dev`'s preview end to end** with the release check, `node scripts/release-check.ts https://awardbro-git-dev-bartolo.vercel.app`. A host, a co-host, voters and a stranger, each with their own cookies, go through a whole show through the pages and the API: each category type, voting, closing, revealing and the finale, the password, editing and the running order, live events, templates, link previews, the icons and what search engines get. It creates its test shows and deletes them, and every check must pass. Then look at what it can't see (how pages look, the reveal, a phone's layout) in a browser at phone size. Add checks to it with every change hosts or voters can see.
 2. **Open a release PR** from `dev` into `main`, titled `Release YYYY-MM-DD`. The description lists the Linear issues included and anything hosts will notice.
 3. **Check the PR:** CI is green, and if migrations are included, read them once more. They run against production during the build.
 4. **Merge with a merge commit** (not rebase), so `dev` and `main` share history.
 5. **After the deploy:**
    - the Vercel build log shows migrations applied (or "No pending migrations")
-   - awardbro.com loads, and a show can be voted on and presented
+   - the release check passes on production: `node scripts/release-check.ts https://www.awardbro.com`
    - `vercel logs` shows no new errors for about 10 minutes
 6. **If something is wrong:** `vercel rollback` restores the previous production deployment straight away. Then fix forward on `dev`.
 
@@ -88,7 +88,7 @@ Release when a useful set of changes is on `dev` and its preview has been checke
 ### Repository settings
 
 - Squash merges are disabled, so a PR's commits land on `dev` as they are.
-- Branch protection on `dev` and `main` requires two checks: **All checks** (CI) and **Vercel**. CI's first job finds which parts of the repository a PR changed, and each job runs only when it can be affected: lint, types, format and unit tests on any code, config or the schema; migrations and integration tests on the schema and the API (`prisma/`, `src/server`, `src/lib`, `src/test`); end-to-end tests on anything the app is built from. A docs-only PR runs none of them. A change to the workflow, `package.json`, the lockfile or `tsconfig.json` runs them all. "All checks" passes only when every job whose part changed passed, and fails if the changes job gives no clear answer, so it's the only CI check to require. Add a new job to its `needs` and to its list of jobs, and its paths to the filters in `.github/workflows/ci.yml`.
+- Branch protection on `dev` and `main` applies to admins too, so nobody can push to them directly or merge past failing checks. It requires two checks: **All checks** (CI) and **Vercel**. CI's first job finds which parts of the repository a PR changed, and each job runs only when it can be affected: lint, types, format and unit tests on any code, config or the schema; migrations and integration tests on the schema and the API (`prisma/`, `src/server`, `src/lib`, `src/test`); end-to-end tests on anything the app is built from. A docs-only PR runs none of them. A change to the workflow, `package.json`, the lockfile or `tsconfig.json` runs them all. "All checks" passes only when every job whose part changed passed, and fails if the changes job gives no clear answer, so it's the only CI check to require. Add a new job to its `needs` and to its list of jobs, and its paths to the filters in `.github/workflows/ci.yml`.
 - Dependabot opens grouped dependency PRs against `dev` once a month.
 - pnpm refuses package versions published less than a day ago (`minimumReleaseAge`, its default since pnpm 11), to keep a freshly compromised release out. Dependabot waits a day before proposing a version, to match. If an install fails on it, wait, or use the previous release.
 
