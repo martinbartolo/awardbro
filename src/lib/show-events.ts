@@ -3,9 +3,11 @@ import {
   type QueryClient,
   type QueryFilters,
   type QueryKey,
+  replaceEqualDeep,
 } from "@tanstack/react-query";
 import { type inferRouterOutputs } from "@trpc/server";
 import { type TRPCOptionsProxy } from "@trpc/tanstack-react-query";
+import SuperJSON, { type SuperJSONResult } from "superjson";
 
 import { type AppRouter } from "~/server/api/root";
 
@@ -34,7 +36,8 @@ const VERSION_WAIT_MS = 3_000;
  * (`/api/shows/<code>/events`, see "Live updates" in docs/architecture.md):
  *
  * - On a `show` event, the page fetches all its queries for the show again: the show, live counts
- *   and the voter's own votes.
+ *   and the voter's own votes. A voter's phone (`crowd`) gets what it shows in the event instead,
+ *   and fetches nothing, unless the host's action removed votes (then it fetches its own).
  * - When the stream opens or reopens, its first event says the show's version. If the page's
  *   show is from another version, it missed a change while it wasn't listening, and fetches
  *   everything; otherwise only the live counts (votes don't change the version). Straight after
@@ -148,11 +151,36 @@ export function connectShowEvents({
   const refetchCount = (categoryId: string) =>
     fetchAgain(trpc.award.getCategory.queryFilter({ id: categoryId }));
 
-  const afterHostAction = crowd
-    ? () => setTimeout(refetchShow, Math.random() * SPREAD_MS)
-    : refetchShow;
+  /** Fetches after a host action, spread out on a phone */
+  const afterHostAction = (fetch: () => void) => {
+    if (crowd) setTimeout(fetch, Math.random() * SPREAD_MS);
+    else fetch();
+  };
 
-  const url = `/api/shows/${encodeURIComponent(code)}/events${liveCounts ? "" : "?votes=0"}`;
+  const phoneShow = trpc.award.getActiveCategory.queryKey({ code });
+  /**
+   * Puts the show a phone's `show` event carries (in SuperJSON) in the page. Its query keeps a
+   * later show it already holds (`keepLaterShow`), whether it came in an event or a fetch. False if
+   * the page should fetch it instead: the event has none, or the page's own action on it is on its
+   * way (see optimistic.ts).
+   */
+  const takeShow = (sent: unknown) => {
+    if (sent === undefined || heldQueries().has(hashKey(phoneShow))) {
+      return false;
+    }
+    queryClient.setQueryData(
+      phoneShow,
+      SuperJSON.deserialize<Outputs["getActiveCategory"]>(
+        sent as SuperJSONResult,
+      ),
+    );
+    return true;
+  };
+
+  const params = new URLSearchParams();
+  if (!liveCounts) params.set("votes", "0");
+  if (crowd) params.set("show", "1");
+  const url = `/api/shows/${encodeURIComponent(code)}/events${params.size ? `?${params}` : ""}`;
   let source: EventSource | undefined;
   let retry: ReturnType<typeof setTimeout> | undefined;
   let failures = 0;
@@ -172,7 +200,7 @@ export function connectShowEvents({
     });
     source.addEventListener("version", event => {
       clearTimeout(versionWait);
-      const version = eventField(event, "version");
+      const { version } = eventData(event);
       if (typeof version !== "number" || !holdsVersion(version)) {
         refetchShow();
         return;
@@ -188,9 +216,16 @@ export function connectShowEvents({
         .some(q => q.state.isInvalidated || q.state.status === "error");
       if (missed) fetchAgain(myVotes);
     });
-    source.addEventListener("show", () => afterHostAction());
+    source.addEventListener("show", event => {
+      const { show, votesRemoved } = eventData(event);
+      if (!takeShow(show)) {
+        afterHostAction(refetchShow);
+      } else if (votesRemoved === true) {
+        afterHostAction(() => fetchAgain(trpc.award.getMyVotes.queryFilter()));
+      }
+    });
     source.addEventListener("votes", event => {
-      const categoryId = eventField(event, "categoryId");
+      const { categoryId } = eventData(event);
       if (typeof categoryId === "string") refetchCount(categoryId);
     });
     source.addEventListener("error", () => {
@@ -246,14 +281,31 @@ export function connectShowEvents({
   };
 }
 
-/** A field of an event's JSON data, if it has one */
-const eventField = (event: Event, field: string) => {
+/** An event's JSON data, or nothing if it has none */
+const eventData = (event: Event): Record<string, unknown> => {
   try {
     const data: unknown = JSON.parse((event as MessageEvent<string>).data);
     return typeof data === "object" && data !== null
-      ? (data as Record<string, unknown>)[field]
-      : undefined;
+      ? (data as Record<string, unknown>)
+      : {};
   } catch {
-    return undefined;
+    return {};
   }
+};
+
+/**
+ * The structural sharing of a phone's show query: it keeps the show it holds over an older one,
+ * so neither a fetch that answers late nor a late event can take the phone back a step. Every
+ * host action moves the show's version on. A show without one (from a server before versions,
+ * after a rollback) always replaces it, or the phone would never move on.
+ */
+export const keepLaterShow = (held: unknown, next: unknown) => {
+  const version = (data: unknown) =>
+    (data as Partial<ShowData> | undefined)?.version;
+  const [before, after] = [version(held), version(next)];
+  return typeof before === "number" &&
+    typeof after === "number" &&
+    before > after
+    ? held
+    : replaceEqualDeep(held, next);
 };
