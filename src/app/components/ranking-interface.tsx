@@ -82,6 +82,8 @@ export function RankingInterface({
         queryKey: myVotesKey,
         change: (_before, { rankings }) =>
           [...rankings].sort((a, b) => a.rank - b.rank),
+        // The ranking replaces the voter's whole ranking, so the server has exactly this
+        refetch: false,
         onError: (error, { rankings }) => {
           // Unless they've started a new ranking meanwhile: that one stays
           setOrder(

@@ -123,6 +123,8 @@ function PickOne({
         queryClient,
         queryKey: myVotesKey,
         change: (_before, { nominationId }) => [{ nominationId, rank: null }],
+        // The vote replaces the voter's votes in the category, so the server has exactly this
+        refetch: false,
         onError: (error, { nominationId }) => {
           // Unless they've started picking again meanwhile: that pick stays
           setDraft(current => current ?? { id: nominationId });
