@@ -44,7 +44,10 @@ export default async function VotePage({
     activeCategory && activeCategory.type !== "AGGREGATE"
       ? {
           categoryId: activeCategory.id,
-          votes: await api.award.getMyVotes({ categoryId: activeCategory.id }),
+          // None while nobody has voted in it, without reading them
+          votes: activeCategory.noVotesYet
+            ? []
+            : await api.award.getMyVotes({ categoryId: activeCategory.id }),
         }
       : undefined;
 
