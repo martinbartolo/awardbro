@@ -37,6 +37,7 @@ import {
   votingHasClosed,
 } from "~/lib/stages";
 import { findTemplate } from "~/lib/templates";
+import { readActiveCategory, runningOrder } from "~/server/active-category";
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
 import {
   clearLoginAttempts,
@@ -57,17 +58,6 @@ const scoringFields = { _count: { select: { votes: true } } } as const;
 
 /** A nomination as loaded for scoring, before its ranked votes are added up */
 type LoadedNomination = Omit<ScoredNomination, "ranked"> & { id: string };
-
-/**
- * Categories in the show's running order. Positions only tie if code from before them added a
- * category: while the release that added them was building, or after a rollback. Age then keeps
- * the order stable, and the next move renumbers them.
- */
-const runningOrder = [
-  { position: "asc" },
-  { createdAt: "asc" },
-  { id: "asc" },
-] satisfies Prisma.CategoryOrderByWithRelationInput[];
 
 /** What getSession loads with each category: its nominations for scoring, and its links */
 const scoredCategoryInclude = {
@@ -642,59 +632,14 @@ export const awardRouter = createTRPCRouter({
   getActiveCategory: publicProcedure
     .input(z.object({ code: z.string() }))
     .query(async ({ ctx, input }) => {
-      const show = await ctx.db.session.findUnique({
-        where: { code: input.code },
-        select: {
-          name: true,
-          version: true,
-          categories: {
-            // At most one is on the big screen
-            where: { isActive: true },
-            orderBy: runningOrder,
-            take: 1,
-            select: {
-              id: true,
-              name: true,
-              description: true,
-              type: true,
-              rankingTop: true,
-              isActive: true,
-              votingClosed: true,
-              revealed: true,
-              sourceCategories: { select: { revealed: true } },
-              aggregateOf: {
-                orderBy: runningOrder,
-                select: { id: true, name: true },
-              },
-              nominations: {
-                orderBy: { createdAt: "asc" },
-                select: { id: true, name: true, description: true },
-              },
-            },
-          },
-        },
-      });
+      const show = await readActiveCategory(ctx.db, { code: input.code });
       if (!show) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "This show doesn't exist.",
         });
       }
-      const onScreen = show.categories[0];
-      const about = { name: show.name, version: show.version };
-      if (!onScreen) return { ...about, category: null };
-      const { sourceCategories, ...category } = onScreen;
-      return {
-        ...about,
-        category: {
-          ...category,
-          // An aggregate's results are up only once every category it adds up is revealed, as
-          // the big screen shows them
-          revealed:
-            category.revealed &&
-            sourceCategories.every(source => source.revealed),
-        },
-      };
+      return show;
     }),
 
   getSession: publicProcedure
