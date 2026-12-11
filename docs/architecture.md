@@ -106,7 +106,7 @@ The present page shows a QR code that opens the vote page, the site's address an
 
 ## Identity and access
 
-**Voters** have no accounts. `src/proxy.ts` gives every visitor to `/vote/*` and `/api/*` a random, httpOnly `device_id` cookie that lasts a year. Votes are tied to it.
+**Voters** have no accounts. `src/proxy.ts` gives every visitor to a vote page a random, httpOnly `device_id` cookie that lasts a year. Votes are tied to it. A voter always opens the vote page before voting, so the proxy doesn't run on the API: on Vercel it's a function call of its own, before every request it matches.
 
 **Hosts** prove access per show. The signed token and cookie logic is in `src/server/auth/manage-token.ts`; the checks against the database (`assertCanManage`, `hasManageAccess`) are in `src/server/auth/manage.ts`:
 

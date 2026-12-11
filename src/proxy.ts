@@ -28,8 +28,11 @@ export function proxy(request: NextRequest) {
   return response;
 }
 
-// Only on API routes and vote pages, not a vote page's preview image (/vote/<code>/opengraph-image):
-// preview bots fetch it without cookies, and a response that sets one isn't cached
+// Only on vote pages: a voter always opens one before voting, so their phone has the cookie by the
+// time it calls the API. Not on the API itself: on Vercel this runs as a function call of its own,
+// before every request it matches. Nor on a vote page's preview image
+// (/vote/<code>/opengraph-image): preview bots fetch it without cookies, and a response that sets
+// one isn't cached.
 export const config = {
-  matcher: ["/api/:path*", "/vote/:code"],
+  matcher: ["/vote/:code"],
 };
