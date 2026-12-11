@@ -292,6 +292,77 @@ describe("votes", () => {
     );
   });
 
+  it("notices a host action during a count read even if the show's last page left and came back meanwhile", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    await open(host, show.normal.id);
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+    let rejoined: Awaited<ReturnType<typeof listen>> | undefined;
+    let leaveDuringRead = false;
+    const hub = newHub({
+      readCount: async categoryId => {
+        const count = await readers.readCount(categoryId);
+        if (leaveDuringRead) {
+          // The only page leaves (the hub disconnects), another joins, and the host resets
+          first.unsubscribe();
+          rejoined = await listen(hub, show.show.id);
+          await writeRoutes.resetCategoryVotes(host.api, show);
+          await settle();
+        }
+        return count;
+      },
+    });
+    const first = await listen(hub, show.show.id);
+    // A host action the hub has seen before the read
+    await writeRoutes.resetCategoryVotes(host.api, show);
+    await settle();
+    leaveDuringRead = true;
+
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+
+    await vi.waitFor(() =>
+      expect(rejoined?.events).toEqual([
+        { type: "show", votesRemoved: true },
+        { type: "votes", categoryId: show.normal.id },
+      ]),
+    );
+  });
+
+  it("notices a host action during a count read that came while the show had no page here", async () => {
+    const host = visitor();
+    const show = await createShow(host);
+    await open(host, show.normal.id);
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+    let rejoined: Awaited<ReturnType<typeof listen>> | undefined;
+    let leaveDuringRead = false;
+    const hub = newHub({
+      readCount: async categoryId => {
+        const count = await readers.readCount(categoryId);
+        if (leaveDuringRead) {
+          // The show's only page leaves, the host resets meanwhile, and the page comes back
+          first.unsubscribe();
+          await writeRoutes.resetCategoryVotes(host.api, show);
+          await settle();
+          rejoined = await listen(hub, show.show.id);
+        }
+        return count;
+      },
+    });
+    // Another show keeps the hub listening
+    const other = await createShow(visitor());
+    await listen(hub, other.show.id);
+    const first = await listen(hub, show.show.id);
+    leaveDuringRead = true;
+
+    await visitor().api.vote({ nominationId: show.film("normal", "Dune").id });
+
+    await vi.waitFor(() =>
+      expect(rejoined?.events).toEqual([
+        { type: "votes", categoryId: show.normal.id },
+      ]),
+    );
+  });
+
   it("pages fetch the count themselves when the server can't read it, and get none once it's hidden", async () => {
     const host = visitor();
     const show = await createShow(host);

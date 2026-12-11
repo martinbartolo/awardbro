@@ -174,21 +174,28 @@ export function createEventHub(
   };
 
   /**
-   * Each show's number of `show` events so far. A count read while a host action committed (a
-   * reset) may be from before it, and reach pages after the fresh count they fetched for it.
+   * A count read while a host action committed (a reset) may be from before it, and reach pages
+   * after the fresh count they fetched for it. So the hub notes when each show's last host action
+   * came, on a clock that only goes up (`ticks`), even for a show with no page here (its page may
+   * be coming back), and when it last lost its connection, which may have missed some. A read
+   * compares them with the clock as it started. The notes go with the connection.
    */
-  const hostActions = new Map<string, number>();
+  let ticks = 0;
+  let lostAt = 0;
+  const actedAt = new Map<string, number>();
+  const overtaken = (sessionId: string, since: number) =>
+    lostAt > since || (actedAt.get(sessionId) ?? 0) > since;
 
   /** Sends the pages that show a category's live count the count, read after this `votes` event */
   const pushCount = (sessionId: string, categoryId: string) => {
     rerun(`votes:${sessionId}:${categoryId}`, async () => {
-      const before = hostActions.get(sessionId);
+      const started = ticks;
       let count = await readCount(categoryId).catch((error: unknown) => {
         console.error("Couldn't read the live count:", error);
         return undefined;
       });
       // Overtaken by a host action: pages fetch it, after that action
-      if (hostActions.get(sessionId) !== before) count = undefined;
+      if (overtaken(sessionId, started)) count = undefined;
       // Without it (a failed read, or a category that's gone), pages fetch
       send(
         sessionId,
@@ -202,7 +209,9 @@ export function createEventHub(
     const client = current?.client;
     current = null;
     throttle.clear();
-    hostActions.clear();
+    // Host actions may come while nobody listens: a count read now can't tell it's current
+    lostAt = ++ticks;
+    actedAt.clear();
     void client?.end().catch(() => undefined);
   };
 
@@ -250,8 +259,12 @@ export function createEventHub(
     client.on("notification", message => {
       if (message.channel !== EVENTS_CHANNEL) return;
       const notification = parseNotification(message.payload);
+      if (!notification) return;
+      // Even a show nobody here is watching: a count read now may be for its page that left
+      if (notification.type !== "votes")
+        actedAt.set(notification.sessionId, ++ticks);
       // Every show's events come through one channel: skip those nobody here is watching
-      if (!notification || !shows.has(notification.sessionId)) return;
+      if (!shows.has(notification.sessionId)) return;
       const { sessionId, ...event } = notification;
       if (event.type === "votes") {
         // Most instances in a big show hold only phones, which show no live counts
@@ -262,7 +275,6 @@ export function createEventHub(
         );
         return;
       }
-      hostActions.set(sessionId, (hostActions.get(sessionId) ?? 0) + 1);
       // Phones get it once the show is read
       send(sessionId, event, subscriber => !subscriber.withShow);
       if (some(sessionId, wantsShow)) {
@@ -276,10 +288,7 @@ export function createEventHub(
   const remove = (sessionId: string, subscriber: Subscriber) => {
     const set = shows.get(sessionId);
     if (!set?.delete(subscriber)) return false;
-    if (set.size === 0) {
-      shows.delete(sessionId);
-      hostActions.delete(sessionId);
-    }
+    if (set.size === 0) shows.delete(sessionId);
     return true;
   };
 
