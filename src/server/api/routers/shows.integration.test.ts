@@ -22,6 +22,7 @@ const queries = {
   getSession: (api, s) => api.getSession({ code: s.show.code }),
   getActiveCategory: (api, s) => api.getActiveCategory({ code: s.show.code }),
   getCategory: (api, s) => api.getCategory({ id: s.ranking.id }),
+  getLiveCount: (api, s) => api.getLiveCount({ categoryId: s.ranking.id }),
   getMyVotes: (api, s) => api.getMyVotes({ categoryId: s.ranking.id }),
   findShow: (api, s) => api.findShow({ code: s.show.code }),
 } satisfies Record<

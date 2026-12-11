@@ -113,6 +113,33 @@ describe("optimistic", () => {
     expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
   });
 
+  describe("for a change that's exactly what the server saves (refetch false)", () => {
+    const keeping = () =>
+      optimistic<string, string[], Error>({
+        queryClient,
+        queryKey,
+        change: (_before, nomination) => [nomination],
+        refetch: false,
+        onError,
+      });
+
+    it("keeps the change once the server has taken it, without fetching", async () => {
+      await run(keeping(), () => Promise.resolve());
+
+      expect(queryClient.getQueryData(queryKey)).toEqual(["Dune"]);
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(false);
+    });
+
+    it("puts the data back and fetches it again when the server refuses", async () => {
+      await run(keeping(), () =>
+        Promise.reject(new Error("Voting has closed")),
+      );
+
+      expect(queryClient.getQueryData(queryKey)).toEqual(["Barbie"]);
+      expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true);
+    });
+  });
+
   it("names the query it changes, so live events hold it", () => {
     expect(options().meta).toEqual({ holds: queryKey });
   });

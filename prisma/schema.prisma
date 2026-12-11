@@ -35,6 +35,9 @@ model Session {
     password      String?
     // How the big screen looks, set by the host: Night (dark) or Paper (light)
     screenTheme   ScreenTheme   @default(NIGHT)
+    // Goes up with every host action (hostWrite in award.ts), so a page that connects to the
+    // show's live events can tell whether the show it holds is still current
+    version       Int           @default(0)
     createdAt     DateTime      @default(now())
     updatedAt     DateTime      @updatedAt
     categories    Category[]

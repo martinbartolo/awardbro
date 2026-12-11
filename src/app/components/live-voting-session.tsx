@@ -7,6 +7,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { toast } from "sonner";
 
 import { useShowEvents } from "~/lib/hooks/useShowEvents";
+import { keepLaterShow } from "~/lib/show-events";
 import { votingHasClosed } from "~/lib/stages";
 import { cn } from "~/lib/utils";
 import { type RouterOutputs, useTRPC } from "~/trpc/react";
@@ -41,7 +42,8 @@ export function LiveVotingSession({
   const { data: show, error } = useQuery(
     trpc.award.getActiveCategory.queryOptions(
       { code },
-      { initialData: initialShow, retry: 3 },
+      // A late answer never takes the phone back a step (the show also comes in live events)
+      { initialData: initialShow, retry: 3, structuralSharing: keepLaterShow },
     ),
   );
   // A deleted show (NOT_FOUND) says so on the page instead
@@ -69,18 +71,26 @@ export function LiveVotingSession({
   // never shows against the next category while it loads. Only the active category's votes are
   // cached (gcTime: 0): a category the host reopens may have been reset in the meantime. Always
   // reloaded on mount (staleTime: 0): back and forward navigation can restore server-rendered
-  // votes that are out of date.
+  // votes that are out of date. A category that opens while the page is showing, with nobody
+  // voted yet, starts with none and isn't fetched: the voter can't have voted in it. Not one
+  // that's there as the page mounts: its show may be one the page held from before, since votes
+  // don't change the show's version.
+  // Checked here too: the render that drops them still runs with them
+  const rendered =
+    initialVotes?.categoryId === category?.id ? initialVotes?.votes : undefined;
+  // The category shown, and whether it came while the page was showing. Worked out in the same
+  // render the category changes in, since the query takes its initial data as it's created.
+  const [shown, setShown] = useState({ id: category?.id, appeared: false });
+  const appeared = shown.id !== category?.id || shown.appeared;
+  if (shown.id !== category?.id) setShown({ id: category?.id, appeared: true });
+  const noneYet = appeared && !rendered && !!category?.noVotesYet;
   const myVotesOptions = trpc.award.getMyVotes.queryOptions(
     { categoryId: category?.id ?? "" },
     {
       retry: 3,
       gcTime: 0,
-      staleTime: 0,
-      // Checked here too: the render that drops them still runs with them
-      initialData:
-        initialVotes?.categoryId === category?.id
-          ? initialVotes?.votes
-          : undefined,
+      staleTime: noneYet ? Infinity : 0,
+      initialData: noneYet ? [] : rendered,
       enabled: !!category && !aggregate,
     },
   );

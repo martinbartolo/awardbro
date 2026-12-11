@@ -266,7 +266,7 @@ function CurrentCategory({
   const stage = stageOf(category);
   const isAggregate = category.type === "AGGREGATE";
   const isVoting = !isAggregate && (stage === "open" || stage === "closed");
-  const voters = useLiveVoters(category, stage === "open");
+  const voters = useLiveVoters(category, isVoting);
   const steps = stepsFor({
     stage,
     isAggregate,
@@ -567,18 +567,19 @@ const nextToReveal = (categories: Category[]) => {
 };
 
 /**
- * How many people have voted in the category: fetched again on each vote while voting is open
- * (the run view's live events), and final once it has closed
+ * How many have voted in the category, from the live count while it's being voted on or waiting
+ * for its reveal (still fetched while closed: the last votes' count may come after the host
+ * closes it, or a reset may come then), and from the show after that.
  */
-function useLiveVoters(category: Category, isOpen: boolean) {
+function useLiveVoters(category: Category, isVoting: boolean) {
   const trpc = useTRPC();
   const { data } = useQuery(
-    trpc.award.getCategory.queryOptions(
-      { id: category.id },
-      { enabled: isOpen },
+    trpc.award.getLiveCount.queryOptions(
+      { categoryId: category.id },
+      { enabled: isVoting },
     ),
   );
-  return data?.estimatedVoters ?? category.estimatedVoters ?? 0;
+  return (isVoting ? data?.count : null) ?? category.estimatedVoters ?? 0;
 }
 
 function RevealOption({

@@ -1,7 +1,7 @@
 /**
  * Runs something at most once per `ms` for each key. The first call runs straight away. Calls
  * during the next `ms` are folded into one more run at the end of it, so the last change is never
- * left out. Used to turn a burst of votes into a few events, since pages only fetch again.
+ * left out. Used to turn a burst of votes into a few events, each with the live count read once.
  */
 export function createThrottle(ms: number) {
   /** Keys in a quiet period, and whether a call came in during it */

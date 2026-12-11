@@ -21,10 +21,10 @@ export function LiveVoting({ categoryId, initialVoteCount }: LiveVotingProps) {
 
   const trpc = useTRPC();
   const { data, isError, failureCount } = useQuery(
-    trpc.award.getCategory.queryOptions(
-      { id: categoryId },
+    trpc.award.getLiveCount.queryOptions(
+      { categoryId },
       {
-        // Fetched again on each vote by the page's live events (LivePresentation)
+        // Kept up to date with each vote by the page's live events (LivePresentation)
         staleTime: 0,
         retry: MAX_RETRIES,
       },
@@ -32,9 +32,9 @@ export function LiveVoting({ categoryId, initialVoteCount }: LiveVotingProps) {
   );
 
   // Estimated on the server: ranking categories score points, not votes. Once the category is
-  // revealed, only hosts get it, so keep the last count until this view gives way to the results.
+  // revealed, nobody gets it, so keep the last count until this view gives way to the results.
   const [lastKnownVotes, setLastKnownVotes] = useState(initialVoteCount);
-  const latestVotes = data?.estimatedVoters;
+  const latestVotes = data?.count;
   if (latestVotes != null && latestVotes !== lastKnownVotes) {
     setLastKnownVotes(latestVotes);
   }

@@ -186,3 +186,52 @@ describe("scores of a show without a password", () => {
     expect(scoresByName(category.nominations).Dune).toBe(1);
   });
 });
+
+describe("the live count", () => {
+  const liveCount = (who: Visitor, categoryId: string) =>
+    who.api.getLiveCount({ categoryId });
+
+  it("is the estimated voters everyone sees until the reveal", async () => {
+    expect(await liveCount(visitor(), show.normal.id)).toEqual({ count: 4 });
+    expect(await liveCount(host, show.normal.id)).toEqual({ count: 4 });
+  });
+
+  it("counts a ranking's ballots, as the estimated voters do", async () => {
+    await open(host, show.ranking.id);
+    const ballot = (first: string, second: string) =>
+      visitor().api.submitRanking({
+        categoryId: show.ranking.id,
+        rankings: [
+          { nominationId: show.film("ranking", first).id, rank: 1 },
+          { nominationId: show.film("ranking", second).id, rank: 2 },
+        ],
+      });
+    await ballot("Dune", "Barbie");
+    await ballot("Barbie", "Oppenheimer");
+    await ballot("Oppenheimer", "Dune");
+
+    const { estimatedVoters } = await host.api.getCategory({
+      id: show.ranking.id,
+    });
+    expect(estimatedVoters).toBe(3);
+    expect(await liveCount(visitor(), show.ranking.id)).toEqual({ count: 3 });
+  });
+
+  it("is gone for everyone once the category is revealed", async () => {
+    await reveal(host, show.normal.id);
+
+    for (const who of [visitor(), host]) {
+      expect(await liveCount(who, show.normal.id)).toEqual({ count: null });
+    }
+  });
+
+  it("is none for an aggregate, which takes no votes", async () => {
+    expect(await liveCount(host, show.aggregate.id)).toEqual({ count: null });
+  });
+
+  it("says so when the category is gone", async () => {
+    await expect(liveCount(visitor(), "missing")).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+});

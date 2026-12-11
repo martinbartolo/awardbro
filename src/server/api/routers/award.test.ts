@@ -22,6 +22,8 @@ const { db, tx } = vi.hoisted(() => ({
   // The client passed to interactive transactions (saveVote, deletes)
   tx: {
     $queryRaw: vi.fn(),
+    // Moves the show's version on (hostWrite)
+    $executeRaw: vi.fn(),
     category: {
       findMany: vi.fn(),
       findUnique: vi.fn(),
@@ -368,8 +370,17 @@ describe("setCategoryStage", () => {
         where: { id: "b" },
         data,
       });
-      const [lock, update] = callOrder(tx.$queryRaw, tx.category.update);
+      const [lock, version, update] = callOrder(
+        tx.$queryRaw,
+        tx.$executeRaw,
+        tx.category.update,
+      );
       expect(lock).toBeLessThan(update!);
+      // The show's version moves on after the lock, so two writes can't wait on each other
+      expect(String(tx.$executeRaw.mock.calls[0]?.[0])).toContain(
+        '"version" = "version" + 1',
+      );
+      expect(lock).toBeLessThan(version!);
     },
   );
 

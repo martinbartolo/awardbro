@@ -9,7 +9,9 @@ import {
  * changes one cached query (`queryKey`) as the server will. If the server refuses, it puts the
  * query back. Either way, once the server has answered it fetches the query again, so the page
  * ends up showing what the server has (and anything derived from it that `change` didn't
- * update), even if something fetched the query while the mutation was on its way.
+ * update), even if something fetched the query while the mutation was on its way. With `refetch`
+ * false, it keeps the change once the server has taken it, without fetching: for a change that's
+ * exactly what the server saves.
  *
  * `meta.holds` names the query, so live events don't fetch it while the mutation is on its way
  * and undo what the page already shows (see connectShowEvents).
@@ -18,6 +20,7 @@ export function optimistic<TVariables, TData, TError>({
   queryClient,
   queryKey,
   change,
+  refetch = true,
   onError,
 }: {
   queryClient: QueryClient;
@@ -27,6 +30,8 @@ export function optimistic<TVariables, TData, TError>({
     before: TData | undefined,
     variables: TVariables,
   ) => TData | undefined;
+  /** Whether to fetch the query once the server has taken the change (it always does if not) */
+  refetch?: boolean;
   /** Tells the person what went wrong, after the query has been put back */
   onError: (error: TError, variables: TVariables) => void;
 }) {
@@ -70,8 +75,10 @@ export function optimistic<TVariables, TData, TError>({
     },
     // Not while another action on the same query is on its way: the server may not have it yet,
     // so the fetch would undo it on screen. The last one to settle fetches.
-    onSettled: () =>
-      othersHolding()
+    // Nor after a change the server took as it was, unless asked: the query already shows it.
+    // (Live events that wanted it fetched meanwhile still fetch it then: see connectShowEvents.)
+    onSettled: (_result: unknown, error: TError | null) =>
+      othersHolding() || (!error && !refetch)
         ? undefined
         : queryClient.invalidateQueries({ queryKey, exact: true }),
   };

@@ -18,6 +18,7 @@ import {
 import {
   earnsRankingPoints,
   estimateVoters,
+  hidesVoterCount,
   NO_RANKED_VOTES,
   type RankedVotes,
   rankingPlaces,
@@ -37,6 +38,7 @@ import {
   votingHasClosed,
 } from "~/lib/stages";
 import { findTemplate } from "~/lib/templates";
+import { readActiveCategory, runningOrder } from "~/server/active-category";
 import { createTRPCRouter, publicProcedure } from "~/server/api/trpc";
 import {
   clearLoginAttempts,
@@ -48,6 +50,7 @@ import { setManageCookie } from "~/server/auth/manage-token";
 import { DEVICE_ID_COOKIE, getCookie } from "~/server/cookies";
 import { type db } from "~/server/db";
 import { notifyShow, type ShowEvent } from "~/server/events";
+import { readLiveCount } from "~/server/live-count";
 
 /**
  * What to load with each nomination to score it: its vote count. A ranking category's ranked
@@ -57,17 +60,6 @@ const scoringFields = { _count: { select: { votes: true } } } as const;
 
 /** A nomination as loaded for scoring, before its ranked votes are added up */
 type LoadedNomination = Omit<ScoredNomination, "ranked"> & { id: string };
-
-/**
- * Categories in the show's running order. Positions only tie if code from before them added a
- * category: while the release that added them was building, or after a rollback. Age then keeps
- * the order stable, and the next move renumbers them.
- */
-const runningOrder = [
-  { position: "asc" },
-  { createdAt: "asc" },
-  { id: "asc" },
-] satisfies Prisma.CategoryOrderByWithRelationInput[];
 
 /** What getSession loads with each category: its nominations for scoring, and its links */
 const scoredCategoryInclude = {
@@ -204,14 +196,10 @@ const withScores = async <C extends ScorableCategory>(
       ),
       // What the audience sees of it: an aggregate reveals no more than its sources
       reveals,
-      // The present page's live count while voting is open, so public until the reveal. After
-      // it, the total next to masked scores would give hidden ones away (a loser's score is
-      // the total minus the winner's), so only hosts get it. An aggregate's would mix votes and
-      // points, so it has none.
-      estimatedVoters:
-        category.type === "AGGREGATE" || (!canSeeAllScores && category.revealed)
-          ? null
-          : estimateVoters(category, scores),
+      // The present page's live count while voting is open
+      estimatedVoters: hidesVoterCount(category, canSeeAllScores)
+        ? null
+        : estimateVoters(category, scores),
     };
   });
 };
@@ -248,7 +236,9 @@ const hostWriteError = (error: unknown, message: string) => {
 /**
  * Runs a host's write in one transaction that holds the show's lock exclusively (see above), and
  * tells the show's open pages once it commits (see events.ts). The lock and the notification are
- * one statement, so this costs no extra round trip. Errors become ones for the client, with
+ * one statement. It also moves the show's version on, so a page that connects to the live events
+ * can tell whether the show it holds is still current (see the events route); after the lock, so
+ * two writes can't wait on each other for the show's row. Errors become ones for the client, with
  * `failure` as the message of an unexpected one.
  */
 const hostWrite = async <T>(
@@ -262,6 +252,7 @@ const hostWrite = async <T>(
     return await client.$transaction(
       async tx => {
         await tx.$queryRaw`SELECT 1 FROM pg_advisory_xact_lock(hashtextextended(${sessionId}, 0)), ${notifyShow(sessionId, event)}`;
+        await tx.$executeRaw`UPDATE "Session" SET "version" = "version" + 1 WHERE "id" = ${sessionId}`;
         return write(tx);
       },
       { maxWait: 5000, timeout: 10000 },
@@ -639,57 +630,14 @@ export const awardRouter = createTRPCRouter({
   getActiveCategory: publicProcedure
     .input(z.object({ code: z.string() }))
     .query(async ({ ctx, input }) => {
-      const show = await ctx.db.session.findUnique({
-        where: { code: input.code },
-        select: {
-          name: true,
-          categories: {
-            // At most one is on the big screen
-            where: { isActive: true },
-            orderBy: runningOrder,
-            take: 1,
-            select: {
-              id: true,
-              name: true,
-              description: true,
-              type: true,
-              rankingTop: true,
-              isActive: true,
-              votingClosed: true,
-              revealed: true,
-              sourceCategories: { select: { revealed: true } },
-              aggregateOf: {
-                orderBy: runningOrder,
-                select: { id: true, name: true },
-              },
-              nominations: {
-                orderBy: { createdAt: "asc" },
-                select: { id: true, name: true, description: true },
-              },
-            },
-          },
-        },
-      });
+      const show = await readActiveCategory(ctx.db, { code: input.code });
       if (!show) {
         throw new TRPCError({
           code: "NOT_FOUND",
           message: "This show doesn't exist.",
         });
       }
-      const onScreen = show.categories[0];
-      if (!onScreen) return { name: show.name, category: null };
-      const { sourceCategories, ...category } = onScreen;
-      return {
-        name: show.name,
-        category: {
-          ...category,
-          // An aggregate's results are up only once every category it adds up is revealed, as
-          // the big screen shows them
-          revealed:
-            category.revealed &&
-            sourceCategories.every(source => source.revealed),
-        },
-      };
+      return show;
     }),
 
   getSession: publicProcedure
@@ -724,6 +672,7 @@ export const awardRouter = createTRPCRouter({
           select: {
             id: true,
             password: true,
+            version: true,
             categories: {
               orderBy: runningOrder,
               select: { id: true, revealed: true },
@@ -776,6 +725,11 @@ export const awardRouter = createTRPCRouter({
         : null;
       return {
         ...session,
+        // The two reads above run side by side, so a host action can land between them. Each
+        // reads the show's row (its version) before its categories, so the lower version is no
+        // newer than anything here: a page that holds it may fetch again for nothing, but never
+        // misses a change (show-events.ts).
+        version: Math.min(session.version, access.version),
         /** The category on the big screen's place in the running order (big screen only) */
         progress:
           onScreen === -1
@@ -996,6 +950,24 @@ export const awardRouter = createTRPCRouter({
         isHost(ctx, session),
       );
       return scored!;
+    }),
+
+  /**
+   * How many people have voted in a category, for the live count on the big screen and the run
+   * view (see live-count.ts): null once it's revealed, and for an aggregate. The live events send
+   * it with each vote, so pages fetch it only when they start showing it or missed some.
+   */
+  getLiveCount: publicProcedure
+    .input(z.object({ categoryId: z.string() }))
+    .query(async ({ ctx, input }) => {
+      const count = await readLiveCount(ctx.db, input.categoryId);
+      if (count === undefined) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "This category was deleted. Reload the page.",
+        });
+      }
+      return { count };
     }),
 
   addNomination: publicProcedure
@@ -1498,7 +1470,8 @@ export const awardRouter = createTRPCRouter({
       return hostWrite(
         ctx.db,
         session.id,
-        { type: "show" },
+        // Voters' phones fetch their own votes again
+        { type: "show", votesRemoved: true },
         "Couldn't delete the nomination. Try again.",
         async tx => {
           // Votes are removed by the onDelete: Cascade relation
@@ -1583,7 +1556,8 @@ export const awardRouter = createTRPCRouter({
       return hostWrite(
         ctx.db,
         session.id,
-        { type: "show" },
+        // Voters' phones fetch their own votes again
+        { type: "show", votesRemoved: true },
         "Couldn't reset this category's votes. Try again.",
         tx =>
           tx.vote.deleteMany({
@@ -1599,7 +1573,8 @@ export const awardRouter = createTRPCRouter({
       return hostWrite(
         ctx.db,
         input.sessionId,
-        { type: "show" },
+        // Voters' phones fetch their own votes again
+        { type: "show", votesRemoved: true },
         "Couldn't reset the votes. Try again.",
         tx =>
           tx.vote.deleteMany({

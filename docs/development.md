@@ -42,13 +42,13 @@ All work lives in the Linear project **AwardBro** (team `BAR`).
 - **In Progress:** has a branch.
 - **Done:** merged into `dev`. Linear closes the issue automatically from `Fixes BAR-x`.
 
-When you find follow-up work while on an issue, file it as a new Backlog issue instead of widening the PR.
+When you find something else to fix while on an issue, fix it in the same PR if it's small and in or next to the code being changed, even if it was there before, as its own commit listed in the PR. File a new Backlog issue only for separate work: another part of the app, a schema change, a large refactor, or something that waits on something else.
 
 Only mention an issue ID in a PR that actually works on that issue: Linear links every ID it sees and moves it to In Progress.
 
 ### Making a change
 
-The fast checks run all the time; the slow ones run once, on the finished code.
+The fast checks run all the time; the slow ones run once, on the finished code. In Claude Code, `/bar BAR-x` goes through these steps (`.claude/skills/bar`), and `/file-issue` files a new issue with every field filled in.
 
 1. **Branch** from `dev` with the branch name Linear generates (e.g. `martin9oh9/bar-5-…`) and move the issue to In Progress.
 2. **Build it in logical steps, committing each one as it's done.** Write tests for anything that has logic. Before each commit, run `pnpm check` and `pnpm test` (seconds). Each commit builds and makes sense on its own (e.g. "add missing migration step", "catch up schema drift", "document migration rules"). Don't leave the split for the end.
@@ -71,15 +71,15 @@ Commits and PRs never include AI attribution lines ("Generated with Claude Code"
 
 ### Releasing (`dev` → `main`)
 
-Release when a useful set of changes is on `dev` and its preview has been checked. Avoid releasing right before a live show.
+Release when a useful set of changes is on `dev` and its preview has been checked. Avoid releasing right before a live show. In Claude Code, `/release` goes through these steps (`.claude/skills/release`).
 
-1. **Check `dev`'s preview end to end:** create a show, add each category type, vote at phone size, present and reveal, and manage both with and without the password.
+1. **Check `dev`'s preview end to end** with the release check, `node scripts/release-check.ts https://awardbro-git-dev-bartolo.vercel.app`. A host, a co-host, voters and a stranger, each with their own cookies, go through a whole show through the pages and the API: each category type, voting, closing, revealing and the finale, the password, editing and the running order, live events, templates, link previews, the icons and what search engines get. It creates its test shows and deletes them, and every check must pass. Then look at what it can't see (how pages look, the reveal, a phone's layout) in a browser at phone size. Add checks to it with every change hosts or voters can see.
 2. **Open a release PR** from `dev` into `main`, titled `Release YYYY-MM-DD`. The description lists the Linear issues included and anything hosts will notice.
 3. **Check the PR:** CI is green, and if migrations are included, read them once more. They run against production during the build.
 4. **Merge with a merge commit** (not rebase), so `dev` and `main` share history.
 5. **After the deploy:**
    - the Vercel build log shows migrations applied (or "No pending migrations")
-   - awardbro.com loads, and a show can be voted on and presented
+   - the release check passes on production: `node scripts/release-check.ts https://www.awardbro.com`
    - `vercel logs` shows no new errors for about 10 minutes
 6. **If something is wrong:** `vercel rollback` restores the previous production deployment straight away. Then fix forward on `dev`.
 
@@ -88,7 +88,7 @@ Release when a useful set of changes is on `dev` and its preview has been checke
 ### Repository settings
 
 - Squash merges are disabled, so a PR's commits land on `dev` as they are.
-- Branch protection on `dev` and `main` requires two checks: **All checks** (CI) and **Vercel**. CI's first job finds which parts of the repository a PR changed, and each job runs only when it can be affected: lint, types, format and unit tests on any code, config or the schema; migrations and integration tests on the schema and the API (`prisma/`, `src/server`, `src/lib`, `src/test`); end-to-end tests on anything the app is built from. A docs-only PR runs none of them. A change to the workflow, `package.json`, the lockfile or `tsconfig.json` runs them all. "All checks" passes only when every job whose part changed passed, and fails if the changes job gives no clear answer, so it's the only CI check to require. Add a new job to its `needs` and to its list of jobs, and its paths to the filters in `.github/workflows/ci.yml`.
+- Branch protection on `dev` and `main` applies to admins too, so nobody can push to them directly or merge past failing checks. It requires two checks: **All checks** (CI) and **Vercel**. CI's first job finds which parts of the repository a PR changed, and each job runs only when it can be affected: lint, types, format and unit tests on any code, config or the schema; migrations and integration tests on the schema and the API (`prisma/`, `src/server`, `src/lib`, `src/test`); end-to-end tests on anything the app is built from. A docs-only PR runs none of them. A change to the workflow, `package.json`, the lockfile or `tsconfig.json` runs them all. "All checks" passes only when every job whose part changed passed, and fails if the changes job gives no clear answer, so it's the only CI check to require. Add a new job to its `needs` and to its list of jobs, and its paths to the filters in `.github/workflows/ci.yml`.
 - Dependabot opens grouped dependency PRs against `dev` once a month.
 - pnpm refuses package versions published less than a day ago (`minimumReleaseAge`, its default since pnpm 11), to keep a freshly compromised release out. Dependabot waits a day before proposing a version, to match. If an install fails on it, wait, or use the previous release.
 
@@ -158,7 +158,7 @@ The app's client uses Neon's serverless driver, which can't reach a plain Postgr
 
 `pnpm test:e2e` runs whole shows in Chromium with Playwright (`e2e/*.spec.ts`): a host sets up a category of each type, guests vote on phone-sized pages (changing a vote and a ranking), and the big screen shows each result and the presentation options as the host reveals them. Other tests check the manage page's password. Every person gets a browser of their own, so they share no cookies. CI runs them whenever anything the app is built from changes (see "Repository settings").
 
-The tests build the app (`pnpm build && pnpm start`, on port 3200 or `E2E_PORT`; the build replaces `.next`, so stop a local `pnpm start` first) and point it at `TEST_DATABASE_URL`, the same `_test` database as the integration tests, after applying the migrations. Every test creates its own show, so they don't empty the database and can run side by side. Don't run them at the same time as the integration tests on one database. The app uses the standard `pg` driver for it (`DATABASE_DRIVER=pg`, see `src/server/db.ts`), which works against Neon too. Pictures in image categories come from `https://pictures.e2e.test`, which the tests answer themselves.
+The tests build the app (`pnpm build && pnpm start`, on port 3200 or `E2E_PORT`; the build replaces `.next`, so stop a local `pnpm start` first; a `pnpm dev` keeps running, as it works in `.next/dev`) and point it at `TEST_DATABASE_URL`, the same `_test` database as the integration tests, after applying the migrations. Every test creates its own show, so they don't empty the database and can run side by side. Don't run them at the same time as the integration tests on one database. The app uses the standard `pg` driver for it (`DATABASE_DRIVER=pg`, see `src/server/db.ts`), which works against Neon too. Pictures in image categories come from `https://pictures.e2e.test`, which the tests answer themselves.
 
 Once, after `pnpm install`: `pnpm exec playwright install chromium`. Then, with a database as in "Integration tests":
 
@@ -181,7 +181,7 @@ Locate elements the way people find them (roles, labels and visible text, throug
 `scripts/lighthouse.ts` runs Lighthouse on the pages in the site's sitemap (the homepage and the create page) as a phone sees them, three times each, and prints the median scores and Core Web Vitals. It fails unless each page scores at least 90 for performance and 100 for accessibility, best practices and SEO. Run it after a change to those pages, against a production build (never `pnpm dev`, which is far slower) or production itself:
 
 ```bash
-pnpm build && pnpm start --port 3301    # or a git worktree, if your dev server is running
+pnpm build && pnpm start --port 3301
 node scripts/lighthouse.ts http://localhost:3301 [--runs 5]
 node scripts/lighthouse.ts https://www.awardbro.com
 ```
@@ -192,21 +192,34 @@ Lighthouse lists the next page's code as unused: each page's links fetch it once
 
 ## Load test
 
-`scripts/load-test.ts` runs a simulated live show against a deployment: a host on the run view, a big screen and 300 voters' phones. The voters join over 15 seconds, then vote in a burst of 10 seconds when the host opens each category, a normal one (some change their vote) and a ranking. The host then closes and reveals it. Each simulated page fetches what the real one does when its stream opens and on each event. The script reports:
+`scripts/load-test.ts` runs a simulated live show: a host on the run view and the manage page, a big screen and a room of voters' phones (300 by default). The voters join over 15 seconds, then vote in a burst of 10 seconds when the host opens each category, normal ones (some change their vote) and rankings in turn (`--categories`, 2 by default). The host then closes and reveals it, talking a few seconds between steps (`--talk`). Each simulated page fetches what the real one does when it loads, when its stream opens, on each event and when a new category appears, in one request where the tRPC client batches them. The script reports:
 
+- how many requests each kind of page made during the show, and why: each one is a function call on Vercel, which is most of what a show costs
 - each request's time and failures
 - how fast each host action reached every page
 - whether the big screen showed every vote, and how soon after the last one
 - with `LOAD_TEST_DATABASE_URL`, the database connections the show used, including the instances listening for events (their connections are named `awardbro-events`)
+- against a local server (below), the server's CPU time for the show, per voter, and for each kind of request on its own
 
-Run it against a preview, never production: it creates a show (deleted at the end, even if the script fails) and makes hundreds of votes. It asks `vercel inspect` whether the URL is a preview and refuses anything else, so it needs the Vercel CLI logged in and the project linked. Previews share the `dev` database, so tell anyone using it first.
+**To measure what a show costs, run it locally,** against a production build on this machine and the local test database (see "Integration tests"). `scripts/load-test-server.ts` applies the migrations, builds and starts the app on port 3300 with a CPU meter (`scripts/server-cpu.ts`, loaded only there, never in a deployment). The build replaces `.next`, so stop a local `pnpm start` first (a `pnpm dev` keeps running), or pass `--no-build` to reuse the last build. Local CPU times are lower than Vercel's, and they're the app's alone (the database's own work isn't counted, as on Vercel), but they show which requests cost the most and what a change saves. Run long enough for streams to reconnect (they end after 220–280 s), as a real show does:
+
+```bash
+pnpm db:test:start
+TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5433/awardbro_test" node scripts/load-test-server.ts
+node scripts/load-test.ts http://localhost:3300 --voters 50 --join 15 --burst 20 --categories 8 --talk 20   # in another terminal, about 13 minutes
+pnpm db:test:stop      # when you're done, after stopping the server (Ctrl+C)
+```
+
+**To see where that CPU time goes,** start the server with `LOAD_TEST_PROFILE` set to a file: it records a CPU profile from the start, and `curl http://localhost:3300/__load-test/profile` writes it there once the show is over. `node scripts/cpu-profile.ts <file>` sums it up by package and by function (the time spent in each, and in everything it called); Chrome's DevTools open it too (Performance, load profile). The first profile, and what it led to, are in BAR-81.
+
+**To test how a deployment holds up,** run it against a preview, never production: it creates a show (deleted at the end, even if the script fails) and makes hundreds of votes. It asks `vercel inspect` whether the URL is a preview and refuses anything else, so it needs the Vercel CLI logged in and the project linked. Previews share the `dev` database, so tell anyone using it first. A large run uses a lot of Vercel's monthly allowance (300 phones used about 50 minutes of Active CPU, nearly a quarter of Hobby's), so measure costs locally instead.
 
 ```bash
 node scripts/load-test.ts https://awardbro-<id>-bartolo.vercel.app [--voters 300] [--join 15] [--burst 10]
 LOAD_TEST_DATABASE_URL="<the dev branch's direct URL>" node scripts/load-test.ts …
 ```
 
-The results of the first run, before the first live show, are in BAR-20.
+The results of the first run, before the first live show, are in BAR-20; what a show costs, and what each change saved, in BAR-77.
 
 ## Environments
 
