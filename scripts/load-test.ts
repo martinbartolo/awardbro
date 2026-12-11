@@ -334,14 +334,15 @@ let openStreams = 0;
 
 /**
  * Listens to the show's events as EventSource would, connecting again when the stream ends.
- * `onOpen` runs each time it opens, as the pages fetch everything then.
+ * `onOpen` runs on each stream's first event, with the show's version, as the pages check then.
  */
 function listen(
   who: Person,
   page: PageKind,
   code: string,
   votes: boolean,
-  onOpen: () => void,
+  /** With the show's version, from the stream's first event (undefined if it couldn't say) */
+  onOpen: (version: number | undefined) => void,
   onEvent: (event: ShowEvent) => void,
 ) {
   const url = `${options.base}/api/shows/${code}/events${votes ? "" : "?votes=0"}`;
@@ -361,7 +362,6 @@ function listen(
         open.ms.push(performance.now() - at);
         opened = true;
         openStreams++;
-        onOpen();
         let buffer = "";
         for await (const chunk of res.body.pipeThrough(
           new TextDecoderStream(),
@@ -377,6 +377,12 @@ function listen(
             const data = block
               .find(line => line.startsWith("data: "))
               ?.slice(6);
+            if (type === "version" && data) {
+              const { version } = JSON.parse(data) as {
+                version: number | null;
+              };
+              onOpen(version ?? undefined);
+            }
             if (type === "show") onEvent({ type });
             if (type === "votes" && data) {
               const { categoryId } = JSON.parse(data) as { categoryId: string };
@@ -557,6 +563,8 @@ function screen(
   let mounted: string | undefined;
   /** While the page's own step is on its way, its show query is held (see show-events.ts) */
   let holding = false;
+  /** The version of the show the page holds (none before its first stream) */
+  let held: number | undefined;
 
   const keepCount = (category: Outputs["getCategory"]) => {
     const count = category.estimatedVoters;
@@ -574,9 +582,13 @@ function screen(
 
   // Everything the page shows, in one request (or only the show, once the page's own step has
   // settled: optimistic.ts fetches the query it changed)
-  const fetchShow = async (reason: Reason, onlyTheShow = false) => {
+  const fetchShow = async (
+    /** Nothing for the data the server rendered with the page, which isn't a request */
+    reason: Reason | undefined,
+    onlyTheShow = false,
+  ) => {
     try {
-      const tag = { page, reason };
+      const tag = reason && { page, reason };
       const getSession = { path: "getSession", input: sessionInput } as const;
       let session: Session;
       if (liveId && !onlyTheShow) {
@@ -589,6 +601,7 @@ function screen(
       } else {
         [session] = await query(who, tag, [getSession]);
       }
+      held = session.version;
       const next = live?.(session);
       const remounted = next && next.mount !== mounted;
       liveId = next?.id;
@@ -604,7 +617,15 @@ function screen(
     page,
     show.code,
     live !== undefined,
-    () => void fetchShow("on stream open"),
+    version => {
+      // The page's first stream opens just after it loaded, with what the server rendered: the
+      // show as it is now (fetched here uncounted, to know it)
+      if (held === undefined) void fetchShow(undefined);
+      // Up to date: only the live count, as votes don't change the version (show-events.ts)
+      else if (version === held) {
+        if (liveId) void fetchCount("on stream open", liveId);
+      } else void fetchShow("on stream open");
+    },
     event => {
       if (event.type === "show") {
         heard(who);
@@ -683,16 +704,19 @@ async function voter(index: number) {
   const handled = new Set<string>();
   /** The category whose votes the page shows (its getMyVotes query), if any */
   let activeId: string | undefined;
-  const fetchMyVotes = (reason: Reason, categoryId: string) =>
-    query(who, { page: "phone", reason }, [
+  /** The version of the show the phone holds (none before its first stream) */
+  let held: number | undefined;
+  /** Nothing for the data the server rendered with the page, which isn't a request */
+  const fetchMyVotes = (reason: Reason | undefined, categoryId: string) =>
+    query(who, reason && { page: "phone", reason }, [
       { path: "getMyVotes", input: { categoryId } },
     ]).catch(() => undefined);
 
   // What the phone does when it hears of a change: fetch the show and its own votes (one
   // request), then vote once if a category has just opened
-  const refresh = async (reason: Reason) => {
+  const refresh = async (reason: Reason | undefined) => {
     if (stopped()) return;
-    const tag: Tag = { page: "phone", reason };
+    const tag = reason && ({ page: "phone", reason } satisfies Tag);
     const getActiveCategory = {
       path: "getActiveCategory",
       input: { code: show.code },
@@ -709,12 +733,13 @@ async function voter(index: number) {
       () => undefined,
     );
     if (!page) return;
+    held = page.version;
     const active = page.category;
     const next = active && active.type !== "AGGREGATE" ? active.id : undefined;
     // A new category's votes are a new query, fetched as it mounts
     const appeared = next && next !== activeId;
     activeId = next;
-    if (appeared) await fetchMyVotes("new category", next);
+    if (appeared) await fetchMyVotes(reason && "new category", next);
     const category = categories.find(c => c.id === active?.id);
     if (
       category &&
@@ -775,7 +800,13 @@ async function voter(index: number) {
     "phone",
     show.code,
     false,
-    () => void refresh("on stream open"),
+    version => {
+      // The first stream opens just after the page loaded, with what the server rendered (the
+      // show and the voter's votes in it), fetched here uncounted to know it
+      if (held === undefined) void refresh(undefined);
+      // Up to date: nothing to fetch (show-events.ts)
+      else if (version !== held) void refresh("on stream open");
+    },
     () => {
       heard(who);
       // Phones spread their fetches over a second after a host action (`crowd`)
