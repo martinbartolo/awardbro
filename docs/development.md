@@ -192,21 +192,32 @@ Lighthouse lists the next page's code as unused: each page's links fetch it once
 
 ## Load test
 
-`scripts/load-test.ts` runs a simulated live show against a deployment: a host on the run view, a big screen and 300 voters' phones. The voters join over 15 seconds, then vote in a burst of 10 seconds when the host opens each category, a normal one (some change their vote) and a ranking. The host then closes and reveals it. Each simulated page fetches what the real one does when its stream opens and on each event. The script reports:
+`scripts/load-test.ts` runs a simulated live show: a host on the run view and the manage page, a big screen and a room of voters' phones (300 by default). The voters join over 15 seconds, then vote in a burst of 10 seconds when the host opens each category, normal ones (some change their vote) and rankings in turn (`--categories`, 2 by default). The host then closes and reveals it, talking a few seconds between steps (`--talk`). Each simulated page fetches what the real one does when it loads, when its stream opens, on each event and when a new category appears, in one request where the tRPC client batches them. The script reports:
 
+- how many requests each kind of page made during the show, and why: each one is a function call on Vercel, which is most of what a show costs
 - each request's time and failures
 - how fast each host action reached every page
 - whether the big screen showed every vote, and how soon after the last one
 - with `LOAD_TEST_DATABASE_URL`, the database connections the show used, including the instances listening for events (their connections are named `awardbro-events`)
+- against a local server (below), the server's CPU time for the show, per voter, and for each kind of request on its own
 
-Run it against a preview, never production: it creates a show (deleted at the end, even if the script fails) and makes hundreds of votes. It asks `vercel inspect` whether the URL is a preview and refuses anything else, so it needs the Vercel CLI logged in and the project linked. Previews share the `dev` database, so tell anyone using it first.
+**To measure what a show costs, run it locally,** against a production build on this machine and the local test database (see "Integration tests"). `scripts/load-test-server.ts` applies the migrations, builds and starts the app on port 3300 with a CPU meter (`scripts/server-cpu.ts`, loaded only there, never in a deployment). The build replaces `.next`, so stop a dev server first, or pass `--no-build` to reuse the last build. Local CPU times are lower than Vercel's, and they're the app's alone (the database's own work isn't counted, as on Vercel), but they show which requests cost the most and what a change saves. Run long enough for streams to reconnect (they end after 220–280 s), as a real show does:
+
+```bash
+pnpm db:test:start
+TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5433/awardbro_test" node scripts/load-test-server.ts
+node scripts/load-test.ts http://localhost:3300 --voters 50 --join 15 --burst 20 --categories 8 --talk 20   # in another terminal, about 13 minutes
+pnpm db:test:stop      # when you're done, after stopping the server (Ctrl+C)
+```
+
+**To test how a deployment holds up,** run it against a preview, never production: it creates a show (deleted at the end, even if the script fails) and makes hundreds of votes. It asks `vercel inspect` whether the URL is a preview and refuses anything else, so it needs the Vercel CLI logged in and the project linked. Previews share the `dev` database, so tell anyone using it first. A large run uses a lot of Vercel's monthly allowance (300 phones used about 50 minutes of Active CPU, nearly a quarter of Hobby's), so measure costs locally instead.
 
 ```bash
 node scripts/load-test.ts https://awardbro-<id>-bartolo.vercel.app [--voters 300] [--join 15] [--burst 10]
 LOAD_TEST_DATABASE_URL="<the dev branch's direct URL>" node scripts/load-test.ts …
 ```
 
-The results of the first run, before the first live show, are in BAR-20.
+The results of the first run, before the first live show, are in BAR-20; what a show costs, and what each change saved, in BAR-77.
 
 ## Environments
 
