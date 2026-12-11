@@ -1,9 +1,12 @@
 {
+  "enabledPlugins": {
+    "impeccable@impeccable": true,
+    "vercel@claude-plugins-official": true
+  },
   "attribution": {
     "commit": "",
     "pr": ""
   },
-  "includeCoAuthoredBy": false,
   "permissions": {
     "allow": [
       "Bash(pnpm check)",
