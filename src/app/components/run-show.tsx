@@ -567,10 +567,6 @@ const nextToReveal = (categories: Category[]) => {
 };
 
 /**
- * How many people have voted in the category: kept up to date with each vote while voting is
- * open (the run view's live events), and final once it has closed
- */
-/**
  * How many have voted in the category, from the live count while it's being voted on or waiting
  * for its reveal (still fetched while closed: the last votes' count may come after the host
  * closes it, or a reset may come then), and from the show after that.
