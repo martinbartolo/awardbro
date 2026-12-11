@@ -13,6 +13,7 @@ import {
   type PageEvent,
   parseNotification,
 } from "~/server/events";
+import { readLiveCount } from "~/server/live-count";
 import { createThrottle } from "~/server/throttle";
 
 /** How often a category's `votes` event reaches its pages at most, during a burst of votes */
@@ -52,91 +53,156 @@ type Subscriber = {
   onEvent: (event: PageEvent) => void;
   /** The hub lost its connection to the database: the page should connect again */
   onClose: () => void;
+  /** Whether it gets `votes` events, with the live count (see `subscribe`) */
+  votes: boolean;
   /** Whether its `show` events carry what a voter's phone shows (see `subscribe`) */
   withShow: boolean;
 };
 
-/** Reads what a voter's phone shows (`readActiveCategory`), or null once the show is gone */
-type ReadShow = (sessionId: string) => Promise<ActiveCategory | null>;
+/** What the hub reads to send pages with their events */
+type Readers = {
+  /** What a voter's phone shows (`readActiveCategory`), or null once the show is gone */
+  readShow: (sessionId: string) => Promise<ActiveCategory | null>;
+  /** A category's live count (`readLiveCount`): null if it's hidden, undefined if it's gone */
+  readCount: (categoryId: string) => Promise<number | null | undefined>;
+};
+
+/**
+ * Runs a task for a key one at a time. Calls while it runs make it run once more after it, so
+ * every call is followed by a run that starts after it, and a burst of calls makes two runs.
+ */
+function createRerun() {
+  /** Keys running, and whether they run again after */
+  const running = new Map<string, boolean>();
+  return (key: string, task: () => Promise<void>) => {
+    const queued = running.has(key);
+    running.set(key, true);
+    if (queued) return;
+    void (async () => {
+      try {
+        while (running.get(key)) {
+          running.set(key, false);
+          await task();
+        }
+      } catch (error) {
+        console.error("A live event failed:", error);
+      } finally {
+        // Always, so the next call runs again
+        running.delete(key);
+      }
+    })();
+  };
+}
 
 /**
  * Passes live events (see events.ts) from the database to the pages open on this server instance.
  *
  * It holds one `LISTEN` connection while any page is subscribed, opened by the first and closed
  * when the last one leaves. It needs a direct connection (`DATABASE_DIRECT_URL`): Neon's pooler
- * can't `LISTEN`. Each show's `votes` events are throttled per category, so a burst of votes
- * makes a few fetches rather than one per vote. If the connection drops, every subscriber is
- * closed, so its page connects again and fetches what it missed.
+ * can't `LISTEN`. If the connection drops, every subscriber is closed, so its page connects again
+ * and fetches what it missed.
  *
- * Voters' phones all show the same thing, so on a `show` event the hub reads it once (`readShow`)
- * and sends it to every phone subscribed here, rather than each phone fetching it: one read per
- * host action per instance, however many phones. Reads for a show run one at a time, so phones get
- * them in order, and events that arrive during one are covered by a single read after it.
+ * Rather than each page fetching what changed, the hub reads it once and sends it to every page
+ * here that shows it: one read per change per instance, however many pages.
+ * - On a `show` event, what a voter's phone shows (`readShow`), to the phones (`withShow`).
+ * - On a `votes` event, the category's live count (`readCount`), to the pages that show it. Each
+ *   category's are throttled, so a burst of votes makes a read every 500 ms, and one more after
+ *   it, rather than one per vote.
+ *
+ * Reads for a show (or a category) run one at a time, so pages get them in order, and events that
+ * arrive during one are covered by a single read after it. If a read fails, pages get the plain
+ * event and fetch.
  */
-export function createEventHub(connectionString: string, readShow: ReadShow) {
+export function createEventHub(
+  connectionString: string,
+  { readShow, readCount }: Readers,
+) {
   /** Subscribers by show */
   const shows = new Map<string, Set<Subscriber>>();
   const throttle = createThrottle(VOTES_THROTTLE_MS);
+  const rerun = createRerun();
   let current: { client: Client; ready: Promise<void> } | null = null;
 
-  const deliver = (sessionId: string, event: PageEvent) => {
+  /** Sends an event to the show's subscribers that `to` picks */
+  const send = (
+    sessionId: string,
+    event: PageEvent,
+    to: (subscriber: Subscriber) => boolean,
+  ) => {
     for (const subscriber of shows.get(sessionId) ?? []) {
-      subscriber.onEvent(event);
+      if (!to(subscriber)) continue;
+      try {
+        subscriber.onEvent(event);
+      } catch (error) {
+        // One page's failure mustn't keep the event from the others
+        console.error("Couldn't send a page its event:", error);
+      }
     }
   };
+  const some = (sessionId: string, to: (subscriber: Subscriber) => boolean) => {
+    for (const subscriber of shows.get(sessionId) ?? []) {
+      if (to(subscriber)) return true;
+    }
+    return false;
+  };
+  const wantsVotes = (subscriber: Subscriber) => subscriber.votes;
+  const wantsShow = (subscriber: Subscriber) => subscriber.withShow;
 
-  /** Shows being read for their phones, and whether another read is due after the current one */
-  const reads = new Map<string, { again: boolean; votesRemoved: boolean }>();
+  /** Shows whose phones are to hear that votes were removed, with their next show */
+  const votesRemoved = new Set<string>();
 
   /** Sends a show's phones what they show, read after this `show` event */
-  const pushShow = (sessionId: string, votesRemoved: boolean) => {
-    const queued = reads.get(sessionId);
-    if (queued) {
-      queued.again = true;
-      queued.votesRemoved ||= votesRemoved;
-      return;
-    }
-    const state = { again: true, votesRemoved };
-    reads.set(sessionId, state);
-    void (async () => {
-      try {
-        while (state.again) {
-          const removed = state.votesRemoved;
-          state.again = false;
-          state.votesRemoved = false;
-          let show: ActiveCategory | null = null;
-          try {
-            show = await readShow(sessionId);
-          } catch (error) {
-            console.error("Couldn't read the show for its phones:", error);
-          }
-          // Without it (a deleted show, or a failed read), phones fetch, as other pages do
-          const event: PageEvent = {
-            type: "show",
-            ...(removed && { votesRemoved: true }),
-            ...(show && { show }),
-          };
-          for (const subscriber of shows.get(sessionId) ?? []) {
-            if (!subscriber.withShow) continue;
-            try {
-              subscriber.onEvent(event);
-            } catch (error) {
-              // One page's failure mustn't keep the show from the others
-              console.error("Couldn't send a phone its show:", error);
-            }
-          }
-        }
-      } finally {
-        // Always, so the next host action reads again
-        reads.delete(sessionId);
-      }
-    })();
+  const pushShow = (sessionId: string, removed: boolean) => {
+    if (removed) votesRemoved.add(sessionId);
+    rerun(`show:${sessionId}`, async () => {
+      const wasRemoved = votesRemoved.delete(sessionId);
+      const show = await readShow(sessionId).catch((error: unknown) => {
+        console.error("Couldn't read the show for its phones:", error);
+        return null;
+      });
+      // Without it (a deleted show, or a failed read), phones fetch, as other pages do
+      send(
+        sessionId,
+        {
+          type: "show",
+          ...(wasRemoved && { votesRemoved: true }),
+          ...(show && { show }),
+        },
+        wantsShow,
+      );
+    });
+  };
+
+  /**
+   * Each show's number of `show` events so far. A count read while a host action committed (a
+   * reset) may be from before it, and reach pages after the fresh count they fetched for it.
+   */
+  const hostActions = new Map<string, number>();
+
+  /** Sends the pages that show a category's live count the count, read after this `votes` event */
+  const pushCount = (sessionId: string, categoryId: string) => {
+    rerun(`votes:${sessionId}:${categoryId}`, async () => {
+      const before = hostActions.get(sessionId);
+      let count = await readCount(categoryId).catch((error: unknown) => {
+        console.error("Couldn't read the live count:", error);
+        return undefined;
+      });
+      // Overtaken by a host action: pages fetch it, after that action
+      if (hostActions.get(sessionId) !== before) count = undefined;
+      // Without it (a failed read, or a category that's gone), pages fetch
+      send(
+        sessionId,
+        { type: "votes", categoryId, ...(count !== undefined && { count }) },
+        wantsVotes,
+      );
+    });
   };
 
   const disconnect = () => {
     const client = current?.client;
     current = null;
     throttle.clear();
+    hostActions.clear();
     void client?.end().catch(() => undefined);
   };
 
@@ -188,18 +254,20 @@ export function createEventHub(connectionString: string, readShow: ReadShow) {
       if (!notification || !shows.has(notification.sessionId)) return;
       const { sessionId, ...event } = notification;
       if (event.type === "votes") {
-        throttle.run(`${sessionId}:${event.categoryId}`, () =>
-          deliver(sessionId, event),
+        // Most instances in a big show hold only phones, which show no live counts
+        if (!some(sessionId, wantsVotes)) return;
+        const { categoryId } = event;
+        throttle.run(`${sessionId}:${categoryId}`, () =>
+          pushCount(sessionId, categoryId),
         );
         return;
       }
+      hostActions.set(sessionId, (hostActions.get(sessionId) ?? 0) + 1);
       // Phones get it once the show is read
-      let phones = false;
-      for (const subscriber of shows.get(sessionId) ?? []) {
-        if (subscriber.withShow) phones = true;
-        else subscriber.onEvent(event);
+      send(sessionId, event, subscriber => !subscriber.withShow);
+      if (some(sessionId, wantsShow)) {
+        pushShow(sessionId, !!event.votesRemoved);
       }
-      if (phones) pushShow(sessionId, !!event.votesRemoved);
     });
 
     return ready;
@@ -208,7 +276,10 @@ export function createEventHub(connectionString: string, readShow: ReadShow) {
   const remove = (sessionId: string, subscriber: Subscriber) => {
     const set = shows.get(sessionId);
     if (!set?.delete(subscriber)) return false;
-    if (set.size === 0) shows.delete(sessionId);
+    if (set.size === 0) {
+      shows.delete(sessionId);
+      hostActions.delete(sessionId);
+    }
     return true;
   };
 
@@ -217,15 +288,19 @@ export function createEventHub(connectionString: string, readShow: ReadShow) {
      * Starts passing a show's events to `onEvent`. Resolves once the hub is listening, so a page
      * that fetches after this can't miss a change. Returns the function that unsubscribes.
      *
-     * With `withShow` (voters' phones), `show` events carry what the phone shows.
+     * Without `votes` (pages that show no live counts, such as voters' phones), it gets no
+     * `votes` events. With `withShow` (voters' phones), `show` events carry what the phone shows.
      */
     async subscribe(
       sessionId: string,
       onEvent: Subscriber["onEvent"],
       onClose: Subscriber["onClose"],
-      { withShow = false }: { withShow?: boolean } = {},
+      {
+        votes = true,
+        withShow = false,
+      }: { votes?: boolean; withShow?: boolean } = {},
     ) {
-      const subscriber = { onEvent, onClose, withShow };
+      const subscriber = { onEvent, onClose, votes, withShow };
       // Added before connecting, so the connection stays open for it, and dropping the
       // connection as it opens drops this subscriber too
       let set = shows.get(sessionId);
@@ -266,7 +341,7 @@ const globalForHub = globalThis as unknown as { eventHub?: EventHub };
 
 /** This server instance's hub */
 export const eventHub = () =>
-  (globalForHub.eventHub ??= createEventHub(
-    env.DATABASE_DIRECT_URL,
-    sessionId => readActiveCategory(db, { id: sessionId }),
-  ));
+  (globalForHub.eventHub ??= createEventHub(env.DATABASE_DIRECT_URL, {
+    readShow: sessionId => readActiveCategory(db, { id: sessionId }),
+    readCount: categoryId => readLiveCount(db, categoryId),
+  }));

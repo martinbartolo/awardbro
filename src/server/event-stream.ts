@@ -128,13 +128,12 @@ export async function streamShowEvents({
   unsubscribe = await hub.subscribe(
     sessionId,
     event => {
-      if (event.type === "votes" && !votes) return;
       const bytes = encodePageEvent(event);
       if (early) early.push(bytes);
       else send(bytes);
     },
     end,
-    { withShow },
+    { votes, withShow },
   );
   // Read once the hub is listening, so a change after it can't be missed
   const current = await version().catch(() => undefined);
