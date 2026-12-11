@@ -95,6 +95,13 @@ const show = (queryKey: readonly unknown[]) =>
     staleTime: Infinity,
   }).subscribe(() => undefined);
 
+/** Marks a cached query's last fetch as failed, keeping its data */
+const failed = (queryKey: readonly unknown[]) =>
+  queryClient
+    .getQueryCache()
+    .find({ queryKey: [...queryKey], exact: true })
+    ?.setState({ status: "error", error: new Error("Offline") });
+
 let stops: (() => void)[] = [];
 
 /** Connects as the big screen or run view (`liveCounts`), or as a voter's phone (`crowd`) */
@@ -218,13 +225,35 @@ describe("connectShowEvents", () => {
     });
 
     it("fetches the voter's own votes again if their last fetch failed", () => {
-      void queryClient.invalidateQueries({ queryKey: [...queries.myVotes] });
+      stops.push(show([...queries.myVotes]));
+      failed(queries.myVotes);
       connect(false);
 
       stream().emit("open");
       stream().emit("version", { version: VERSION });
 
       expect(invalidated()).toEqual(["myVotes"]);
+    });
+
+    it("doesn't fetch a failed query the page no longer shows (another category's votes)", () => {
+      failed(queries.myVotes);
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+
+      expect(invalidated()).toEqual([]);
+    });
+
+    it("fetches the show again if a fetch of it failed while the stream was down, so the page says when it loses touch again", () => {
+      // The fallback's fetch failed: the page still shows the last show it had
+      failed(queries.activeCategory);
+      connect(false);
+
+      stream().emit("open");
+      stream().emit("version", { version: VERSION });
+
+      expect(invalidated()).toEqual(["activeCategory"]);
     });
 
     it("fetches the whole show when the stream doesn't say the version (an older server)", () => {

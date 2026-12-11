@@ -142,12 +142,16 @@ export function connectShowEvents({
     return shows.length > 0 && shows.every(data => data?.version === version);
   };
 
-  const refetchShow = () => {
-    fetchAgain(trpc.award.getSession.queryFilter());
-    fetchAgain(trpc.award.getActiveCategory.queryFilter());
-    fetchAgain(trpc.award.getLiveCount.queryFilter());
-    fetchAgain(trpc.award.getMyVotes.queryFilter());
-  };
+  const liveCountQueries = trpc.award.getLiveCount.queryFilter();
+  /** Everything a page fetches from the show */
+  const showQueries = [
+    trpc.award.getSession.queryFilter(),
+    trpc.award.getActiveCategory.queryFilter(),
+    liveCountQueries,
+    trpc.award.getMyVotes.queryFilter(),
+  ];
+
+  const refetchShow = () => showQueries.forEach(fetchAgain);
 
   /**
    * Shows the live count a `votes` event carries (null once it's hidden), in the page's query for
@@ -216,16 +220,19 @@ export function connectShowEvents({
         refetchShow();
         return;
       }
-      // Votes may have come in meanwhile
-      if (liveCounts) fetchAgain(trpc.award.getLiveCount.queryFilter());
-      // The voter's own votes change only from this device, but a fetch of them may have failed
-      // (a vote whose answer was lost while the phone was offline)
-      const myVotes = trpc.award.getMyVotes.queryFilter();
-      const missed = queryClient
-        .getQueryCache()
-        .findAll(myVotes)
-        .some(q => q.state.isInvalidated || q.state.status === "error");
-      if (missed) fetchAgain(myVotes);
+      for (const filter of showQueries) {
+        // Votes may have come in meanwhile. Nothing else changed, but a fetch the page shows may
+        // have failed while the stream was down: the show's (the fallback's, so the page still
+        // says it lost touch), or the voter's own votes (which change only from this device: a
+        // vote whose answer was lost while the phone was offline)
+        const missed =
+          (liveCounts && filter === liveCountQueries) ||
+          queryClient
+            .getQueryCache()
+            .findAll({ ...filter, type: "active" })
+            .some(q => q.state.isInvalidated || q.state.status === "error");
+        if (missed) fetchAgain(filter);
+      }
     });
     source.addEventListener("show", event => {
       const { show, votesRemoved } = eventData(event);
