@@ -170,7 +170,6 @@ const REASONS = [
   "new category",
   "live count",
   "vote",
-  "own votes after voting",
   "host action",
 ] as const;
 type Reason = (typeof REASONS)[number];
@@ -765,10 +764,13 @@ async function voter(index: number) {
     held = page.version;
     const active = page.category;
     const next = active && active.type !== "AGGREGATE" ? active.id : undefined;
-    // A new category's votes are a new query, fetched as it mounts
+    // A new category's votes are a new query, fetched as it mounts, unless nobody had voted in
+    // it (the phone then knows it hasn't)
     const appeared = next && next !== activeId;
     activeId = next;
-    if (appeared) await fetchMyVotes(reason && "new category", next);
+    if (appeared && !active?.noVotesYet) {
+      await fetchMyVotes(reason && "new category", next);
+    }
     const category = categories.find(c => c.id === active?.id);
     if (
       category &&
@@ -805,15 +807,14 @@ async function voter(index: number) {
           tag,
         );
       }
+      // The page shows the votes the server answers with, without fetching them
       voted.get(category.id)!.add(who.name);
       lastVoteSaved.set(category.id, Date.now());
-      await fetchMyVotes("own votes after voting", category.id);
       if (category.type === "NORMAL" && Math.random() < 0.15) {
         await sleep(1000 + random(3000));
         const other = picks.find(n => n !== first)!;
         await mutate(who, "vote", { nominationId: other.id }, tag);
         changedVotes++;
-        await fetchMyVotes("own votes after voting", category.id);
       }
     } catch {
       // Counted in the request's failures
