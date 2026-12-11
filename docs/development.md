@@ -158,7 +158,7 @@ The app's client uses Neon's serverless driver, which can't reach a plain Postgr
 
 `pnpm test:e2e` runs whole shows in Chromium with Playwright (`e2e/*.spec.ts`): a host sets up a category of each type, guests vote on phone-sized pages (changing a vote and a ranking), and the big screen shows each result and the presentation options as the host reveals them. Other tests check the manage page's password. Every person gets a browser of their own, so they share no cookies. CI runs them whenever anything the app is built from changes (see "Repository settings").
 
-The tests build the app (`pnpm build && pnpm start`, on port 3200 or `E2E_PORT`; the build replaces `.next`, so stop a local `pnpm start` first) and point it at `TEST_DATABASE_URL`, the same `_test` database as the integration tests, after applying the migrations. Every test creates its own show, so they don't empty the database and can run side by side. Don't run them at the same time as the integration tests on one database. The app uses the standard `pg` driver for it (`DATABASE_DRIVER=pg`, see `src/server/db.ts`), which works against Neon too. Pictures in image categories come from `https://pictures.e2e.test`, which the tests answer themselves.
+The tests build the app (`pnpm build && pnpm start`, on port 3200 or `E2E_PORT`; the build replaces `.next`, so stop a local `pnpm start` first; a `pnpm dev` keeps running, as it works in `.next/dev`) and point it at `TEST_DATABASE_URL`, the same `_test` database as the integration tests, after applying the migrations. Every test creates its own show, so they don't empty the database and can run side by side. Don't run them at the same time as the integration tests on one database. The app uses the standard `pg` driver for it (`DATABASE_DRIVER=pg`, see `src/server/db.ts`), which works against Neon too. Pictures in image categories come from `https://pictures.e2e.test`, which the tests answer themselves.
 
 Once, after `pnpm install`: `pnpm exec playwright install chromium`. Then, with a database as in "Integration tests":
 
@@ -181,7 +181,7 @@ Locate elements the way people find them (roles, labels and visible text, throug
 `scripts/lighthouse.ts` runs Lighthouse on the pages in the site's sitemap (the homepage and the create page) as a phone sees them, three times each, and prints the median scores and Core Web Vitals. It fails unless each page scores at least 90 for performance and 100 for accessibility, best practices and SEO. Run it after a change to those pages, against a production build (never `pnpm dev`, which is far slower) or production itself:
 
 ```bash
-pnpm build && pnpm start --port 3301    # or a git worktree, if your dev server is running
+pnpm build && pnpm start --port 3301
 node scripts/lighthouse.ts http://localhost:3301 [--runs 5]
 node scripts/lighthouse.ts https://www.awardbro.com
 ```
@@ -201,7 +201,7 @@ Lighthouse lists the next page's code as unused: each page's links fetch it once
 - with `LOAD_TEST_DATABASE_URL`, the database connections the show used, including the instances listening for events (their connections are named `awardbro-events`)
 - against a local server (below), the server's CPU time for the show, per voter, and for each kind of request on its own
 
-**To measure what a show costs, run it locally,** against a production build on this machine and the local test database (see "Integration tests"). `scripts/load-test-server.ts` applies the migrations, builds and starts the app on port 3300 with a CPU meter (`scripts/server-cpu.ts`, loaded only there, never in a deployment). The build replaces `.next`, so stop a dev server first, or pass `--no-build` to reuse the last build. Local CPU times are lower than Vercel's, and they're the app's alone (the database's own work isn't counted, as on Vercel), but they show which requests cost the most and what a change saves. Run long enough for streams to reconnect (they end after 220–280 s), as a real show does:
+**To measure what a show costs, run it locally,** against a production build on this machine and the local test database (see "Integration tests"). `scripts/load-test-server.ts` applies the migrations, builds and starts the app on port 3300 with a CPU meter (`scripts/server-cpu.ts`, loaded only there, never in a deployment). The build replaces `.next`, so stop a local `pnpm start` first (a `pnpm dev` keeps running), or pass `--no-build` to reuse the last build. Local CPU times are lower than Vercel's, and they're the app's alone (the database's own work isn't counted, as on Vercel), but they show which requests cost the most and what a change saves. Run long enough for streams to reconnect (they end after 220–280 s), as a real show does:
 
 ```bash
 pnpm db:test:start
