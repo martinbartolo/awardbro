@@ -210,6 +210,8 @@ node scripts/load-test.ts http://localhost:3300 --voters 50 --join 15 --burst 20
 pnpm db:test:stop      # when you're done, after stopping the server (Ctrl+C)
 ```
 
+**To see where that CPU time goes,** start the server with `LOAD_TEST_PROFILE` set to a file: it records a CPU profile from the start, and `curl http://localhost:3300/__load-test/profile` writes it there once the show is over. `node scripts/cpu-profile.ts <file>` sums it up by package and by function (the time spent in each, and in everything it called); Chrome's DevTools open it too (Performance, load profile). The first profile, and what it led to, are in BAR-81.
+
 **To test how a deployment holds up,** run it against a preview, never production: it creates a show (deleted at the end, even if the script fails) and makes hundreds of votes. It asks `vercel inspect` whether the URL is a preview and refuses anything else, so it needs the Vercel CLI logged in and the project linked. Previews share the `dev` database, so tell anyone using it first. A large run uses a lot of Vercel's monthly allowance (300 phones used about 50 minutes of Active CPU, nearly a quarter of Hobby's), so measure costs locally instead.
 
 ```bash
