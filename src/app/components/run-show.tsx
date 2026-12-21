@@ -331,7 +331,9 @@ function CurrentCategory({
   return (
     <section
       aria-labelledby="current-category"
-      className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:p-9"
+      // Its own height, not the running order's beside it: a long show's would push the main
+      // button below the screen
+      className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:self-start lg:p-9"
     >
       {/* The type badge centred on the title: a pill on its baseline looks low */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
