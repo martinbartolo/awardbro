@@ -69,7 +69,8 @@ export function NominationItem({
               description={nomination.description}
               isImage
               thumbnail
-              imageClassName="h-10 w-14 shrink-0"
+              // Big enough to tell the photos apart: the whole photo, in a square
+              imageClassName="size-16 shrink-0 [&_img]:rounded-sm"
             />
           )}
           <div className="min-w-0 flex-1">

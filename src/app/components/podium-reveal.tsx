@@ -245,7 +245,8 @@ export function PodiumReveal({
                   isImage
                   // A picture that won't load leaves an icon in its place, the photo's size
                   thumbnail
-                  imageClassName="size-full [&_img]:size-full [&_img]:rounded-[calc(var(--u)*2.5)] [&_img]:object-cover"
+                  // The whole photo, never cropped, standing on the label below it
+                  imageClassName="size-full items-end [&_img]:rounded-[calc(var(--u)*1.5)]"
                 />
               </div>
             );

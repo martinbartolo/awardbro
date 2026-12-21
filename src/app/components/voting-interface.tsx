@@ -185,7 +185,7 @@ function PickOne({
                 description={saved.description}
                 isImage
                 thumbnail
-                imageClassName="relative mb-3 size-28 [&_img]:size-full [&_img]:rounded-[16px] [&_img]:object-cover"
+                imageClassName="relative mb-3 h-36 w-28 [&_img]:rounded-[12px]"
               />
             )}
             <p>
@@ -243,7 +243,9 @@ function PickOne({
                     <NominationDescription
                       description={nomination.description ?? null}
                       isImage
-                      imageClassName="relative aspect-square w-full [&_img]:size-full [&_img]:rounded-[14px] [&_img]:object-cover"
+                      // The whole photo, never cropped, so voters judge what was taken: a
+                      // portrait fills the box, other shapes sit in its middle
+                      imageClassName="relative aspect-[3/4] w-full [&_img]:rounded-[12px]"
                     />
                     {/* On the photo's corner, so the name below gets the tile's width */}
                     <span
