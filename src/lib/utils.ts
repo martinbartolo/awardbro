@@ -1,10 +1,29 @@
 import { type ClassValue, clsx } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
 
-/** Knows the design's own radius and shadow names, so they replace the defaults they override */
+/**
+ * Knows the design's own radius, shadow and big-screen type names, so they replace the defaults
+ * they override (and a `text-stage-…` size isn't taken for a colour, which would drop one of the
+ * two)
+ */
 const twMerge = extendTailwindMerge({
   extend: {
-    theme: { radius: ["panel", "inner"], shadow: ["soft", "lift"] },
+    theme: {
+      radius: ["panel", "inner"],
+      shadow: ["soft", "lift"],
+      text: [
+        "stage-beat",
+        "stage-display",
+        "stage-code",
+        "stage-headline",
+        "stage-count",
+        "stage-title",
+        "stage-score",
+        "stage-lead",
+        "stage-body",
+        "stage-small",
+      ],
+    },
   },
 });
 
