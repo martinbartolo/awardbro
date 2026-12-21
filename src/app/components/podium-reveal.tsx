@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CrownSimpleIcon } from "@phosphor-icons/react";
 
 import { launchConfetti, originAt, shapeColours } from "~/lib/confetti";
-import { showsPictures } from "~/lib/images";
+import { resultDescription, showsPictures } from "~/lib/images";
 import {
   columnColours,
   CONFETTI_AFTER,
@@ -75,6 +75,10 @@ export function PodiumReveal({
     [category.id, category.nominations, columns],
   );
   const pictures = showsPictures(category);
+  // What each was nominated for ("Phil" says little, and a category can nominate him twice)
+  const describe = (description: string | null) =>
+    resultDescription(category, description);
+  const described = columns.some(column => describe(column.description));
 
   // Played once, from when the reveal first shows; later changes (the host switching what the
   // results show) move the columns without replaying it
@@ -148,11 +152,14 @@ export function PodiumReveal({
   const winnerName = singleWinner && winnerNameSize(winners[0]!.name, pictures);
   // The winner's name (or the tie's) is a headline across the top, over the podium rather than its
   // column: the runners-up's labels stand on their columns, under it, and never run into it
+  // A single winner's description goes under its name, in the room kept for the headline
+  const winnerDescription = winnerName && describe(winners[0]!.description);
   const headline = winnerName
-    ? winnerName.lines * winnerName.u * NAME_LEADING
+    ? winnerName.lines * winnerName.u * NAME_LEADING +
+      (winnerDescription ? WINNER_DESCRIPTION_U : 0)
     : TIE_HEADLINE_U;
   const reserve =
-    headline + NAME_GAP + (pictures ? 0 : RUNNER_UP_LABEL_U + NAME_GAP);
+    headline + NAME_GAP + (pictures ? 0 : runnerUpLabelU(described) + NAME_GAP);
   // The names land with the crown, a moment after "And the winner is…" has faded
   const landing =
     played && phase.crowned
@@ -195,6 +202,15 @@ export function PodiumReveal({
                 : "text-stage-title leading-[1.05]",
             )}
           />
+          {winnerDescription && (
+            <div className="text-muted-foreground mx-auto mt-[calc(var(--u)*1.2)] max-w-[calc(var(--u)*150)]">
+              <FittedText
+                text={winnerDescription}
+                lines={WINNER_DESCRIPTION_LINES}
+                className="text-stage-lead leading-[1.2] font-semibold text-balance"
+              />
+            </div>
+          )}
         </div>
         <ol
           // Safari drops the list role of a list without bullets
@@ -235,18 +251,22 @@ export function PodiumReveal({
             const bar = risen ? barHeight(height) : "0px";
             // On top of the column, so a short column needn't hold it (pictures keep theirs inside)
             const labelOnTop = !winner && !pictures;
+            const description = describe(column.description);
 
             // The host's photo at the top of the column. A winner's shows with the crown, with the
             // rest of its label, but loads from the start so it doesn't arrive late.
             const photo = pictures && (
-              <div className={cn("mb-3 aspect-square", PHOTO_WIDTH[role])}>
+              <div className={cn("mb-3", PHOTO_BOX[role].width)}>
                 <NominationDescription
                   description={column.description}
                   isImage
                   // A picture that won't load leaves an icon in its place, the photo's size
                   thumbnail
                   // The whole photo, never cropped, standing on the label below it
-                  imageClassName="size-full items-end [&_img]:rounded-[calc(var(--u)*1.5)]"
+                  imageClassName={cn(
+                    "w-full items-end [&_img]:rounded-[calc(var(--u)*1.5)]",
+                    PHOTO_BOX[role].shape,
+                  )}
                 />
               </div>
             );
@@ -287,11 +307,21 @@ export function PodiumReveal({
                     <div className="w-full">
                       <FittedText
                         text={column.name}
-                        lines={3}
+                        // A line less when there's a description under it
+                        lines={described ? 2 : 3}
                         // Hyphenated where a word is wider than the column, never cut anywhere
                         className="text-stage-body leading-tight font-semibold hyphens-auto"
                       />
                     </div>
+                    {description && (
+                      <div className="text-muted-foreground w-full">
+                        <FittedText
+                          text={description}
+                          lines={DESCRIPTION_LINES}
+                          className="text-stage-small leading-tight font-medium"
+                        />
+                      </div>
+                    )}
                     {label && (
                       <span className="flex items-baseline gap-2 leading-none">
                         <span className="text-stage-score font-bold tabular-nums">
@@ -373,6 +403,16 @@ export function PodiumReveal({
                           className="size-[calc(var(--u)*10)]"
                         />
                       )}
+                      {/* A tied winner's under its score: the headline names them together */}
+                      {role === "tied" && description && (
+                        <div className="mt-2 w-full">
+                          <FittedText
+                            text={description}
+                            lines={DESCRIPTION_LINES}
+                            className="text-stage-small leading-tight font-semibold"
+                          />
+                        </div>
+                      )}
                       {!winner && photo}
                     </div>
                   )}
@@ -452,11 +492,14 @@ const COLUMN_COLOURS = [
 
 type Role = "winner" | "tied" | "runnerUp";
 
-/** How big each column's photo is: a single winner's the biggest */
-const PHOTO_WIDTH: Record<Role, string> = {
-  winner: "w-[min(80%,calc(var(--u)*20))]",
-  tied: "w-[min(70%,calc(var(--u)*16))]",
-  runnerUp: "w-[min(78%,calc(var(--u)*13))]",
+/**
+ * The box each column's photo fits in, whole: a single winner's the biggest, and as tall as a
+ * portrait (its column has the room); the others square, so they fit the shortest column
+ */
+const PHOTO_BOX: Record<Role, { width: string; shape: string }> = {
+  winner: { width: "w-[min(80%,calc(var(--u)*24))]", shape: "aspect-[3/4]" },
+  tied: { width: "w-[min(70%,calc(var(--u)*16))]", shape: "aspect-square" },
+  runnerUp: { width: "w-[min(78%,calc(var(--u)*13))]", shape: "aspect-square" },
 };
 
 /** The score and its unit: a single winner's large and stacked, the others on one line */
@@ -475,8 +518,21 @@ const NAME_LEADING = 1.02;
 const NAME_GAP = 2;
 /** A tie's headline, "A and B tie", at the title size in two lines at most */
 const TIE_HEADLINE_U = 2 * 6.4 * 1.05;
-/** A runner-up's label on its column: a name in three lines at most, its count, and the gap */
-const RUNNER_UP_LABEL_U = 3 * 3.6 * 1.25 + 5.9 + 3;
+/**
+ * A runner-up's label on its column: a name in three lines at most, its count, and the gap. With
+ * descriptions, the name takes two lines at most and its description (small) the lines under it.
+ */
+const runnerUpLabelU = (described: boolean) =>
+  (described
+    ? 2 * 3.6 * 1.25 + DESCRIPTION_LINES * 2.9 * 1.25
+    : 3 * 3.6 * 1.25) +
+  5.9 +
+  3;
+/** How many lines a runner-up's description (or a tied winner's) takes at most, small */
+const DESCRIPTION_LINES = 3;
+/** A single winner's description under its name: lead size, two lines at most, and the gap */
+const WINNER_DESCRIPTION_LINES = 2;
+const WINNER_DESCRIPTION_U = WINNER_DESCRIPTION_LINES * 4.2 * 1.2 + 1.2;
 
 /**
  * A single winner's name as big as it can be across the stage, in one line or two (at most the

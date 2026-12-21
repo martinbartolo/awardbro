@@ -4,6 +4,7 @@ import {
   imageAddress,
   isImageUrl,
   parseImageLink,
+  resultDescription,
   showsPictures,
 } from "./images";
 
@@ -209,5 +210,33 @@ describe("isImageUrl", () => {
     "https://1drv.ms/v/s!AkHd3fE",
   ])("treats %s as text", text => {
     expect(isImageUrl(text)).toBe(false);
+  });
+});
+
+describe("resultDescription", () => {
+  it("is the text of a nomination's description", () => {
+    expect(
+      resultDescription({ type: "NORMAL" }, " Dropping red wine on the sofa "),
+    ).toBe("Dropping red wine on the sofa");
+    expect(resultDescription({ type: "RANKING" }, "(in person)")).toBe(
+      "(in person)",
+    );
+  });
+
+  it("is null without one, for pictures, and in an aggregate", () => {
+    expect(resultDescription({ type: "NORMAL" }, null)).toBeNull();
+    expect(resultDescription({ type: "NORMAL" }, "  ")).toBeNull();
+    expect(
+      resultDescription({ type: "IMAGE" }, "https://example.com/cat.png"),
+    ).toBeNull();
+    expect(
+      resultDescription({ type: "NORMAL" }, "https://example.com/cat.png"),
+    ).toBeNull();
+    expect(
+      resultDescription(
+        { type: "AGGREGATE", sourceCategories: [{ type: "NORMAL" }] },
+        "Finally graduating",
+      ),
+    ).toBeNull();
   });
 });
