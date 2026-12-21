@@ -48,7 +48,7 @@ Only mention an issue ID in a PR that actually works on that issue: Linear links
 
 ### Making a change
 
-The fast checks run all the time; the slow ones run once, on the finished code. In Claude Code, `/bar BAR-x` goes through these steps (`.claude/skills/bar`), and `/file-issue` files a new issue with every field filled in.
+The fast checks run all the time; the slow ones run once, on the finished code. In Claude Code, `/bar BAR-x` goes through these steps, and `/file-issue` files a new issue with every field filled in: they are user-level skills (`~/.claude/skills`, from the dotfiles) that read this repo's values from the Workflow section of `CLAUDE.md`.
 
 1. **Branch** from `dev` with the branch name Linear generates (e.g. `martin9oh9/bar-5-…`) and move the issue to In Progress.
 2. **Build it in logical steps, committing each one as it's done.** Write tests for anything that has logic. Before each commit, run `pnpm check` and `pnpm test` (seconds). Each commit builds and makes sense on its own (e.g. "add missing migration step", "catch up schema drift", "document migration rules"). Don't leave the split for the end.
@@ -71,7 +71,7 @@ Commits and PRs never include AI attribution lines ("Generated with Claude Code"
 
 ### Releasing (`dev` → `main`)
 
-Release when a useful set of changes is on `dev` and its preview has been checked. Avoid releasing right before a live show. In Claude Code, `/release` goes through these steps (`.claude/skills/release`).
+Release when a useful set of changes is on `dev` and its preview has been checked. Avoid releasing right before a live show. In Claude Code, `/release` goes through these steps, with the values in the Workflow section of `CLAUDE.md`.
 
 1. **Check `dev`'s preview end to end** with the release check, `node scripts/release-check.ts https://awardbro-git-dev-bartolo.vercel.app`. A host, a co-host, voters and a stranger, each with their own cookies, go through a whole show through the pages and the API: each category type, voting, closing, revealing and the finale, the password, editing and the running order, live events, templates, link previews, the icons and what search engines get. It creates its test shows and deletes them, and every check must pass. Then look at what it can't see (how pages look, the reveal, a phone's layout) in a browser at phone size. Add checks to it with every change hosts or voters can see.
 2. **Open a release PR** from `dev` into `main`, titled `Release YYYY-MM-DD`. The description lists the Linear issues included and anything hosts will notice.

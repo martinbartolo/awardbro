@@ -186,3 +186,20 @@ export function showsPictures(category: {
       category.sourceCategories.every(source => source.type === "IMAGE"))
   );
 }
+
+/**
+ * A nomination's description as text for the results, or null when it has none to show: in a
+ * category of pictures it's the picture, a picture link elsewhere is one too, and an aggregate's
+ * copy has only the first source's description, which may not be what the others were nominated
+ * for.
+ */
+export function resultDescription(
+  category: { type: string; sourceCategories?: { type: string }[] },
+  description: string | null,
+): string | null {
+  const text = description?.trim();
+  if (!text || category.type === "AGGREGATE" || showsPictures(category)) {
+    return null;
+  }
+  return isImageUrl(text) ? null : text;
+}

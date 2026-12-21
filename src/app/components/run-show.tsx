@@ -21,6 +21,7 @@ import { Label } from "~/components/ui/label";
 import { useWakeLock } from "~/lib/hooks/useBigScreen";
 import { useHostShow } from "~/lib/hooks/useHostShow";
 import { useShowChange } from "~/lib/hooks/useShowChange";
+import { resultDescription } from "~/lib/images";
 import { showPaths } from "~/lib/join";
 import { getScoreLabel, revealOptions, visibleScores } from "~/lib/scoring";
 import { updateCategory } from "~/lib/show-changes";
@@ -331,7 +332,9 @@ function CurrentCategory({
   return (
     <section
       aria-labelledby="current-category"
-      className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:p-9"
+      // Its own height, not the running order's beside it: a long show's would push the main
+      // button below the screen
+      className="bg-card rounded-panel flex flex-col p-5 sm:p-7 lg:min-h-[32rem] lg:self-start lg:p-9"
     >
       {/* The type badge centred on the title: a pill on its baseline looks low */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -502,6 +505,9 @@ function Results({ category }: { category: Category }) {
   const winners = placed.filter(n => n.place === 1);
   const rest = placed.filter(n => n.place !== 1);
   const unit = (score: number) => `${score} ${getScoreLabel(category, score)}`;
+  // What each was nominated for, so the host can read out the winning moment
+  const describe = (description: string | null | undefined) =>
+    resultDescription(category, description ?? null);
 
   if (winners.length === 0) {
     return (
@@ -531,6 +537,11 @@ function Results({ category }: { category: Category }) {
                 {unit(winner.score)}
               </span>
             )}
+            {describe(winner.description) && (
+              <span className="text-foreground mt-1 mb-2 w-full text-xl leading-snug font-medium text-pretty">
+                {describe(winner.description)}
+              </span>
+            )}
           </li>
         ))}
       </ul>
@@ -543,6 +554,11 @@ function Results({ category }: { category: Category }) {
               </span>
               <span className="min-w-0 flex-1 font-medium">
                 {nomination.name}
+                {describe(nomination.description) && (
+                  <span className="text-muted-foreground block text-sm leading-snug font-normal">
+                    {describe(nomination.description)}
+                  </span>
+                )}
               </span>
               {nomination.score !== null && (
                 <span className="text-muted-foreground shrink-0 text-sm tabular-nums">
