@@ -17,3 +17,5 @@ overrides:
   "@types/react-dom": 19.3.0
   # effect 3.20.0 has a ReDoS; @prisma/config pins it exactly. Remove with Prisma 8.
   "@prisma/config>effect": ^3.22.1
+  # mysql2 3.24.4 has a SQL injection (GHSA-f763-mv98-7rv9); prisma pins it exactly. Remove with Prisma 8.
+  "prisma>mysql2": ^3.25.0
